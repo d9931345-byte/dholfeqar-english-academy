@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102746"><meta name="description" content="DHOLFEQAR ENGLISH ACADEMY">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<title>DHOLFEQAR ENGLISH ACADEMY</title>
+</head>
+<body>
+<header class="header">
+ <div class="brand"><div class="brandmark">D</div><div><b>DHOLFEQAR</b><small>ENGLISH ACADEMY</small></div></div>
+ <button class="outline" id="loginTop">دخول الطالب</button>
+</header>
+<main>
+<section class="hero">
+ <div class="hero-copy"><span class="eyebrow">LEARN • PRACTICE • ACHIEVE</span><h1>طوّر لغتك،<br>واصنع مستقبلك.</h1>
+ <p>منصتك التعليمية الخاصة لتعلّم اللغة الإنكليزية مع الأستاذ ذوالفقار مهدي.</p>
+ <button class="gold" onclick="go('courses')">استكشف الدورات <b>←</b></button></div>
+ <div class="hero-emblem">D<span>ENGLISH<br>ACADEMY</span></div>
+</section>
+<nav class="nav">
+ <button class="selected" data-page="home">الرئيسية</button><button data-page="courses">الدورات</button>
+ <button data-page="resources">الملازم</button><button data-page="tests">الاختبارات</button><button data-page="account">حسابي</button>
+</nav>
+<section id="home" class="page">
+ <div class="heading"><div><span class="eyebrow dark">YOUR LEARNING SPACE</span><h2>ابدأ رحلتك التعليمية</h2></div><span class="tag">نسخة تجريبية</span></div>
+ <div class="cards" id="homeCourses"></div>
+ <div class="feature-grid">
+  <article><i>▶</i><b>محاضرات مسجلة</b><p>ترتيب الدروس حسب المرحلة والوحدة.</p></article>
+  <article><i>◉</i><b>دروس مباشرة</b><p>إعلانات مواعيد وروابط المحاضرات المباشرة.</p></article>
+  <article><i>✓</i><b>اختبارات إلكترونية</b><p>تدرب على القواعد والمفردات.</p></article>
+ </div>
+</section>
+<section id="courses" class="page hidden"><div class="heading"><h2>الدورات التعليمية</h2><span class="muted">مجانية ومدفوعة</span></div><div id="courseList" class="list"></div></section>
+<section id="resources" class="page hidden"><div class="heading"><h2>الملازم والواجبات</h2></div><div class="panel"><div class="largeicon">▤</div><h3>مكتبة المواد التعليمية</h3><p>ستظهر هنا ملفات PDF والواجبات التي ينشرها الأستاذ.</p><span class="tag">بانتظار إضافة الملفات من لوحة الإدارة</span></div></section>
+<section id="tests" class="page hidden"><div class="heading"><h2>مركز الاختبارات</h2></div><div class="panel"><div class="largeicon">✓</div><h3>اختبر معلوماتك</h3><p>اختبارات القواعد والمفردات والقراءة.</p><button class="gold" onclick="startQuiz()">جرّب اختباراً قصيراً</button><div id="quiz" class="quiz"></div></div></section>
+<section id="account" class="page hidden"><div class="heading"><h2>حساب الطالب</h2></div><div class="panel loginbox"><div class="avatar">👤</div><h3>مرحباً بك</h3><p>هذه واجهة تجريبية وليست تسجيل دخول حقيقياً بعد.</p><label>اسم الطالب<input id="studentName" placeholder="اكتب اسمك"></label><label>رقم الهاتف<input id="studentPhone" inputmode="tel" placeholder="رقم الهاتف"></label><button class="gold wide" onclick="demoLogin()">متابعة تجريبية</button><p id="studentStatus" class="muted"></p></div></section>
+<section id="admin" class="page hidden"><div class="heading"><h2>لوحة الأستاذ</h2><span class="tag">عرض تجريبي محلي</span></div>
+ <div class="admin-grid"><div class="panel"><h3>إضافة إعلان أو درس</h3><label>عنوان المحتوى<input id="lessonTitle" placeholder="مثلاً: Unit One – Grammar"></label><label>نوع المحتوى<select id="lessonType"><option>محاضرة مسجلة</option><option>محاضرة مباشرة</option><option>واجب</option><option>إعلان</option></select></label><label>المرحلة<select id="lessonStage"><option>السادس الإعدادي</option><option>الخامس الإعدادي</option><option>الثالث المتوسط</option><option>دورة التأسيس</option></select></label><button class="gold wide" onclick="addLesson()">إضافة إلى العرض التجريبي</button></div>
+ <div class="panel"><h3>المحتوى المضاف</h3><div id="adminItems" class="list"></div></div></div>
+ <p class="warning">تنبيه: هذه اللوحة تحفظ البيانات على هذا الجهاز فقط. لا تستخدمها لحفظ بيانات طلاب حقيقية قبل ربط خادم وقاعدة بيانات وتسجيل دخول آمن.</p>
+</section>
+</main>
+<footer><b>DHOLFEQAR ENGLISH ACADEMY</b><span>Learn English. Build Your Future.</span><small>© 2026 • الأستاذ ذوالفقار مهدي</small></footer>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body></html>
