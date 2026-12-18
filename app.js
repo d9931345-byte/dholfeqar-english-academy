@@ -1,21 +1,32 @@
-const courses=[
-{id:"six",name:"السادس الإعدادي",en:"Sixth Preparatory",desc:"المنهج والقواعد والأدب والإنشاء.",ico:"🎓"},
-{id:"five",name:"الخامس الإعدادي",en:"Fifth Preparatory",desc:"شرح الوحدات والتمارين والواجبات.",ico:"📘"},
-{id:"third",name:"الثالث المتوسط",en:"Third Intermediate",desc:"شرح مبسط ومراجعات شاملة.",ico:"🏫"},
-{id:"foundation",name:"دورة التأسيس",en:"English Foundation",desc:"تعلم اللغة من الصفر والمحادثة.",ico:"🌍"}];
-const card=c=>`<article class="course" onclick="go('courses')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`;
-document.getElementById('homeCourses').innerHTML=courses.map(card).join('');
-document.getElementById('courseList').innerHTML=courses.map(c=>`<article class="listitem"><b>${c.ico} ${c.name}</b><p>${c.desc}</p><span class="tag">دروس مجانية + دورات مدفوعة</span></article>`).join('');
-function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+// DHOLFEQAR ENGLISH ACADEMY — Supabase-connected version
+const SUPABASE_URL = 'https://zgaedqrrbneesvlsuylp.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const courses = [
+ {id:'six',name:'السادس الإعدادي',en:'Sixth Preparatory',desc:'المنهج والقواعد والأدب والإنشاء.',ico:'🎓'},
+ {id:'five',name:'الخامس الإعدادي',en:'Fifth Preparatory',desc:'شرح الوحدات والتمارين والواجبات.',ico:'📘'},
+ {id:'third',name:'الثالث المتوسط',en:'Third Intermediate',desc:'شرح مبسط ومراجعات شاملة.',ico:'🏫'},
+ {id:'foundation',name:'دورة التأسيس',en:'English Foundation',desc:'تعلم اللغة من الصفر والمحادثة.',ico:'🌍'}
+];
+const $ = id => document.getElementById(id);
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+window.go=go;
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
-document.getElementById('loginTop').onclick=()=>go('account');
-document.getElementById('adminLoginTop').onclick=()=>go('admin');
-function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
-function demoLogin(){let n=document.getElementById('studentName').value.trim();if(!n){toast('اكتب اسم الطالب أولاً');return}document.getElementById('studentStatus').textContent='أهلاً '+n+' — هذا دخول تجريبي فقط.'}
-function startQuiz(){let q=document.getElementById('quiz');q.innerHTML='<b>Choose the correct answer: She ___ to school every day.</b><br>'+['go','goes','going'].map((a,i)=>`<button class="gold" onclick="answer(${i})">${a}</button>`).join('');}
-function answer(i){document.getElementById('quiz').innerHTML=i===1?'<b style="color:green">Correct! أحسنت.</b>':'<b style="color:#a33">Not quite. الإجابة الصحيحة: goes.</b>'}
-function addLesson(){let title=document.getElementById('lessonTitle').value.trim();if(!title){toast('أدخل عنوان المحتوى');return}let items=JSON.parse(localStorage.getItem('demoLessons')||'[]');items.unshift({title,type:document.getElementById('lessonType').value,stage:document.getElementById('lessonStage').value});localStorage.setItem('demoLessons',JSON.stringify(items));document.getElementById('lessonTitle').value='';renderAdmin();toast('أضيف المحتوى لهذا الجهاز تجريبياً')}
-function renderAdmin(){let items=JSON.parse(localStorage.getItem('demoLessons')||'[]');document.getElementById('adminItems').innerHTML=items.length?items.map(x=>`<div class="listitem"><b>${escapeHtml(x.title)}</b><p>${escapeHtml(x.type)} • ${escapeHtml(x.stage)}</p></div>`).join(''):'<p class="muted">لا يوجد محتوى بعد.</p>'}
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-renderAdmin();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+$('loginTop').onclick=()=>go('account');$('adminLoginTop').onclick=()=>go('adminLogin');
+function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderStaticCourses(){ $('homeCourses').innerHTML=courses.map(c=>`<article class="course" onclick="go('courses')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`).join(''); }
+function demoLogin(){const n=$('studentName').value.trim();if(!n){toast('اكتب اسم الطالب أولاً');return}$('studentStatus').textContent='أهلاً '+n+' — تسجيل الطالب الإلكتروني سيُفعّل لاحقاً.'}
+window.demoLogin=demoLogin;
+function startQuiz(){const q=$('quiz');q.innerHTML='<b>Choose the correct answer: She ___ to school every day.</b><br>'+['go','goes','going'].map((a,i)=>`<button class="gold" onclick="answer(${i})">${a}</button>`).join('')}
+function answer(i){$('quiz').innerHTML=i===1?'<b style="color:green">Correct! أحسنت.</b>':'<b style="color:#a33">Not quite. الإجابة الصحيحة: goes.</b>'}
+window.startQuiz=startQuiz;window.answer=answer;
+async function currentAdmin(){const {data:{user}}=await db.auth.getUser();if(!user)return false;const {data,error}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();if(error){console.error(error);return false}return data?.role==='admin'}
+$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');await loadAdminData();};
+$('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
+async function loadCourses(){const {data,error}=await db.from('courses').select('*').or('published.eq.true,is_published.eq.true').order('created_at',{ascending:false});if(error){console.error(error);$('courseList').innerHTML='<p class="muted">تعذر تحميل الدورات حالياً.</p>';return}const rows=data||[];$('courseList').innerHTML=rows.length?rows.map(c=>`<article class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.description||'')}</p><span class="tag">${c.is_free?'مجانية':(Number(c.price_iqd||0).toLocaleString('en-US')+' د.ع')}</span></article>`).join(''):'<p class="muted">لا توجد دورات منشورة حالياً.</p>'}
+async function loadResources(){const {data,error}=await db.from('lessons').select('title,lesson_type,live_url,file_path,created_at').or('published.eq.true,is_published.eq.true').order('created_at',{ascending:false});if(error){console.error(error);return}const rows=data||[];$('resourceList').innerHTML=rows.length?rows.map(x=>{const url=x.live_url||x.file_path;return `<article class="listitem"><b>${escapeHtml(x.title)}</b><p>${escapeHtml(x.lesson_type||'محتوى تعليمي')}</p>${url?`<a href="${escapeHtml(url)}" target="_blank" rel="noopener">فتح المحتوى</a>`:''}</article>`}).join(''):'<div class="panel"><h3>مكتبة المواد التعليمية</h3><p>لا توجد مواد منشورة حالياً.</p></div>'}
+async function loadAdminData(){if(!window.__isAcademyAdmin)return;const {data,error}=await db.from('courses').select('*').order('created_at',{ascending:false});if(error){$('adminItems').textContent='تعذر تحميل البيانات: '+error.message;return}const rows=data||[];$('lessonCourse').innerHTML=rows.map(c=>`<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');$('adminItems').innerHTML=rows.length?rows.map(c=>`<div class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.stage||'')}</p><span class="tag">${c.published||c.is_published?'منشورة':'غير منشورة'}</span></div>`).join(''):'<p class="muted">لا توجد دورات بعد.</p>';}
+$('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
+$('saveLesson').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim();if(!title||!course_id){$('adminStatus').textContent='أدخل عنوان المحتوى واختر الدورة.';return}const payload={course_id,title,lesson_type:type,live_url:link||null,published:true,is_published:true,sort_order:0};const {error}=await db.from('lessons').insert(payload);$('adminStatus').textContent=error?'فشل نشر المحتوى: '+error.message:'تم نشر المحتوى بنجاح.';if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}};
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');await loadAdminData()}else go('home');if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
