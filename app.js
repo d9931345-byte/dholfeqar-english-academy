@@ -9,6 +9,7 @@ document.getElementById('courseList').innerHTML=courses.map(c=>`<article class="
 function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.getElementById('loginTop').onclick=()=>go('account');
+document.getElementById('adminLoginTop').onclick=()=>go('admin');
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
 function demoLogin(){let n=document.getElementById('studentName').value.trim();if(!n){toast('اكتب اسم الطالب أولاً');return}document.getElementById('studentStatus').textContent='أهلاً '+n+' — هذا دخول تجريبي فقط.'}
 function startQuiz(){let q=document.getElementById('quiz');q.innerHTML='<b>Choose the correct answer: She ___ to school every day.</b><br>'+['go','goes','going'].map((a,i)=>`<button class="gold" onclick="answer(${i})">${a}</button>`).join('');}
