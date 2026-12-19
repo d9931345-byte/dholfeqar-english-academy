@@ -1,0 +1,126 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102746">
+<link rel="manifest" href="manifest.webmanifest">
+<title>DHOLFEQAR ENGLISH ACADEMY</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="brandmark">D</div>
+    <div>
+      <strong>DHOLFEQAR ENGLISH ACADEMY</strong>
+      <small>LEARN • PRACTICE • ACHIEVE</small>
+    </div>
+  </div>
+  <button class="outline" id="loginTop">دخول الطالب</button>
+  <button class="outline" id="adminLoginTop">دخول المدير</button>
+</header>
+
+<main>
+<section id="home" class="page">
+  <div class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">YOUR LEARNING SPACE</span>
+      <h1>طوّر لغتك،<br>واصنع مستقبلك.</h1>
+      <p>منصتك التعليمية الخاصة لتعلّم اللغة الإنكليزية مع الأستاذ ذوالفقار مهدي.</p>
+      <button class="gold" onclick="go('courses')">استكشف الدورات ←</button>
+    </div>
+    <div class="hero-emblem">D<span>ENGLISH ACADEMY</span></div>
+  </div>
+
+  <h2>ابدأ رحلتك التعليمية</h2>
+  <div class="grid" id="homeCourses"></div>
+
+  <div class="panel">
+    <h2>منصة تعليمية متكاملة</h2>
+    <h3>▶️ محاضرات مسجلة</h3>
+    <p>ترتيب الدروس حسب المرحلة والوحدة.</p>
+    <h3>📚 ملازم وملفات</h3>
+    <p>مواد تعليمية وملفات قابلة للتحميل.</p>
+    <h3>📝 اختبارات إلكترونية</h3>
+    <p>اختبر مستواك وتابع تقدمك.</p>
+  </div>
+</section>
+
+<section id="courses" class="page hidden">
+  <div class="heading">
+    <h2>الدورات التعليمية</h2>
+  </div>
+  <div class="grid" id="courseList"></div>
+</section>
+
+<section id="account" class="page hidden">
+  <div class="heading"><h2>حساب الطالب</h2></div>
+  <div class="loginbox">
+    <h3>مرحباً بك في الأكاديمية</h3>
+    <label>اسم الطالب</label>
+    <input id="studentName" placeholder="اكتب اسمك">
+    <button class="gold" onclick="demoLogin()">دخول</button>
+    <p id="studentStatus"></p>
+  </div>
+</section>
+
+<section id="admin" class="page hidden">
+  <div class="heading">
+    <h2>لوحة الأستاذ</h2>
+    <span class="tag">عرض تجريبي محلي</span>
+  </div>
+  <div class="panel">
+    <h3>إضافة محتوى تعليمي</h3>
+    <label>عنوان المحتوى</label>
+    <input id="lessonTitle" placeholder="عنوان الدرس">
+    <label>نوع المحتوى</label>
+    <select id="lessonType">
+      <option value="محاضرة">محاضرة</option>
+      <option value="ملزمة">ملزمة</option>
+      <option value="اختبار">اختبار</option>
+    </select>
+    <label>المرحلة</label>
+    <select id="lessonStage">
+      <option>السادس الإعدادي</option>
+      <option>الخامس الإعدادي</option>
+      <option>الثالث المتوسط</option>
+      <option>دورة التأسيس</option>
+    </select>
+    <button class="gold" onclick="addLesson()">إضافة المحتوى</button>
+  </div>
+  <div class="panel">
+    <h3>المحتويات المضافة</h3>
+    <div id="adminItems"></div>
+  </div>
+</section>
+
+<section id="materials" class="page hidden">
+  <h2>الملازم والملفات</h2>
+  <div class="panel">ستظهر الملفات التعليمية هنا.</div>
+</section>
+
+<section id="exams" class="page hidden">
+  <h2>الاختبارات الإلكترونية</h2>
+  <div class="panel">
+    <p>Choose the correct answer:</p>
+    <div id="quiz"></div>
+    <button class="gold" onclick="startQuiz()">ابدأ الاختبار</button>
+  </div>
+</section>
+</main>
+
+<nav class="nav">
+  <button class="selected" data-page="home">الرئيسية</button>
+  <button data-page="courses">الدورات</button>
+  <button data-page="materials">الملازم</button>
+  <button data-page="exams">الاختبارات</button>
+  <button data-page="account">حسابي</button>
+</nav>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
