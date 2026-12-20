@@ -80,8 +80,79 @@ db.auth.onAuthStateChange((event, session)=>{
 })();
 $('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');await loadAdminData();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
-async function loadCourses(){const {data,error}=await db.from('courses').select('*').or('published.eq.true,is_published.eq.true').order('created_at',{ascending:false});if(error){console.error(error);$('courseList').innerHTML='<p class="muted">تعذر تحميل الدورات حالياً.</p>';return}const rows=data||[];$('courseList').innerHTML=rows.length?rows.map(c=>`<article class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.description||'')}</p><span class="tag">${c.is_free?'مجانية':(Number(c.price_iqd||0).toLocaleString('en-US')+' د.ع')}</span></article>`).join(''):'<p class="muted">لا توجد دورات منشورة حالياً.</p>'}
-async function loadResources(){const {data,error}=await db.from('lessons').select('title,lesson_type,live_url,file_path,created_at').or('published.eq.true,is_published.eq.true').order('created_at',{ascending:false});if(error){console.error(error);return}const rows=data||[];$('resourceList').innerHTML=rows.length?rows.map(x=>{const url=x.live_url||x.file_path;return `<article class="listitem"><b>${escapeHtml(x.title)}</b><p>${escapeHtml(x.lesson_type||'محتوى تعليمي')}</p>${url?`<a href="${escapeHtml(url)}" target="_blank" rel="noopener">فتح المحتوى</a>`:''}</article>`}).join(''):'<div class="panel"><h3>مكتبة المواد التعليمية</h3><p>لا توجد مواد منشورة حالياً.</p></div>'}
+
+async function loadCourses(){
+  const {data,error}=await db.from('courses')
+    .select('*')
+    .or('published.eq.true,is_published.eq.true')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    console.error(error);
+    $('courseList').innerHTML='<p>تعذر تحميل الدورات حالياً.</p>';
+    return;
+  }
+
+  const rows=data||[];
+
+  $('courseList').innerHTML=rows.length?rows.map(c=>`
+    <article class="listitem" onclick="openCourse('${c.id}')" style="cursor:pointer">
+      <b>${escapeHtml(c.title)}</b>
+      <p>${escapeHtml(c.description||'')}</p>
+      <span class="tag">${c.is_free?'مجانية':Number(c.price_iqd||0).toLocaleString('en-US')+' د.ع'}</span>
+      <p>اضغط لعرض المحاضرات ←</p>
+    </article>
+  `).join(''):'<p>لا توجد دورات منشورة حالياً.</p>';
+}
+
+async function openCourse(courseId){
+  go('materials');
+  await loadResources(courseId);
+}
+
+window.openCourse=openCourse;
+
+
+async function loadResources(courseId=null){
+  let query=db.from('lessons')
+    .select('title,lesson_type,live_url,file_path,created_at,courses(title)')
+    .or('published.eq.true,is_published.eq.true')
+    .order('created_at',{ascending:false});
+
+  if(courseId){
+    query=query.eq('course_id',courseId);
+  }
+
+  const {data,error}=await query;
+
+  if(error){
+    console.error(error);
+    $('resourceList').innerHTML='<p>تعذر تحميل المحتوى حالياً.</p>';
+    return;
+  }
+
+  const rows=data||[];
+
+  const labels={
+    recorded:'محاضرة مسجلة',
+    live:'محاضرة مباشرة',
+    pdf:'ملزمة PDF',
+    homework:'واجب',
+    announcement:'إعلان'
+  };
+
+  $('resourceList').innerHTML=rows.length?rows.map(x=>{
+    const url=x.live_url||x.file_path;
+    return `
+      <article class="listitem">
+        <b>${escapeHtml(x.title)}</b>
+        <p>${labels[x.lesson_type]||'محتوى تعليمي'}</p>
+        ${url?`<a href="${escapeHtml(url)}" target="_blank" rel="noopener">فتح المحتوى</a>`:''}
+      </article>
+    `;
+  }).join(''):'<p>لا توجد محاضرات منشورة في هذه الدورة حالياً.</p>';
+}
+
 async function loadAdminData(){if(!window.__isAcademyAdmin)return;const {data,error}=await db.from('courses').select('*').order('created_at',{ascending:false});if(error){$('adminItems').textContent='تعذر تحميل البيانات: '+error.message;return}const rows=data||[];$('lessonCourse').innerHTML=rows.map(c=>`<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');$('adminItems').innerHTML=rows.length?rows.map(c=>`<div class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.stage||'')}</p><span class="tag">${c.published||c.is_published?'منشورة':'غير منشورة'}</span></div>`).join(''):'<p class="muted">لا توجد دورات بعد.</p>';}
 $('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
 $('saveLesson').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim();if(!title||!course_id){$('adminStatus').textContent='أدخل عنوان المحتوى واختر الدورة.';return}const payload={course_id,title,lesson_type:type,live_url:link||null,published:true,is_published:true,sort_order:0};const {error}=await db.from('lessons').insert(payload);$('adminStatus').textContent=error?'فشل نشر المحتوى: '+error.message:'تم نشر المحتوى بنجاح.';if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}};
