@@ -16,8 +16,106 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
 $('loginTop').onclick=()=>go('account');$('adminLoginTop').onclick=()=>go('adminLogin');
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderStaticCourses(){ $('homeCourses').innerHTML=courses.map(c=>`<article class="course" onclick="go('courses')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`).join(''); }
-function demoLogin(){const n=$('studentName').value.trim();if(!n){toast('اكتب اسم الطالب أولاً');return}$('studentStatus').textContent='أهلاً '+n+' — تسجيل الطالب الإلكتروني سيُفعّل لاحقاً.'}
-window.demoLogin=demoLogin;
+
+function setStudentUI(loggedIn) {
+  $('studentLogout').classList.toggle('hidden', !loggedIn);
+  $('studentSignIn').classList.toggle('hidden', loggedIn);
+  $('studentSignUp').classList.toggle('hidden', loggedIn);
+}
+
+$('studentSignUp').onclick = async () => {
+  const fullName = $('studentFullName').value.trim();
+  const phone = $('studentPhone').value.trim();
+  const email = $('studentEmail').value.trim();
+  const password = $('studentPassword').value;
+
+  if (!fullName || !phone || !email || !password) {
+    $('studentStatus').textContent = 'يرجى ملء جميع الحقول.';
+    return;
+  }
+
+  if (password.length < 8) {
+    $('studentStatus').textContent = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
+    return;
+  }
+
+  $('studentStatus').textContent = 'جارٍ إنشاء الحساب...';
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        phone: phone
+      }
+    }
+  });
+
+  if (error) {
+    $('studentStatus').textContent = 'تعذر إنشاء الحساب: ' + error.message;
+    return;
+  }
+
+  if (data.session) {
+    $('studentStatus').textContent = 'تم إنشاء الحساب وتسجيل الدخول بنجاح.';
+    setStudentUI(true);
+  } else {
+    $('studentStatus').textContent =
+      'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد التسجيل، ثم سجّل الدخول.';
+  }
+};
+
+$('studentSignIn').onclick = async () => {
+  const email = $('studentEmail').value.trim();
+  const password = $('studentPassword').value;
+
+  if (!email || !password) {
+    $('studentStatus').textContent = 'أدخل البريد الإلكتروني وكلمة المرور.';
+    return;
+  }
+
+  $('studentStatus').textContent = 'جارٍ تسجيل الدخول...';
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    $('studentStatus').textContent = 'تعذر تسجيل الدخول: ' + error.message;
+    return;
+  }
+
+  const { data: profile, error: profileError } = await db
+    .from('profiles')
+    .select('role, full_name')
+    .eq('id', data.user.id)
+    .maybeSingle();
+
+  if (profileError || !profile || profile.role !== 'student') {
+    await db.auth.signOut();
+    $('studentStatus').textContent = 'هذا الحساب ليس حساب طالب صالحاً.';
+    return;
+  }
+
+  $('studentStatus').textContent = 'أهلاً بك ' + profile.full_name;
+  setStudentUI(true);
+};
+
+$('studentLogout').onclick = async () => {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    $('studentStatus').textContent = 'تعذر تسجيل الخروج: ' + error.message;
+    return;
+  }
+
+  setStudentUI(false);
+  $('studentStatus').textContent = 'تم تسجيل الخروج.';
+};
+
+
 function startQuiz(){const q=$('quiz');q.innerHTML='<b>Choose the correct answer: She ___ to school every day.</b><br>'+['go','goes','going'].map((a,i)=>`<button class="gold" onclick="answer(${i})">${a}</button>`).join('')}
 function answer(i){$('quiz').innerHTML=i===1?'<b style="color:green">Correct! أحسنت.</b>':'<b style="color:#a33">Not quite. الإجابة الصحيحة: goes.</b>'}
 window.startQuiz=startQuiz;window.answer=answer;
