@@ -34,10 +34,8 @@
     </div>
     <div class="hero-emblem">D<span>ENGLISH ACADEMY</span></div>
   </div>
-
   <h2>ابدأ رحلتك التعليمية</h2>
   <div class="grid" id="homeCourses"></div>
-
   <div class="panel">
     <h2>منصة تعليمية متكاملة</h2>
     <h3>▶️ محاضرات مسجلة</h3>
@@ -50,9 +48,7 @@
 </section>
 
 <section id="courses" class="page hidden">
-  <div class="heading">
-    <h2>الدورات التعليمية</h2>
-  </div>
+  <div class="heading"><h2>الدورات التعليمية</h2></div>
   <div class="grid" id="courseList"></div>
 </section>
 
@@ -67,74 +63,73 @@
   </div>
 </section>
 
-
 <section id="adminLogin" class="page hidden">
   <div class="heading">
     <h2>دخول المدير</h2>
     <span class="tag">DHOLFEQAR ENGLISH ACADEMY</span>
   </div>
-
   <div class="loginbox">
     <h3>مرحباً بك أستاذ ذوالفقار</h3>
-
     <label>البريد الإلكتروني</label>
-    <input
-      id="adminEmail"
-      type="email"
-      placeholder="أدخل البريد الإلكتروني"
-      autocomplete="username"
-    >
-
+    <input id="adminEmail" type="email" placeholder="أدخل البريد الإلكتروني" autocomplete="username">
     <label>كلمة المرور</label>
-    <input
-      id="adminPassword"
-      type="password"
-      placeholder="أدخل كلمة المرور"
-      autocomplete="current-password"
-    >
-
-    <button class="gold" id="adminSignIn" type="button">
-      تسجيل الدخول
-    </button>
-
-    <button id="adminForgotPassword" type="button">
-  نسيت كلمة المرور؟
-</button>
-
-<div id="adminResetBox" class="hidden">
-  <label>كلمة المرور الجديدة</label>
-  <input id="adminNewPassword" type="password" placeholder="أدخل كلمة المرور الجديدة">
-  <button id="adminSaveNewPassword" type="button">
-    حفظ كلمة المرور الجديدة
-  </button>
-</div>
+    <input id="adminPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password">
+    <button class="gold" id="adminSignIn" type="button">تسجيل الدخول</button>
+    <button id="adminForgotPassword" type="button">نسيت كلمة المرور؟</button>
+    <div id="adminResetBox" class="hidden">
+      <label>كلمة المرور الجديدة</label>
+      <input id="adminNewPassword" type="password" placeholder="أدخل كلمة المرور الجديدة" autocomplete="new-password">
+      <button id="adminSaveNewPassword" type="button">حفظ كلمة المرور الجديدة</button>
+    </div>
     <p id="adminLoginStatus"></p>
   </div>
 </section>
+
 <section id="admin" class="page hidden">
   <div class="heading">
     <h2>لوحة الأستاذ</h2>
-    <span class="tag">عرض تجريبي محلي</span>
+    <button class="outline" id="adminLogout" type="button">تسجيل الخروج</button>
   </div>
+
+  <div class="panel">
+    <h3>إضافة دورة تعليمية</h3>
+    <label>اسم الدورة</label>
+    <input id="newCourseTitle" placeholder="مثال: السادس الإعدادي">
+    <label>المرحلة</label>
+    <select id="newCourseStage">
+      <option value="">اختر المرحلة</option>
+      <option>السادس الإعدادي</option>
+      <option>الخامس الإعدادي</option>
+      <option>الثالث المتوسط</option>
+      <option>دورة التأسيس</option>
+    </select>
+    <label>وصف الدورة</label>
+    <input id="newCourseDesc" placeholder="وصف مختصر">
+    <label>السعر بالدينار العراقي (اكتب 0 للمجانية)</label>
+    <input id="newCoursePrice" type="number" min="0" value="0">
+    <button class="gold" id="saveCourse" type="button">حفظ الدورة</button>
+  </div>
+
   <div class="panel">
     <h3>إضافة محتوى تعليمي</h3>
     <label>عنوان المحتوى</label>
-    <input id="lessonTitle" placeholder="عنوان الدرس">
+    <input id="lessonTitle" placeholder="مثال: First Conditional">
+    <label>الدورة</label>
+    <select id="lessonCourse">
+      <option value="">أضف دورة أولاً</option>
+    </select>
     <label>نوع المحتوى</label>
     <select id="lessonType">
       <option value="محاضرة">محاضرة</option>
       <option value="ملزمة">ملزمة</option>
       <option value="اختبار">اختبار</option>
     </select>
-    <label>المرحلة</label>
-    <select id="lessonStage">
-      <option>السادس الإعدادي</option>
-      <option>الخامس الإعدادي</option>
-      <option>الثالث المتوسط</option>
-      <option>دورة التأسيس</option>
-    </select>
-    <button class="gold" onclick="addLesson()">إضافة المحتوى</button>
+    <label>رابط المحاضرة أو الملف</label>
+    <input id="lessonLink" type="url" placeholder="https://...">
+    <button class="gold" id="saveLesson" type="button">إضافة المحتوى</button>
+    <p id="adminStatus"></p>
   </div>
+
   <div class="panel">
     <h3>المحتويات المضافة</h3>
     <div id="adminItems"></div>
@@ -143,7 +138,7 @@
 
 <section id="materials" class="page hidden">
   <h2>الملازم والملفات</h2>
-  <div class="panel">ستظهر الملفات التعليمية هنا.</div>
+  <div class="panel" id="resourceList">ستظهر الملفات التعليمية هنا.</div>
 </section>
 
 <section id="exams" class="page hidden">
@@ -165,6 +160,7 @@
 </nav>
 
 <div id="toast"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 </body>
