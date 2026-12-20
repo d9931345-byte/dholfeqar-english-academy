@@ -119,11 +119,13 @@
       <option value="">أضف دورة أولاً</option>
     </select>
     <label>نوع المحتوى</label>
-    <select id="lessonType">
-      <option value="محاضرة">محاضرة</option>
-      <option value="ملزمة">ملزمة</option>
-      <option value="اختبار">اختبار</option>
-    </select>
+   <select id="lessonType">
+  <option value="recorded">محاضرة مسجلة</option>
+  <option value="live">محاضرة مباشرة</option>
+  <option value="pdf">ملزمة PDF</option>
+  <option value="homework">واجب</option>
+  <option value="announcement">إعلان</option>
+</select>
     <label>رابط المحاضرة أو الملف</label>
     <input id="lessonLink" type="url" placeholder="https://...">
     <button class="gold" id="saveLesson" type="button">إضافة المحتوى</button>
