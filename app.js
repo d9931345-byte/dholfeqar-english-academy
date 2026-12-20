@@ -52,13 +52,32 @@ $('adminSaveNewPassword').onclick=async()=>{
   $('adminResetBox').classList.add('hidden');
 };
 
-db.auth.onAuthStateChange((event)=>{
-  if(event==='PASSWORD_RECOVERY'){
+db.auth.onAuthStateChange((event, session)=>{
+  if(event === 'PASSWORD_RECOVERY' && session){
     go('adminLogin');
     $('adminResetBox').classList.remove('hidden');
     $('adminLoginStatus').textContent='أدخل كلمة المرور الجديدة.';
+    $('adminNewPassword').focus();
   }
 });
+
+(async function checkRecovery(){
+  const hash = window.location.hash;
+  if(hash.includes('type=recovery')){
+    const {data, error} = await db.auth.getSession();
+
+    if(error){
+      $('adminLoginStatus').textContent='تعذر فتح جلسة الاستعادة: '+error.message;
+      return;
+    }
+
+    if(data.session){
+      go('adminLogin');
+      $('adminResetBox').classList.remove('hidden');
+      $('adminLoginStatus').textContent='أدخل كلمة المرور الجديدة.';
+    }
+  }
+})();
 $('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');await loadAdminData();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
 async function loadCourses(){const {data,error}=await db.from('courses').select('*').or('published.eq.true,is_published.eq.true').order('created_at',{ascending:false});if(error){console.error(error);$('courseList').innerHTML='<p class="muted">تعذر تحميل الدورات حالياً.</p>';return}const rows=data||[];$('courseList').innerHTML=rows.length?rows.map(c=>`<article class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.description||'')}</p><span class="tag">${c.is_free?'مجانية':(Number(c.price_iqd||0).toLocaleString('en-US')+' د.ع')}</span></article>`).join(''):'<p class="muted">لا توجد دورات منشورة حالياً.</p>'}
