@@ -22,6 +22,43 @@ function startQuiz(){const q=$('quiz');q.innerHTML='<b>Choose the correct answer
 function answer(i){$('quiz').innerHTML=i===1?'<b style="color:green">Correct! أحسنت.</b>':'<b style="color:#a33">Not quite. الإجابة الصحيحة: goes.</b>'}
 window.startQuiz=startQuiz;window.answer=answer;
 async function currentAdmin(){const {data:{user}}=await db.auth.getUser();if(!user)return false;const {data,error}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();if(error){console.error(error);return false}return data?.role==='admin'}
+$('adminForgotPassword').onclick=async()=>{
+  const email=$('adminEmail').value.trim();
+  if(!email){
+    $('adminLoginStatus').textContent='اكتب بريدك الإلكتروني أولاً.';
+    return;
+  }
+  $('adminLoginStatus').textContent='جارٍ إرسال رابط الاستعادة...';
+  const {error}=await db.auth.resetPasswordForEmail(email,{
+    redirectTo:'https://d9931345-byte.github.io/dholfeqar-english-academy/'
+  });
+  $('adminLoginStatus').textContent=error
+    ? 'تعذر إرسال الرابط: '+error.message
+    : 'تم إرسال رابط الاستعادة إلى بريدك الإلكتروني. افحص الوارد والرسائل غير المرغوب بها.';
+};
+
+$('adminSaveNewPassword').onclick=async()=>{
+  const password=$('adminNewPassword').value;
+  if(password.length<8){
+    $('adminLoginStatus').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
+    return;
+  }
+  const {error}=await db.auth.updateUser({password});
+  if(error){
+    $('adminLoginStatus').textContent='تعذر تحديث كلمة المرور: '+error.message;
+    return;
+  }
+  $('adminLoginStatus').textContent='تم تحديث كلمة المرور بنجاح.';
+  $('adminResetBox').classList.add('hidden');
+};
+
+db.auth.onAuthStateChange((event)=>{
+  if(event==='PASSWORD_RECOVERY'){
+    go('adminLogin');
+    $('adminResetBox').classList.remove('hidden');
+    $('adminLoginStatus').textContent='أدخل كلمة المرور الجديدة.';
+  }
+});
 $('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');await loadAdminData();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
 async function loadCourses(){const {data,error}=await db.from('courses').select('*').or('published.eq.true,is_published.eq.true').order('created_at',{ascending:false});if(error){console.error(error);$('courseList').innerHTML='<p class="muted">تعذر تحميل الدورات حالياً.</p>';return}const rows=data||[];$('courseList').innerHTML=rows.length?rows.map(c=>`<article class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.description||'')}</p><span class="tag">${c.is_free?'مجانية':(Number(c.price_iqd||0).toLocaleString('en-US')+' د.ع')}</span></article>`).join(''):'<p class="muted">لا توجد دورات منشورة حالياً.</p>'}
