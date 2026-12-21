@@ -67,6 +67,11 @@
 
   <p id="paymentStudentStatus"></p>
 </div>
+  <div class="panel hidden" id="courseContentPanel">
+    <h3 id="courseContentTitle">محتوى الدورة</h3>
+    <p class="muted">المحاضرات والملفات مرتبة حسب الوحدات التعليمية.</p>
+    <div id="courseUnits"></div>
+  </div>
 </section>
 
 
@@ -135,6 +140,18 @@
   </div>
 
   <div class="panel">
+    <h3>إدارة الوحدات التعليمية</h3>
+    <label>الدورة</label>
+    <select id="unitCourse"><option value="">أضف دورة أولاً</option></select>
+    <label>اسم الوحدة</label>
+    <input id="unitTitle" placeholder="مثال: Unit 1 - Getting Started">
+    <label>وصف الوحدة</label>
+    <input id="unitDescription" placeholder="وصف مختصر للوحدة (اختياري)">
+    <button class="gold" id="saveUnit" type="button">إضافة الوحدة</button>
+    <div id="adminUnits"></div>
+  </div>
+
+  <div class="panel">
     <h3>إضافة محتوى تعليمي</h3>
     <label>عنوان المحتوى</label>
     <input id="lessonTitle" placeholder="مثال: First Conditional">
@@ -142,6 +159,8 @@
     <select id="lessonCourse">
       <option value="">أضف دورة أولاً</option>
     </select>
+    <label>الوحدة</label>
+    <select id="lessonUnit"><option value="">اختر الدورة أولاً</option></select>
     <label>نوع المحتوى</label>
    <select id="lessonType">
   <option value="recorded">محاضرة مسجلة</option>
