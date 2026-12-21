@@ -50,8 +50,30 @@
 <section id="courses" class="page hidden">
   <div class="heading"><h2>الدورات التعليمية</h2></div>
   <div class="grid" id="courseList"></div>
-</section>
 
+
+<div class="panel hidden" id="enrollmentPanel">
+  <h3>الاشتراك في الدورة</h3>
+  <p id="selectedCourseName"></p>
+
+  <label>ارفع صورة وصل التحويل</label>
+  <input
+    id="paymentReceipt"
+    type="file"
+    accept="image/*"
+  >
+
+  <button class="gold" id="submitPaymentRequest" type="button">
+    إرسال طلب الاشتراك
+  </button>
+
+  <button class="outline" id="cancelPaymentRequest" type="button">
+    إلغاء
+  </button>
+
+  <p id="paymentStudentStatus"></p>
+</div>
+</section>
 
 
 <section id="adminLogin" class="page hidden">
