@@ -23,7 +23,54 @@ function setStudentUI(loggedIn) {
   $('studentSignUp').classList.toggle('hidden', loggedIn);
 }
 
+
 $('studentSignUp').onclick = async () => {
+  const fullName = $('studentFullName').value.trim();
+  const phone = $('studentPhone').value.trim();
+  const city = $('studentCity').value.trim();
+  const school = $('studentSchool').value.trim();
+  const email = $('studentEmail').value.trim();
+  const password = $('studentPassword').value;
+
+  if (!fullName || !phone || !city || !school || !email || !password) {
+    $('studentStatus').textContent = 'يرجى ملء جميع الحقول.';
+    return;
+  }
+
+  if (password.length < 8) {
+    $('studentStatus').textContent = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
+    return;
+  }
+
+  $('studentStatus').textContent = 'جارٍ إنشاء الحساب...';
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        phone: phone,
+        city: city,
+        school_name: school
+      }
+    }
+  });
+
+  if (error) {
+    $('studentStatus').textContent = 'تعذر إنشاء الحساب: ' + error.message;
+    return;
+  }
+
+  if (data.session) {
+    $('studentStatus').textContent = 'تم إنشاء الحساب وتسجيل الدخول بنجاح.';
+    setStudentUI(true);
+  } else {
+    $('studentStatus').textContent =
+      'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد التسجيل، ثم سجّل الدخول.';
+  }
+};
+
   const fullName = $('studentFullName').value.trim();
   const phone = $('studentPhone').value.trim();
   const email = $('studentEmail').value.trim();
