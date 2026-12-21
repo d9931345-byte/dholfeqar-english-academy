@@ -250,9 +250,9 @@ $('cancelPaymentRequest').onclick = () => {
   selectedCourseId = null;
 };
 
+
 $('submitPaymentRequest').onclick = async () => {
   const status = $('paymentStudentStatus');
-  const file = $('paymentReceipt').files[0];
 
   const { data: { user } } = await db.auth.getUser();
 
@@ -267,46 +267,12 @@ $('submitPaymentRequest').onclick = async () => {
     return;
   }
 
-  if (!file) {
-    status.textContent = 'يرجى اختيار صورة وصل التحويل.';
-    return;
-  }
-
-  if (!file.type.startsWith('image/')) {
-    status.textContent = 'يرجى اختيار صورة فقط.';
-    return;
-  }
-
-  if (file.size > 5 * 1024 * 1024) {
-    status.textContent = 'حجم الصورة يجب ألا يتجاوز 5 ميغابايت.';
-    return;
-  }
-
-  status.textContent = 'جارٍ رفع الوصل...';
-
-  const ext = (file.name.split('.').pop() || 'jpg')
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .toLowerCase();
-
-  const path = user.id + '/' + Date.now() + '.' + ext;
-
-  const { error: uploadError } = await db.storage
-    .from('payment-receipts')
-    .upload(path, file, {
-      upsert: false,
-      contentType: file.type
-    });
-
-  if (uploadError) {
-    status.textContent = 'تعذر رفع الوصل: ' + uploadError.message;
-    return;
-  }
+  status.textContent = 'جارٍ إرسال طلب الاشتراك...';
 
   const { error: requestError } = await db.rpc(
     'create_payment_request',
     {
-      p_course_id: selectedCourseId,
-      p_receipt_path: path
+      p_course_id: selectedCourseId
     }
   );
 
@@ -317,8 +283,7 @@ $('submitPaymentRequest').onclick = async () => {
   }
 
   status.textContent =
-    'تم إرسال طلبك بنجاح. انتظر مراجعة الأستاذ.';
-  $('paymentReceipt').value = '';
+    'تم إرسال طلب الاشتراك بنجاح. أرسل صورة وصل التحويل للأستاذ عبر تيليغرام وانتظر الموافقة.';
 };
 
   
