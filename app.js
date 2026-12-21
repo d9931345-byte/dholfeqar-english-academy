@@ -63,11 +63,13 @@ $('studentSignUp').onclick = async () => {
   }
 
   if (data.session) {
-    $('studentStatus').textContent = 'تم إنشاء الحساب وتسجيل الدخول بنجاح.';
-    setStudentUI(true);
+    await db.auth.signOut();
+    setStudentUI(false);
+    $('studentStatus').textContent =
+      'تم إنشاء الحساب بنجاح. طلبك الآن بانتظار موافقة الإدارة، وبعد الموافقة يمكنك تسجيل الدخول.';
   } else {
     $('studentStatus').textContent =
-      'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد التسجيل، ثم سجّل الدخول.';
+      'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد التسجيل. بعد التأكيد سيبقى الحساب بانتظار موافقة الإدارة.';
   }
 };
 
@@ -96,13 +98,23 @@ $('studentSignIn').onclick = async () => {
 
   const { data: profile, error: profileError } = await db
     .from('profiles')
-    .select('role, full_name')
+    .select('role, full_name, approval_status')
     .eq('id', data.user.id)
     .maybeSingle();
 
   if (profileError || !profile || profile.role !== 'student') {
     await db.auth.signOut();
     $('studentStatus').textContent = 'هذا الحساب ليس حساب طالب صالحاً.';
+    setStudentUI(false);
+    return;
+  }
+
+  if (profile.approval_status !== 'approved') {
+    await db.auth.signOut();
+    setStudentUI(false);
+    $('studentStatus').textContent = profile.approval_status === 'rejected'
+      ? 'عذراً، تم رفض طلب إنشاء الحساب. يرجى التواصل مع الإدارة.'
+      : 'حسابك بانتظار موافقة الإدارة. حاول تسجيل الدخول بعد الموافقة.';
     return;
   }
 
@@ -127,6 +139,63 @@ function startQuiz(){const q=$('quiz');q.innerHTML='<b>Choose the correct answer
 function answer(i){$('quiz').innerHTML=i===1?'<b style="color:green">Correct! أحسنت.</b>':'<b style="color:#a33">Not quite. الإجابة الصحيحة: goes.</b>'}
 window.startQuiz=startQuiz;window.answer=answer;
 async function currentAdmin(){const {data:{user}}=await db.auth.getUser();if(!user)return false;const {data,error}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();if(error){console.error(error);return false}return data?.role==='admin'}
+
+async function enforceStudentApproval() {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return;
+  const { data: profile, error } = await db.from('profiles')
+    .select('role, approval_status').eq('id', user.id).maybeSingle();
+  if (error || !profile || profile.role !== 'student') return;
+  if (profile.approval_status !== 'approved') {
+    await db.auth.signOut();
+    setStudentUI(false);
+    $('studentStatus').textContent = profile.approval_status === 'rejected'
+      ? 'تم رفض طلب الحساب. يرجى التواصل مع الإدارة.'
+      : 'حسابك بانتظار موافقة الإدارة.';
+  }
+}
+
+async function loadStudentApprovals() {
+  if (!window.__isAcademyAdmin) return;
+  const box = $('studentApprovals');
+  if (!box) return;
+  box.textContent = 'جارٍ تحميل حسابات الطلاب...';
+  const { data, error } = await db.from('profiles')
+    .select('id, full_name, phone, city, school_name, approval_status, created_at')
+    .eq('role', 'student').order('created_at', { ascending: false });
+  if (error) { box.textContent = 'تعذر تحميل حسابات الطلاب: ' + error.message; return; }
+  if (!data || data.length === 0) { box.textContent = 'لا توجد حسابات طلاب حالياً.'; return; }
+  const labels = { pending: 'بانتظار الموافقة', approved: 'مقبول', rejected: 'مرفوض' };
+  box.innerHTML = data.map(student => `
+    <article class="listitem">
+      <b>${escapeHtml(student.full_name || 'اسم غير مسجل')}</b>
+      <p>الهاتف: ${escapeHtml(student.phone || '—')}</p>
+      <p>المدينة: ${escapeHtml(student.city || '—')}</p>
+      <p>المدرسة: ${escapeHtml(student.school_name || '—')}</p>
+      <span class="tag">${labels[student.approval_status] || student.approval_status}</span>
+      ${student.approval_status !== 'approved' ? `<button class="gold" data-student-approve="${student.id}">قبول الطالب</button>` : ''}
+      ${student.approval_status !== 'rejected' ? `<button class="outline" style="color:#a33" data-student-reject="${student.id}">رفض الطالب</button>` : ''}
+    </article>`).join('');
+  box.querySelectorAll('[data-student-approve]').forEach(button => {
+    button.onclick = () => reviewStudentApproval(button.dataset.studentApprove, 'approved');
+  });
+  box.querySelectorAll('[data-student-reject]').forEach(button => {
+    button.onclick = () => reviewStudentApproval(button.dataset.studentReject, 'rejected');
+  });
+}
+
+async function reviewStudentApproval(studentId, decision) {
+  if (!window.__isAcademyAdmin) return;
+  const promptText = decision === 'approved'
+    ? 'هل تريد قبول هذا الطالب والسماح له بالدخول؟'
+    : 'هل تريد رفض هذا الطالب ومنعه من الدخول؟';
+  if (!confirm(promptText)) return;
+  const { error } = await db.from('profiles')
+    .update({ approval_status: decision }).eq('id', studentId).eq('role', 'student');
+  if (error) { alert('تعذر تحديث حالة الطالب: ' + error.message); return; }
+  alert(decision === 'approved' ? 'تم قبول الطالب.' : 'تم رفض الطالب.');
+  await loadStudentApprovals();
+}
 $('adminForgotPassword').onclick=async()=>{
   const email=$('adminEmail').value.trim();
   if(!email){
@@ -511,8 +580,9 @@ async function loadAdminData() {
     });
 
   await loadPaymentRequests();
+  await loadStudentApprovals();
 }
 
 $('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
 $('saveLesson').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim();if(!title||!course_id){$('adminStatus').textContent='أدخل عنوان المحتوى واختر الدورة.';return}const payload={course_id,title,lesson_type:type,live_url:link||null,published:true,is_published:true,sort_order:0};const {error}=await db.from('lessons').insert(payload);$('adminStatus').textContent=error?'فشل نشر المحتوى: '+error.message:'تم نشر المحتوى بنجاح.';if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}};
-(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');await loadAdminData()}else go('home');if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');await loadAdminData()}else{await enforceStudentApproval();go('home')}if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
