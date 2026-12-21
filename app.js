@@ -283,7 +283,7 @@ $('submitPaymentRequest').onclick = async () => {
   }
 
   status.textContent =
-    'تم إرسال طلب الاشتراك بنجاح. أرسل صورة وصل التحويل للأستاذ عبر تيليغرام وانتظر الموافقة.';
+.';م إرسال طلب الاشتراك بنجاح. انتظر موافقة الأستاذ
 };
 
   
@@ -340,15 +340,16 @@ async function loadPaymentRequests() {
 
   const { data, error } = await db
     .from('payment_requests')
-    .select(`
-      id,
-      amount_iqd,
-      receipt_path,
-      status,
-      created_at,
-      profiles!payment_requests_student_id_fkey(full_name, phone),
-      courses!payment_requests_course_id_fkey(title)
-    `)
+   
+.select(`
+  id,
+  amount_iqd,
+  status,
+  created_at,
+  profiles!payment_requests_student_id_fkey(full_name, school_name),
+  courses!payment_requests_course_id_fkey(title)
+`)
+
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -369,19 +370,7 @@ async function loadPaymentRequests() {
 
   box.innerHTML = '';
 
-  for (const request of data) {
-    let receiptLink = '';
-
-    if (request.receipt_path) {
-      const { data: file, error: fileError } = await db.storage
-        .from('payment-receipts')
-        .createSignedUrl(request.receipt_path, 300);
-
-      if (!fileError && file?.signedUrl) {
-        receiptLink = `<p><a href="${escapeHtml(file.signedUrl)}" target="_blank" rel="noopener">عرض وصل التحويل</a></p>`;
-      } else {
-        receiptLink = `<p style="color:red">خطأ عرض الوصل: ${escapeHtml(fileError?.message || 'سبب غير معروف')}</p>`;
-      }
+  
     }
 
     const item = document.createElement('article');
@@ -398,18 +387,19 @@ async function loadPaymentRequests() {
         <button class="gold" data-approve="${request.id}">موافقة</button>
         <button class="outline" style="color:#a33" data-reject="${request.id}">رفض</button>
       ` : ''}
-    `;
+    
+item.innerHTML = `
+  <b>${escapeHtml(request.profiles?.full_name || 'طالب')}</b>
+  <p>المدرسة: ${escapeHtml(request.profiles?.school_name || 'غير محددة')}</p>
+  <p>الدورة: ${escapeHtml(request.courses?.title || 'غير معروفة')}</p>
+  <p>المبلغ: ${Number(request.amount_iqd).toLocaleString('en-US')} د.ع</p>
+  <span class="tag">${labels[request.status] || request.status}</span>
+  ${request.status === 'pending' ? `
+    <button class="gold" data-approve="${request.id}">موافقة</button>
+    <button class="outline" style="color:#a33" data-reject="${request.id}">رفض</button>
+  ` : ''}
+`;
 
-    box.appendChild(item);
-  }
-
-  box.querySelectorAll('[data-approve]').forEach(button => {
-    button.onclick = () => reviewPaymentRequest(button.dataset.approve, 'approved');
-  });
-
-  box.querySelectorAll('[data-reject]').forEach(button => {
-    button.onclick = () => reviewPaymentRequest(button.dataset.reject, 'rejected');
-  });
 }
 
 async function reviewPaymentRequest(id, decision) {
