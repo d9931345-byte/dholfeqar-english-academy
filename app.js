@@ -408,7 +408,7 @@ async function loadPaymentRequests() {
       if (!fileError && file?.signedUrl) {
         receiptLink = `<p><a href="${escapeHtml(file.signedUrl)}" target="_blank" rel="noopener">عرض وصل التحويل</a></p>`;
       } else {
-        receiptLink = '<p>تعذر فتح صورة الوصل.</p>';
+        receiptLink = `<p style="color:red">خطأ عرض الوصل: ${escapeHtml(fileError?.message || 'سبب غير معروف')}</p>`;
       }
     }
 
