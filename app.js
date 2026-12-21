@@ -203,12 +203,121 @@ async function loadCourses(){
   `).join(''):'<p>لا توجد دورات منشورة حالياً.</p>';
 }
 
-async function openCourse(courseId){
-  go('materials');
-  await loadResources(courseId);
+let selectedCourseId = null;
+
+async function openCourse(courseId) {
+  selectedCourseId = courseId;
+
+  const { data: course, error } = await db
+    .from('courses')
+    .select('id,title,price_iqd,is_free')
+    .eq('id', courseId)
+    .maybeSingle();
+
+  if (error || !course) {
+    toast('تعذر فتح الدورة.');
+    return;
+  }
+
+  $('selectedCourseName').textContent =
+    course.title + ' — ' +
+    (course.is_free ? 'مجانية' :
+    Number(course.price_iqd || 0).toLocaleString('en-US') + ' د.ع');
+
+  $('paymentReceipt').value = '';
+  $('paymentStudentStatus').textContent = '';
+
+  $('enrollmentPanel').classList.remove('hidden');
+  go('courses');
+
+  $('enrollmentPanel').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
 }
 
-window.openCourse=openCourse;
+window.openCourse = openCourse;
+
+$('cancelPaymentRequest').onclick = () => {
+  $('enrollmentPanel').classList.add('hidden');
+  selectedCourseId = null;
+};
+
+$('submitPaymentRequest').onclick = async () => {
+  const status = $('paymentStudentStatus');
+  const file = $('paymentReceipt').files[0];
+
+  const { data: { user } } = await db.auth.getUser();
+
+  if (!user) {
+    status.textContent = 'سجّل الدخول بحساب الطالب أولاً.';
+    go('account');
+    return;
+  }
+
+  if (!selectedCourseId) {
+    status.textContent = 'اختر الدورة أولاً.';
+    return;
+  }
+
+  if (!file) {
+    status.textContent = 'يرجى اختيار صورة وصل التحويل.';
+    return;
+  }
+
+  if (!file.type.startsWith('image/')) {
+    status.textContent = 'يرجى اختيار صورة فقط.';
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    status.textContent = 'حجم الصورة يجب ألا يتجاوز 5 ميغابايت.';
+    return;
+  }
+
+  status.textContent = 'جارٍ رفع الوصل...';
+
+  const ext = (file.name.split('.').pop() || 'jpg')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toLowerCase();
+
+  const path = user.id + '/' + Date.now() + '.' + ext;
+
+  const { error: uploadError } = await db.storage
+    .from('payment-receipts')
+    .upload(path, file, {
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (uploadError) {
+    status.textContent = 'تعذر رفع الوصل: ' + uploadError.message;
+    return;
+  }
+
+  const { error: requestError } = await db.rpc(
+    'create_payment_request',
+    {
+      p_course_id: selectedCourseId,
+      p_receipt_path: path
+    }
+  );
+
+  if (requestError) {
+    status.textContent =
+      'تعذر إرسال الطلب: ' + requestError.message;
+    return;
+  }
+
+  status.textContent =
+    'تم إرسال طلبك بنجاح. انتظر مراجعة الأستاذ.';
+  $('paymentReceipt').value = '';
+};
+
+  
+
+
+
 
 
 async function loadResources(courseId=null){
