@@ -394,13 +394,14 @@ async function loadPaymentRequests() {
   });
 }
 
+  async function reviewPaymentRequest(id, decision) {
   const message = decision === 'approved'
     ? 'هل تأكدت من وصول المبلغ وتريد تفعيل اشتراك الطالب؟'
     : 'هل تريد رفض طلب الاشتراك؟';
 
   if (!confirm(message)) return;
 
-  const { data, error } = await db.rpc('review_payment_request', {
+  const { error } = await db.rpc('review_payment_request', {
     p_request_id: id,
     p_decision: decision
   });
