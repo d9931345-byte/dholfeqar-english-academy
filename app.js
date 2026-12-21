@@ -251,7 +251,115 @@ async function loadResources(courseId=null){
   }).join(''):'<p>لا توجد محاضرات منشورة في هذه الدورة حالياً.</p>';
 }
 
-async function loadAdminData(){if(!window.__isAcademyAdmin)return;const {data,error}=await db.from('courses').select('*').order('created_at',{ascending:false});if(error){$('adminItems').textContent='تعذر تحميل البيانات: '+error.message;return}const rows=data||[];$('lessonCourse').innerHTML=rows.map(c=>`<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');$('adminItems').innerHTML=rows.length?rows.map(c=>`<div class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.stage||'')}</p><span class="tag">${c.published||c.is_published?'منشورة':'غير منشورة'}</span></div>`).join(''):'<p class="muted">لا توجد دورات بعد.</p>';}
+async function loadPaymentRequests() {
+  if (!window.__isAcademyAdmin) return;
+
+  const box = $('paymentRequests');
+  box.textContent = 'جارٍ تحميل الطلبات...';
+
+  const { data, error } = await db
+    .from('payment_requests')
+    .select(`
+      id,
+      amount_iqd,
+      receipt_path,
+      status,
+      created_at,
+      profiles!payment_requests_student_id_fkey(full_name, phone),
+      courses!payment_requests_course_id_fkey(title)
+    `)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    box.textContent = 'تعذر تحميل الطلبات: ' + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = 'لا توجد طلبات اشتراك حالياً.';
+    return;
+  }
+
+  const labels = {
+    pending: 'بانتظار المراجعة',
+    approved: 'مقبول',
+    rejected: 'مرفوض'
+  };
+
+  box.innerHTML = '';
+
+  for (const request of data) {
+    let receiptLink = '';
+
+    if (request.receipt_path) {
+      const { data: file, error: fileError } = await db.storage
+        .from('payment-receipts')
+        .createSignedUrl(request.receipt_path, 300);
+
+      if (!fileError && file?.signedUrl) {
+        receiptLink = `<p><a href="${escapeHtml(file.signedUrl)}" target="_blank" rel="noopener">عرض وصل التحويل</a></p>`;
+      } else {
+        receiptLink = '<p>تعذر فتح صورة الوصل.</p>';
+      }
+    }
+
+    const item = document.createElement('article');
+    item.className = 'listitem';
+
+    item.innerHTML = `
+      <b>${escapeHtml(request.profiles?.full_name || 'طالب')}</b>
+      <p>الهاتف: ${escapeHtml(request.profiles?.phone || 'غير متوفر')}</p>
+      <p>الدورة: ${escapeHtml(request.courses?.title || 'غير معروفة')}</p>
+      <p>المبلغ: ${Number(request.amount_iqd).toLocaleString('en-US')} د.ع</p>
+      <span class="tag">${labels[request.status] || request.status}</span>
+      ${receiptLink}
+      ${request.status === 'pending' ? `
+        <button class="gold" data-approve="${request.id}">موافقة</button>
+        <button class="outline" style="color:#a33" data-reject="${request.id}">رفض</button>
+      ` : ''}
+    `;
+
+    box.appendChild(item);
+  }
+
+  box.querySelectorAll('[data-approve]').forEach(button => {
+    button.onclick = () => reviewPaymentRequest(button.dataset.approve, 'approved');
+  });
+
+  box.querySelectorAll('[data-reject]').forEach(button => {
+    button.onclick = () => reviewPaymentRequest(button.dataset.reject, 'rejected');
+  });
+}
+
+async function reviewPaymentRequest(id, decision) {
+  if (!window.__isAcademyAdmin) return;
+
+  const message = decision === 'approved'
+    ? 'هل تأكدت من وصول المبلغ وتريد تفعيل اشتراك الطالب؟'
+    : 'هل تريد رفض طلب الاشتراك؟';
+
+  if (!confirm(message)) return;
+
+  const { data, error } = await db.rpc('review_payment_request', {
+    p_request_id: id,
+    p_decision: decision
+  });
+
+  if (error) {
+    alert('تعذر تنفيذ العملية: ' + error.message);
+    return;
+  }
+
+  alert(decision === 'approved'
+    ? 'تمت الموافقة وتفعيل الاشتراك.'
+    : 'تم رفض طلب الاشتراك.');
+
+  await loadPaymentRequests();
+}
+
+$('refreshPaymentRequests').onclick = loadPaymentRequests;
+
+async function loadAdminData(){if(!window.__isAcademyAdmin)return;const {data,error}=await db.from('courses').select('*').order('created_at',{ascending:false});if(error){$('adminItems').textContent='تعذر تحميل البيانات: '+error.message;return}const rows=data||[];$('lessonCourse').innerHTML=rows.map(c=>`<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');$('adminItems').innerHTML=rows.length?rows.map(c=>`<div class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.stage||'')}</p><span class="tag">${c.published||c.is_published?'منشورة':'غير منشورة'}</span></div>`).join(''):'<p class="muted">لا توجد دورات بعد.</p>';await loadPaymentRequests();}
 $('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
 $('saveLesson').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim();if(!title||!course_id){$('adminStatus').textContent='أدخل عنوان المحتوى واختر الدورة.';return}const payload={course_id,title,lesson_type:type,live_url:link||null,published:true,is_published:true,sort_order:0};const {error}=await db.from('lessons').insert(payload);$('adminStatus').textContent=error?'فشل نشر المحتوى: '+error.message:'تم نشر المحتوى بنجاح.';if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}};
 (async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');await loadAdminData()}else go('home');if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
