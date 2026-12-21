@@ -332,21 +332,23 @@ async function loadResources(courseId=null){
 async function loadPaymentRequests() {
   if (!window.__isAcademyAdmin) return;
 
+ 
+async function loadPaymentRequests() {
+  if (!window.__isAcademyAdmin) return;
+
   const box = $('paymentRequests');
   box.textContent = 'جارٍ تحميل الطلبات...';
 
   const { data, error } = await db
     .from('payment_requests')
-   
-.select(`
-  id,
-  amount_iqd,
-  status,
-  created_at,
-  profiles!payment_requests_student_id_fkey(full_name, school_name),
-  courses!payment_requests_course_id_fkey(title)
-`)
-
+    .select(`
+      id,
+      amount_iqd,
+      status,
+      created_at,
+      profiles!payment_requests_student_id_fkey(full_name, school_name),
+      courses!payment_requests_course_id_fkey(title)
+    `)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -367,40 +369,33 @@ async function loadPaymentRequests() {
 
   box.innerHTML = '';
 
-  
-    }
-
+  for (const request of data) {
     const item = document.createElement('article');
     item.className = 'listitem';
 
     item.innerHTML = `
       <b>${escapeHtml(request.profiles?.full_name || 'طالب')}</b>
-      <p>الهاتف: ${escapeHtml(request.profiles?.phone || 'غير متوفر')}</p>
+      <p>المدرسة: ${escapeHtml(request.profiles?.school_name || 'غير محددة')}</p>
       <p>الدورة: ${escapeHtml(request.courses?.title || 'غير معروفة')}</p>
       <p>المبلغ: ${Number(request.amount_iqd).toLocaleString('en-US')} د.ع</p>
       <span class="tag">${labels[request.status] || request.status}</span>
-      ${receiptLink}
       ${request.status === 'pending' ? `
         <button class="gold" data-approve="${request.id}">موافقة</button>
         <button class="outline" style="color:#a33" data-reject="${request.id}">رفض</button>
       ` : ''}
-    
-item.innerHTML = `
-  <b>${escapeHtml(request.profiles?.full_name || 'طالب')}</b>
-  <p>المدرسة: ${escapeHtml(request.profiles?.school_name || 'غير محددة')}</p>
-  <p>الدورة: ${escapeHtml(request.courses?.title || 'غير معروفة')}</p>
-  <p>المبلغ: ${Number(request.amount_iqd).toLocaleString('en-US')} د.ع</p>
-  <span class="tag">${labels[request.status] || request.status}</span>
-  ${request.status === 'pending' ? `
-    <button class="gold" data-approve="${request.id}">موافقة</button>
-    <button class="outline" style="color:#a33" data-reject="${request.id}">رفض</button>
-  ` : ''}
-`;
+    `;
 
+    box.appendChild(item);
+  }
+
+  box.querySelectorAll('[data-approve]').forEach(button => {
+    button.onclick = () => reviewPaymentRequest(button.dataset.approve, 'approved');
+  });
+
+  box.querySelectorAll('[data-reject]').forEach(button => {
+    button.onclick = () => reviewPaymentRequest(button.dataset.reject, 'rejected');
+  });
 }
-
-async function reviewPaymentRequest(id, decision) {
-  if (!window.__isAcademyAdmin) return;
 
   const message = decision === 'approved'
     ? 'هل تأكدت من وصول المبلغ وتريد تفعيل اشتراك الطالب؟'
