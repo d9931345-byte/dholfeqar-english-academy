@@ -329,10 +329,7 @@ async function loadResources(courseId=null){
   }).join(''):'<p>لا توجد محاضرات منشورة في هذه الدورة حالياً.</p>';
 }
 
-async function loadPaymentRequests() {
-  if (!window.__isAcademyAdmin) return;
 
- 
 async function loadPaymentRequests() {
   if (!window.__isAcademyAdmin) return;
 
