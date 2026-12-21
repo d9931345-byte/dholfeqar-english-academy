@@ -251,6 +251,7 @@ $('cancelPaymentRequest').onclick = () => {
 };
 
 
+
 $('submitPaymentRequest').onclick = async () => {
   const status = $('paymentStudentStatus');
 
@@ -269,22 +270,18 @@ $('submitPaymentRequest').onclick = async () => {
 
   status.textContent = 'جارٍ إرسال طلب الاشتراك...';
 
-  const { error: requestError } = await db.rpc(
-    'create_payment_request',
-    {
-      p_course_id: selectedCourseId
-    }
-  );
+  const { error } = await db.rpc('create_payment_request', {
+    p_course_id: selectedCourseId
+  });
 
-  if (requestError) {
-    status.textContent =
-      'تعذر إرسال الطلب: ' + requestError.message;
+  if (error) {
+    status.textContent = 'تعذر إرسال الطلب: ' + error.message;
     return;
   }
 
-  status.textContent =
-.';م إرسال طلب الاشتراك بنجاح. انتظر موافقة الأستاذ
+  status.textContent = 'تم إرسال طلب الاشتراك بنجاح. انتظر موافقة الأستاذ.';
 };
+
 
   
 
