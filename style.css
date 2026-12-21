@@ -49,7 +49,7 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
   .nav button { color: #536174; }
   .nav button.selected { color: #8b682d; }
   .gold { color: #102746; background: #e2c27d; }
-  .outline { color: #fff; }
+  .outline { color: #102746 !important; }
   .page { padding: 20px 14px; }
   .heading { min-width: 0; }
   .heading h2 { font-size: 20px; }
