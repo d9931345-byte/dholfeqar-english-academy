@@ -283,34 +283,144 @@ let selectedCourseId = null;
 
 async function openCourse(courseId) {
   selectedCourseId = courseId;
+  const { data: course, error } = await db.from('courses')
+    .select('id,title,price_iqd,is_free').eq('id', courseId).maybeSingle();
+  if (error || !course) { toast('تعذر فتح الدورة.'); return; }
 
-  const { data: course, error } = await db
-    .from('courses')
-    .select('id,title,price_iqd,is_free')
-    .eq('id', courseId)
-    .maybeSingle();
+  $('selectedCourseName').textContent = course.title + ' — ' +
+    (course.is_free ? 'مجانية' : Number(course.price_iqd || 0).toLocaleString('en-US') + ' د.ع');
+  $('paymentStudentStatus').textContent = '';
+  $('enrollmentPanel').classList.add('hidden');
+  $('courseContentPanel').classList.add('hidden');
 
-  if (error || !course) {
-    toast('تعذر فتح الدورة.');
-    return;
+  const { data: { user } } = await db.auth.getUser();
+  let canView = !!window.__isAcademyAdmin;
+  if (user && !canView) {
+    const { data: profile } = await db.from('profiles').select('role,approval_status')
+      .eq('id', user.id).maybeSingle();
+    if (profile?.role === 'student' && profile.approval_status === 'approved') {
+      const { data: enrollment, error: enrollmentError } = await db.from('enrollments')
+        .select('course_id').eq('course_id', courseId).eq('student_id', user.id)
+        .eq('status', 'active').maybeSingle();
+      canView = !enrollmentError && !!enrollment;
+    }
   }
 
-  $('selectedCourseName').textContent =
-    course.title + ' — ' +
-    (course.is_free ? 'مجانية' :
-    Number(course.price_iqd || 0).toLocaleString('en-US') + ' د.ع');
-
-  $('paymentReceipt').value = '';
-  $('paymentStudentStatus').textContent = '';
-
-  $('enrollmentPanel').classList.remove('hidden');
   go('courses');
+  if (canView) {
+    $('courseContentTitle').textContent = course.title;
+    $('courseContentPanel').classList.remove('hidden');
+    await loadCourseUnits(courseId);
+    $('courseContentPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  } else {
+    $('enrollmentPanel').classList.remove('hidden');
+    $('enrollmentPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
 
-  $('enrollmentPanel').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
+async function loadCourseUnits(courseId) {
+  const box = $('courseUnits');
+  box.textContent = 'جارٍ تحميل الوحدات...';
+  const { data: units, error } = await db.from('units').select('id,title,description,sort_order')
+    .eq('course_id', courseId).or('published.eq.true,is_published.eq.true')
+    .order('sort_order', {ascending:true});
+  if (error) { box.textContent = 'تعذر تحميل الوحدات أو لا تملك صلاحية الوصول.'; return; }
+  if (!units?.length) { box.textContent = 'لا توجد وحدات منشورة في هذه الدورة حالياً.'; return; }
+  box.innerHTML = '';
+  for (const unit of units) {
+    const section = document.createElement('section');
+    section.className = 'unit-card';
+    section.innerHTML = '<h3>' + escapeHtml(unit.title) + '</h3>' +
+      (unit.description ? '<p>' + escapeHtml(unit.description) + '</p>' : '') +
+      '<div class="unit-lessons muted">جارٍ تحميل المحتوى...</div>';
+    box.appendChild(section);
+    const { data: lessons, error: lessonError } = await db.from('lessons')
+      .select('title,lesson_type,live_url,file_path,video_id,sort_order')
+      .eq('course_id', courseId).eq('unit_id', unit.id)
+      .or('published.eq.true,is_published.eq.true').order('sort_order',{ascending:true});
+    const target = section.querySelector('.unit-lessons');
+    if (lessonError) { target.textContent = 'تعذر تحميل محتويات هذه الوحدة.'; continue; }
+    target.innerHTML = lessons?.length ? lessons.map(renderLessonCard).join('') :
+      '<p class="muted">لا توجد محتويات منشورة في هذه الوحدة.</p>';
+  }
+}
+
+function renderLessonCard(x) {
+  const labels = {recorded:'محاضرة مسجلة',live:'محاضرة مباشرة',pdf:'ملزمة PDF',homework:'واجب',announcement:'إعلان'};
+  const videoId = /^[A-Za-z0-9_-]{11}$/.test(x.video_id || '') ? x.video_id : getYouTubeVideoId(x.live_url || '');
+  let content = '';
+  if (x.lesson_type === 'recorded' && videoId) {
+    content = '<div class="academy-video"><iframe src="https://www.youtube-nocookie.com/embed/' + videoId +
+      '" title="' + escapeHtml(x.title) + '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>';
+  } else {
+    const url = x.live_url || x.file_path;
+    content = url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
+      (x.lesson_type === 'pdf' ? 'فتح / تحميل الملزمة' : 'فتح المحتوى') + '</a>' : '';
+  }
+  return '<article class="listitem"><b>' + escapeHtml(x.title) + '</b><p>' +
+    (labels[x.lesson_type] || 'محتوى تعليمي') + '</p>' + content + '</article>';
+}
+
+async function refreshUnitChoices(courseId) {
+  const select = $('lessonUnit');
+  if (!select) return;
+  if (!courseId) { select.innerHTML = '<option value="">اختر الدورة أولاً</option>'; return; }
+  const { data, error } = await db.from('units').select('id,title').eq('course_id',courseId)
+    .order('sort_order',{ascending:true});
+  select.innerHTML = '<option value="">بدون وحدة (محتوى قديم/عام)</option>' +
+    (error ? '' : (data || []).map(u => '<option value="' + u.id + '">' + escapeHtml(u.title) + '</option>').join(''));
+}
+
+async function loadAdminUnits() {
+  if (!window.__isAcademyAdmin) return;
+  const courseId = $('unitCourse').value;
+  const box = $('adminUnits');
+  if (!courseId) { box.textContent = 'اختر دورة لعرض وحداتها.'; return; }
+  const { data, error } = await db.from('units').select('id,title,description,sort_order,published,is_published')
+    .eq('course_id',courseId).order('sort_order',{ascending:true});
+  if (error) { box.textContent = 'تعذر تحميل الوحدات: ' + error.message; return; }
+  box.innerHTML = data?.length ? data.map(u => '<article class="listitem"><b>' + escapeHtml(u.title) +
+    '</b><p>' + escapeHtml(u.description || '') + '</p><label>الترتيب</label><input type="number" min="0" value="' +
+    Number(u.sort_order || 0) + '" data-unit-order="' + u.id + '"><button class="outline" data-unit-edit="' + u.id +
+    '">تعديل الاسم والوصف</button> <button class="outline" data-unit-delete="' + u.id + '">حذف الوحدة</button></article>').join('') :
+    '<p class="muted">لا توجد وحدات لهذه الدورة.</p>';
+  box.querySelectorAll('[data-unit-edit]').forEach(btn => btn.onclick = async () => {
+    const unitId = btn.dataset.unitEdit;
+    const item = data.find(x => x.id === unitId);
+    const title = prompt('اسم الوحدة:', item.title);
+    if (title === null) return;
+    if (!title.trim()) { alert('اسم الوحدة مطلوب.'); return; }
+    const description = prompt('وصف الوحدة:', item.description || '');
+    if (description === null) return;
+    const sort = Number(box.querySelector('[data-unit-order="' + unitId + '"]').value || 0);
+    const { error: updateError } = await db.from('units').update({
+      title:title.trim(), description:description.trim() || null, sort_order:sort
+    }).eq('id',unitId);
+    if (updateError) { alert('تعذر تعديل الوحدة: ' + updateError.message); return; }
+    await loadAdminUnits(); await refreshUnitChoices($('lessonCourse').value);
+  });
+  box.querySelectorAll('[data-unit-delete]').forEach(btn => btn.onclick = async () => {
+    if (!confirm('حذف الوحدة؟ يجب نقل محتوياتها أو حذفها أولاً إذا كانت مرتبطة بدروس.')) return;
+    const { error: deleteError } = await db.from('units').delete().eq('id',btn.dataset.unitDelete);
+    if (deleteError) { alert('تعذر حذف الوحدة: ' + deleteError.message); return; }
+    await loadAdminUnits(); await refreshUnitChoices($('lessonCourse').value);
   });
 }
+$('unitCourse').onchange = loadAdminUnits;
+$('lessonCourse').onchange = () => refreshUnitChoices($('lessonCourse').value);
+$('saveUnit').onclick = async () => {
+  if (!window.__isAcademyAdmin) return go('adminLogin');
+  const course_id = $('unitCourse').value, title = $('unitTitle').value.trim();
+  const description = $('unitDescription').value.trim();
+  if (!course_id || !title) { $('adminStatus').textContent = 'اختر الدورة واكتب اسم الوحدة.'; return; }
+  const { data: existing, error: readError } = await db.from('units').select('sort_order')
+    .eq('course_id',course_id).order('sort_order',{ascending:false}).limit(1);
+  if (readError) { $('adminStatus').textContent = 'تعذر قراءة ترتيب الوحدات: ' + readError.message; return; }
+  const { error } = await db.from('units').insert({course_id,title,description:description||null,
+    sort_order:(existing?.[0]?.sort_order ?? -1)+1,published:true,is_published:true});
+  $('adminStatus').textContent = error ? 'تعذر حفظ الوحدة: ' + error.message : 'تمت إضافة الوحدة.';
+  if (!error) { $('unitTitle').value=''; $('unitDescription').value=''; await loadAdminUnits(); await refreshUnitChoices($('lessonCourse').value); }
+};
 
 window.openCourse = openCourse;
 
@@ -377,38 +487,8 @@ function getYouTubeVideoId(value=''){
   }
 }
 
-async function loadResources(courseId=null){
-  let query=db.from('lessons')
-    .select('title,lesson_type,live_url,file_path,video_id,created_at,courses(title)')
-    .or('published.eq.true,is_published.eq.true')
-    .order('created_at',{ascending:false});
-
-  if(courseId){
-    query=query.eq('course_id',courseId);
-  }
-
-  const {data,error}=await query;
-
-  if(error){
-    console.error(error);
-    $('resourceList').innerHTML='<p>تعذر تحميل المحتوى حالياً.</p>';
-    return;
-  }
-
-  const rows=data||[];
-  const labels={recorded:'محاضرة مسجلة',live:'محاضرة مباشرة',pdf:'ملزمة PDF',homework:'واجب',announcement:'إعلان'};
-
-  $('resourceList').innerHTML=rows.length?rows.map(x=>{
-    const videoId = /^[A-Za-z0-9_-]{11}$/.test(x.video_id || '') ? x.video_id : getYouTubeVideoId(x.live_url || '');
-    let content = '';
-    if (x.lesson_type === 'recorded' && videoId) {
-      content = `<div class="academy-video"><iframe src="https://www.youtube-nocookie.com/embed/${videoId}" title="${escapeHtml(x.title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
-    } else {
-      const url=x.live_url||x.file_path;
-      content = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${x.lesson_type==='pdf'?'فتح / تحميل الملزمة':'فتح المحتوى'}</a>` : '';
-    }
-    return `<article class="listitem"><b>${escapeHtml(x.title)}</b><p>${labels[x.lesson_type]||'محتوى تعليمي'}</p>${content}</article>`;
-  }).join(''):'<p>لا توجد محاضرات منشورة في هذه الدورة حالياً.</p>';
+async function loadResources(){
+  $('resourceList').innerHTML = '<p>افتح الدورة التي اشتركت بها لعرض المحاضرات والملفات مرتبة حسب الوحدات.</p>';
 }
 
 
@@ -522,6 +602,9 @@ async function loadAdminData() {
   $('lessonCourse').innerHTML = rows.map(c =>
     `<option value="${c.id}">${escapeHtml(c.title)}</option>`
   ).join('');
+  $('unitCourse').innerHTML = $('lessonCourse').innerHTML;
+  await refreshUnitChoices($('lessonCourse').value);
+  await loadAdminUnits();
 
   $('adminItems').innerHTML = rows.length
     ? rows.map(c => `
@@ -606,7 +689,8 @@ $('saveLesson').onclick=async()=>{
     videoId=getYouTubeVideoId(link);
     if(!videoId){$('adminStatus').textContent='أدخل رابط YouTube صحيحاً للمحاضرة المسجلة.';return}
   }
-  const payload={course_id,title,lesson_type:type,live_url:type==='recorded'?null:(link||null),video_id:videoId,published:true,is_published:true,sort_order:0};
+  const unit_id=$('lessonUnit').value || null;
+   const payload={course_id,unit_id,title,lesson_type:type,live_url:type==='recorded'?null:(link||null),video_id:videoId,published:true,is_published:true,sort_order:0};
   const {error}=await db.from('lessons').insert(payload);
   $('adminStatus').textContent=error?'فشل نشر المحتوى: '+error.message:'تم نشر المحتوى بنجاح.';
   if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}
