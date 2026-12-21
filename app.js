@@ -515,7 +515,99 @@ async function reviewPaymentRequest(id, decision) {
 
 $('refreshPaymentRequests').onclick = loadPaymentRequests;
 
-async function loadAdminData(){if(!window.__isAcademyAdmin)return;const {data,error}=await db.from('courses').select('*').order('created_at',{ascending:false});if(error){$('adminItems').textContent='تعذر تحميل البيانات: '+error.message;return}const rows=data||[];$('lessonCourse').innerHTML=rows.map(c=>`<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');$('adminItems').innerHTML=rows.length?rows.map(c=>`<div class="listitem"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.stage||'')}</p><span class="tag">${c.published||c.is_published?'منشورة':'غير منشورة'}</span></div>`).join(''):'<p class="muted">لا توجد دورات بعد.</p>';await loadPaymentRequests();}
+
+async function loadAdminData() {
+  if (!window.__isAcademyAdmin) return;
+
+  const { data, error } = await db
+    .from('courses')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    $('adminItems').textContent =
+      'تعذر تحميل البيانات: ' + error.message;
+    return;
+  }
+
+  const rows = data || [];
+
+  $('lessonCourse').innerHTML = rows.map(c =>
+    `<option value="${c.id}">${escapeHtml(c.title)}</option>`
+  ).join('');
+
+  $('adminItems').innerHTML = rows.length
+    ? rows.map(c => `
+      <div class="listitem">
+        <b>${escapeHtml(c.title)}</b>
+        <p>${escapeHtml(c.stage || '')}</p>
+        <span class="tag">
+          ${c.published || c.is_published ? 'منشورة' : 'غير منشورة'}
+        </span>
+        <button class="outline"
+          data-delete-course="${c.id}">
+          حذف الدورة
+        </button>
+      </div>
+    `).join('')
+    : '<p class="muted">لا توجد دورات بعد.</p>';
+
+  const { data: lessons, error: lessonError } = await db
+    .from('lessons')
+    .select('id,title,lesson_type,courses(title)')
+    .order('created_at', { ascending: false });
+
+  if (lessonError) {
+    $('adminItems').innerHTML +=
+      '<p>تعذر تحميل الدروس: ' + escapeHtml(lessonError.message) + '</p>';
+  } else {
+    $('adminItems').innerHTML += '<h3>إدارة الدروس</h3>';
+
+    $('adminItems').innerHTML += (lessons || []).map(lesson => `
+      <div class="listitem">
+        <b>${escapeHtml(lesson.title)}</b>
+        <p>الدورة: ${escapeHtml(lesson.courses?.title || 'غير معروفة')}</p>
+        <button class="outline"
+          data-delete-lesson="${lesson.id}">
+          حذف الدرس
+        </button>
+      </div>
+    `).join('');
+  }
+
+  $('adminItems').querySelectorAll('[data-delete-lesson]')
+    .forEach(button => {
+      button.onclick = async () => {
+        const id = button.dataset.deleteLesson;
+
+        if (!confirm('هل أنت متأكد من حذف هذا الدرس؟')) return;
+
+        const { error } = await db
+          .from('lessons')
+          .delete()
+          .eq('id', id);
+
+        if (error) {
+          alert('تعذر حذف الدرس: ' + error.message);
+          return;
+        }
+
+        alert('تم حذف الدرس بنجاح.');
+        await loadAdminData();
+        await loadResources();
+      };
+    });
+
+  $('adminItems').querySelectorAll('[data-delete-course]')
+    .forEach(button => {
+      button.onclick = async () => {
+        alert('حذف الدورة مؤجل حتى نضيف حماية لسجلات الاشتراك وطلبات الدفع.');
+      };
+    });
+
+  await loadPaymentRequests();
+}
+
 $('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
 $('saveLesson').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim();if(!title||!course_id){$('adminStatus').textContent='أدخل عنوان المحتوى واختر الدورة.';return}const payload={course_id,title,lesson_type:type,live_url:link||null,published:true,is_published:true,sort_order:0};const {error}=await db.from('lessons').insert(payload);$('adminStatus').textContent=error?'فشل نشر المحتوى: '+error.message:'تم نشر المحتوى بنجاح.';if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}};
 (async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');await loadAdminData()}else go('home');if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
