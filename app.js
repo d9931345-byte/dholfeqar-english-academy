@@ -20,11 +20,13 @@ function showAdminSection(section) {
     courses: $('adminCoursesSection'),
     payments: $('adminPaymentsSection'),
     students: $('adminStudentsSection'),
-    exams: $('adminExamsSection')
+    exams: $('adminExamsSection'),
+    examCenter: $('adminExamCenterSection')
   };
   Object.entries(sections).forEach(([key, element]) => {
     if (element) element.classList.toggle('hidden', key !== section);
   });
+  if (section === 'examCenter') loadExamCenterAdmin();
   if (section === 'payments') loadPaymentRequests();
   if (section === 'students') loadStudentApprovals();
   if (section === 'courses') loadAdminData();
@@ -141,6 +143,7 @@ $('studentSignIn').onclick = async () => {
 
   $('studentStatus').textContent = 'أهلاً بك ' + profile.full_name;
   setStudentUI(true);
+  await loadExamCenter();
 };
 
 $('studentLogout').onclick = async () => {
@@ -671,6 +674,7 @@ async function refreshQuestionExamChoices(){
     '<option value="">اختر الاختبار</option>'+(data||[]).map(e=>'<option value="'+e.id+'">'+escapeHtml(e.title)+'</option>').join('');
 }
 async function startStudentExam(examId){
+  go('examCenter');
   const area=$('studentExamArea');
   area.innerHTML='<p>جارٍ تحميل الاختبار...</p>';
   const {data:exam,error:examError}=await db.from('exams')
@@ -705,6 +709,58 @@ async function startStudentExam(examId){
   };
 }
 window.startStudentExam=startStudentExam;
+
+
+let examCenterSelection=null;
+let examCenterPrice={single:5000,monthly:25000};
+const examCenterStages=['السادس الإعدادي','الخامس الإعدادي','الثالث المتوسط','دورة التأسيس'];
+function examCenterRequest(type,examId,stage,title,amount){
+ examCenterSelection={type,examId:examId||null,stage:stage||null};
+ $('examCenterPaymentDescription').textContent=(type==='single_exam'?'شراء الاختبار: '+title:'اشتراك شهري: '+stage)+' — '+Number(amount).toLocaleString('en-US')+' د.ع';
+ $('examCenterPaymentBox').classList.remove('hidden');
+}
+async function loadExamCenter(){
+ const stageBox=$('examCenterStages'),examBox=$('examCenterExams');if(!stageBox||!examBox)return;
+ const {data:settings}=await db.from('exam_center_settings').select('single_exam_price_iqd,monthly_subscription_price_iqd').eq('id',1).maybeSingle();
+ if(settings)examCenterPrice={single:Number(settings.single_exam_price_iqd),monthly:Number(settings.monthly_subscription_price_iqd)};
+ const {data:exams,error}=await db.from('exams').select('id,title,stage,duration_minutes').eq('published',true).order('created_at',{ascending:false});
+ if(error){examBox.textContent='تعذر تحميل الاختبارات: '+error.message;return;}
+ const rows=exams||[];
+ const {data:{user}}=await db.auth.getUser();let approved=false;
+ if(user){const {data:p}=await db.from('profiles').select('role,approval_status').eq('id',user.id).maybeSingle();approved=p?.role==='student'&&p?.approval_status==='approved';}
+ $('examCenterLoginNote').classList.toggle('hidden',approved);
+ stageBox.innerHTML=examCenterStages.map(stage=>{const count=rows.filter(e=>e.stage===stage).length;return '<article class="listitem"><b>'+escapeHtml(stage)+'</b><p>'+count+' اختبار منشور</p>'+(count?'<button class="gold" data-monthly="'+escapeHtml(stage)+'">اشتراك شهري — '+examCenterPrice.monthly.toLocaleString('en-US')+' د.ع</button>':'<span class="tag">لا توجد اختبارات منشورة</span>')+'</article>';}).join('');
+ stageBox.querySelectorAll('[data-monthly]').forEach(b=>b.onclick=()=>{if(!approved){go('account');toast('سجّل الدخول أولاً');return;}examCenterRequest('monthly',null,b.dataset.monthly,'',examCenterPrice.monthly);});
+ examBox.innerHTML=rows.length?rows.map(e=>'<article class="listitem exam-center-item"><b>'+escapeHtml(e.title)+'</b><p>'+escapeHtml(e.stage||'')+' • '+Number(e.duration_minutes||20)+' دقيقة</p><span class="tag">'+examCenterPrice.single.toLocaleString('en-US')+' د.ع • محاولة واحدة</span><div class="exam-center-actions"><button class="gold" data-buy="'+e.id+'">شراء الاختبار</button><button class="outline" data-start="'+e.id+'">ابدأ إذا كان لديك وصول</button></div></article>').join(''):'<p>لا توجد اختبارات منشورة حالياً.</p>';
+ examBox.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{if(!approved){go('account');toast('سجّل الدخول أولاً');return;}const e=rows.find(x=>x.id===b.dataset.buy);examCenterRequest('single_exam',e.id,null,e.title,examCenterPrice.single);});
+ examBox.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{if(!approved){go('account');toast('سجّل الدخول أولاً');return;}startStudentExam(b.dataset.start);});
+}
+$('examSendPayment').onclick=async()=>{
+ if(!examCenterSelection)return;
+ const sender=$('examTransferName').value.trim(),reference=$('examTransferReference').value.trim();
+ if(!sender||!reference){$('examPaymentStatus').textContent='أدخل اسم صاحب التحويل ورقم العملية.';return;}
+ const {error}=await db.rpc('create_exam_center_payment_request',{p_request_type:examCenterSelection.type,p_exam_id:examCenterSelection.examId,p_stage:examCenterSelection.stage,p_transfer_sender_name:sender,p_transfer_reference:reference});
+ $('examPaymentStatus').textContent=error?'تعذر إرسال الطلب: '+error.message:'تم إرسال الطلب بنجاح. سيُفعّل الوصول بعد مراجعة التحويل.';
+ if(!error){$('examTransferName').value='';$('examTransferReference').value='';}
+};
+$('examCancelPayment').onclick=()=>{$('examCenterPaymentBox').classList.add('hidden');examCenterSelection=null;};
+async function loadExamCenterAdmin(){
+ if(!window.__isAcademyAdmin)return;
+ const [s,r]=await Promise.all([db.from('exam_center_settings').select('single_exam_price_iqd,monthly_subscription_price_iqd').eq('id',1).maybeSingle(),db.from('exam_center_payment_requests').select('id,student_id,request_type,exam_id,stage,amount_iqd,transfer_sender_name,transfer_reference,status').order('created_at',{ascending:false})]);
+ if(s.data){$('examSinglePrice').value=s.data.single_exam_price_iqd;$('examMonthlyPrice').value=s.data.monthly_subscription_price_iqd;}
+ const box=$('examCenterAdminRequests');if(r.error){box.textContent='تعذر تحميل الطلبات: '+r.error.message;return;}
+ box.innerHTML=r.data?.length?r.data.map(x=>'<article class="listitem"><b>'+(x.request_type==='single_exam'?'شراء اختبار':'اشتراك شهري')+'</b><p>الطالب: '+escapeHtml(x.student_id)+'<br>المرحلة: '+escapeHtml(x.stage||'—')+'<br>الاختبار: '+escapeHtml(x.exam_id||'—')+'<br>المبلغ: '+Number(x.amount_iqd).toLocaleString('en-US')+' د.ع<br>صاحب التحويل: '+escapeHtml(x.transfer_sender_name)+'<br>مرجع التحويل: '+escapeHtml(x.transfer_reference)+'<br>الحالة: '+escapeHtml(x.status)+'</p>'+(x.status==='pending'?'<button class="gold" data-review="'+x.id+'" data-decision="approved">موافقة وتفعيل</button> <button class="outline" data-review="'+x.id+'" data-decision="rejected">رفض</button>':'')+'</article>').join(''):'<p>لا توجد طلبات حالياً.</p>';
+ box.querySelectorAll('[data-review]').forEach(b=>b.onclick=async()=>{if(!confirm('تأكيد تنفيذ القرار؟'))return;const {error}=await db.rpc('review_exam_center_payment',{p_request_id:b.dataset.review,p_decision:b.dataset.decision});if(error){alert('تعذر التنفيذ: '+error.message);return;}await loadExamCenterAdmin();});
+}
+$('saveExamCenterPrices').onclick=async()=>{
+ if(!window.__isAcademyAdmin)return;
+ const single=Number($('examSinglePrice').value),monthly=Number($('examMonthlyPrice').value);
+ if(!Number.isInteger(single)||single<0||!Number.isInteger(monthly)||monthly<0){$('examCenterAdminStatus').textContent='أدخل أسعاراً صحيحة.';return;}
+ const {error}=await db.from('exam_center_settings').update({single_exam_price_iqd:single,monthly_subscription_price_iqd:monthly,updated_at:new Date().toISOString()}).eq('id',1);
+ $('examCenterAdminStatus').textContent=error?'تعذر الحفظ: '+error.message:'تم حفظ الأسعار.';
+ if(!error){examCenterPrice={single,monthly};await loadExamCenter();}
+};
+$('refreshExamCenterRequests').onclick=loadExamCenterAdmin;
 
 function setupExamAdmin(){
   if(!$('examCourse'))return;
@@ -901,4 +957,5 @@ $('saveLesson').onclick=async()=>{
   if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}
 };
 setupExamAdmin();
-(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData()}else{await enforceStudentApproval();go('home')}if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData()}else{await enforceStudentApproval();go('home')}
+  await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
