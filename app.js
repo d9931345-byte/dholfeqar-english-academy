@@ -727,7 +727,7 @@ async function loadExamCenter(){
  const stageBox=$('examCenterStages'),examBox=$('examCenterExams');if(!stageBox||!examBox)return;
  const {data:settings}=await db.from('exam_center_settings').select('single_exam_price_iqd,monthly_subscription_price_iqd').eq('id',1).maybeSingle();
  if(settings)examCenterPrice={single:Number(settings.single_exam_price_iqd),monthly:Number(settings.monthly_subscription_price_iqd)};
- const {data:exams,error}=await db.from('exams').select('id,title,stage,duration_minutes').eq('published',true).order('created_at',{ascending:false});
+ const {data:exams,error}=await db.rpc('get_exam_center_catalog');
  if(error){examBox.textContent='تعذر تحميل الاختبارات: '+error.message;return;}
  const rows=exams||[];
  const {data:{user}}=await db.auth.getUser();let approved=false;
