@@ -188,6 +188,49 @@
     <div id="adminItems"></div>
   </div>
   </div>
+
+  <div class="panel">
+    <h3>📝 إنشاء اختبار إلكتروني</h3>
+    <label>الدورة</label>
+    <select id="examCourse"><option value="">اختر الدورة</option></select>
+    <label>الوحدة</label>
+    <select id="examUnit"><option value="">اختر الدورة أولاً</option></select>
+    <label>عنوان الاختبار</label>
+    <input id="examTitle" placeholder="مثال: Unit 1 - Grammar Test">
+    <label>تعليمات الاختبار (اختياري)</label>
+    <textarea id="examInstructions" rows="3" placeholder="اقرأ السؤال واختر الإجابة الصحيحة."></textarea>
+    <label>مدة الاختبار بالدقائق</label>
+    <input id="examDuration" type="number" min="1" max="240" value="20">
+    <label>درجة النجاح (%)</label>
+    <input id="examPassMark" type="number" min="0" max="100" value="50">
+    <button class="gold" id="saveExam" type="button">إنشاء الاختبار</button>
+    <p id="examAdminStatus" class="muted"></p>
+  </div>
+  <div class="panel">
+    <h3>➕ إضافة سؤال للاختبار</h3>
+    <label>الاختبار</label>
+    <select id="questionExam"><option value="">أنشئ اختباراً أولاً</option></select>
+    <label>نص السؤال</label>
+    <textarea id="questionText" rows="3" placeholder="اكتب السؤال باللغة الإنكليزية أو العربية"></textarea>
+    <label>الخيار A</label><input id="option0" placeholder="الخيار الأول">
+    <label>الخيار B</label><input id="option1" placeholder="الخيار الثاني">
+    <label>الخيار C</label><input id="option2" placeholder="الخيار الثالث">
+    <label>الخيار D</label><input id="option3" placeholder="الخيار الرابع">
+    <label>الإجابة الصحيحة</label>
+    <select id="correctOption">
+      <option value="0">A</option><option value="1">B</option>
+      <option value="2">C</option><option value="3">D</option>
+    </select>
+    <label>درجة السؤال</label>
+    <input id="questionPoints" type="number" min="1" value="1">
+    <button class="gold" id="saveQuestion" type="button">حفظ السؤال</button>
+    <p id="questionAdminStatus" class="muted"></p>
+  </div>
+  <div class="panel">
+    <h3>إدارة الاختبارات</h3>
+    <button class="outline" id="refreshExams" type="button">تحديث الاختبارات</button>
+    <div id="adminExamsList">اختر دورة لعرض اختباراتها.</div>
+  </div>
   <div id="adminPaymentsSection" class="admin-subsection hidden">
     <div class="admin-subsection-heading">
       <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
@@ -226,9 +269,9 @@
 <section id="exams" class="page hidden">
   <h2>الاختبارات الإلكترونية</h2>
   <div class="panel">
-    <p>Choose the correct answer:</p>
-    <div id="quiz"></div>
-    <button class="gold" onclick="startQuiz()">ابدأ الاختبار</button>
+    <p>تظهر اختباراتك داخل الدورة والوحدة التي اشتركت بها.</p>
+    <p class="muted">افتح الدورة من صفحة الدورات لعرض الاختبارات المتاحة.</p>
+    <div id="studentExamArea"></div>
   </div>
 </section>
 </main>
