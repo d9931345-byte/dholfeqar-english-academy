@@ -36,7 +36,7 @@ window.showAdminSection = showAdminSection;
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 $('loginTop').onclick=()=>go('account');$('adminLoginTop').onclick=()=>go('adminLogin');
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderStaticCourses(){ $('homeCourses').innerHTML=courses.map(c=>`<article class="course" onclick="go('courses')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`).join(''); }
+function renderStaticCourses(){ $('homeCourses').innerHTML=courses.map(c=>`<article class="course" onclick="showCoursesForStage('${c.name}')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`).join(''); }
 
 function setStudentUI(loggedIn) {
   $('studentLogout').classList.toggle('hidden', !loggedIn);
@@ -276,11 +276,20 @@ db.auth.onAuthStateChange((event, session)=>{
 $('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
 
+let activeCourseStage = null;
+function showCoursesForStage(stage){
+  activeCourseStage = stage || null;
+  go('courses');
+  loadCourses();
+}
+window.showCoursesForStage = showCoursesForStage;
+
 async function loadCourses(){
-  const {data,error}=await db.from('courses')
+  let query = db.from('courses')
     .select('*')
-    .or('published.eq.true,is_published.eq.true')
-    .order('created_at',{ascending:false});
+    .or('published.eq.true,is_published.eq.true');
+  if(activeCourseStage) query = query.eq('stage', activeCourseStage);
+  const {data,error}=await query.order('created_at',{ascending:false});
 
   if(error){
     console.error(error);
@@ -289,6 +298,10 @@ async function loadCourses(){
   }
 
   const rows=data||[];
+  const heading = $('courseStageHeading');
+  if (heading) heading.textContent = activeCourseStage ? 'دورات ' + activeCourseStage : 'جميع الدورات التعليمية';
+  const back = $('allCoursesButton');
+  if (back) back.classList.toggle('hidden', !activeCourseStage);
 
   $('courseList').innerHTML=rows.length?rows.map(c=>`
     <article class="listitem" onclick="openCourse('${c.id}')" style="cursor:pointer">
