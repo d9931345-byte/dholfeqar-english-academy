@@ -671,7 +671,50 @@ async function loadAdminData() {
   $('adminItems').querySelectorAll('[data-delete-course]')
     .forEach(button => {
       button.onclick = async () => {
-        alert('حذف الدورة مؤجل حتى نضيف حماية لسجلات الاشتراك وطلبات الدفع.');
+        if (!window.__isAcademyAdmin) return;
+        const id = button.dataset.deleteCourse;
+        const course = rows.find(item => item.id === id);
+        if (!course) return;
+
+        const [{ count: enrollmentCount, error: enrollmentError }, { count: paymentCount, error: paymentError }] = await Promise.all([
+          db.from('enrollments').select('student_id', { count: 'exact', head: true }).eq('course_id', id),
+          db.from('payment_requests').select('id', { count: 'exact', head: true }).eq('course_id', id)
+        ]);
+
+        if (enrollmentError || paymentError) {
+          alert('تعذر التحقق من سجلات الدورة، لذلك لم يتم حذفها. حاول مرة أخرى.');
+          return;
+        }
+        if ((enrollmentCount || 0) > 0 || (paymentCount || 0) > 0) {
+          alert('لا يمكن حذف هذه الدورة لأنها مرتبطة باشتراكات أو طلبات دفع. حفاظاً على سجلات الطلاب والمبالغ، اتركها دون حذف.');
+          return;
+        }
+
+        if (!confirm('هل أنت متأكد من حذف الدورة التجريبية «' + course.title + '»؟ سيتم حذف وحداتها ومحاضراتها أيضاً، ولا يمكن التراجع عن ذلك.')) return;
+
+        const { error: lessonsError } = await db.from('lessons').delete().eq('course_id', id);
+        if (lessonsError) {
+          alert('تعذر حذف محاضرات الدورة: ' + lessonsError.message);
+          return;
+        }
+
+        const { error: unitsError } = await db.from('units').delete().eq('course_id', id);
+        if (unitsError) {
+          alert('حُذفت المحاضرات، لكن تعذر حذف الوحدات: ' + unitsError.message);
+          await loadAdminData();
+          return;
+        }
+
+        const { error: courseError } = await db.from('courses').delete().eq('id', id);
+        if (courseError) {
+          alert('تعذر حذف الدورة: ' + courseError.message);
+          await loadAdminData();
+          return;
+        }
+
+        alert('تم حذف الدورة التجريبية ومحتوياتها بنجاح.');
+        await loadAdminData();
+        await loadCourses();
       };
     });
 
