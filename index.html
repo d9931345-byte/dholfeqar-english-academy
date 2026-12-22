@@ -102,25 +102,32 @@
     <h2>لوحة الأستاذ</h2>
     <button class="outline" id="adminLogout" type="button">تسجيل الخروج</button>
   </div>
-<div class="panel">
-  <h3>📋 طلبات اشتراك الطلاب</h3>
-  <p>راجع وصولات التحويل ووافق على اشتراكات الطلاب.</p>
-  <button class="gold" id="refreshPaymentRequests" type="button">
-    تحديث الطلبات
-  </button>
-  <div id="paymentRequests">
-    لا توجد بيانات للعرض حالياً.
+  <div id="adminHome" class="admin-home">
+    <p class="muted">اختر القسم الذي تريد إدارته.</p>
+    <div class="admin-section-grid">
+      <button class="admin-section-card" type="button" onclick="showAdminSection('courses')">
+        <span class="admin-section-icon">📚</span>
+        <strong>إدارة الدورات والمحتوى</strong>
+        <small>الدورات والوحدات والمحاضرات والملفات</small>
+      </button>
+      <button class="admin-section-card" type="button" onclick="showAdminSection('payments')">
+        <span class="admin-section-icon">💳</span>
+        <strong>طلبات الاشتراك</strong>
+        <small>مراجعة طلبات الدفع وتفعيل الاشتراكات</small>
+      </button>
+      <button class="admin-section-card" type="button" onclick="showAdminSection('students')">
+        <span class="admin-section-icon">👥</span>
+        <strong>طلبات حسابات الطلاب</strong>
+        <small>مراجعة الحسابات وقبولها أو رفضها</small>
+      </button>
+    </div>
   </div>
-</div>
-
-  <div class="panel">
-    <h3>👥 طلبات إنشاء حسابات الطلاب</h3>
-    <p>راجع بيانات الطلاب الجدد، ثم وافق على الحساب أو ارفضه.</p>
-    <button class="gold" type="button" onclick="loadStudentApprovals()">تحديث حسابات الطلاب</button>
-    <div id="studentApprovals">ستظهر طلبات التسجيل هنا.</div>
-  </div>
-
-  <div class="panel">
+  <div id="adminCoursesSection" class="admin-subsection hidden">
+    <div class="admin-subsection-heading">
+      <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
+      <h3>إدارة الدورات والمحتوى</h3>
+    </div>
+    <div class="panel">
     <h3>إضافة دورة تعليمية</h3>
     <label>اسم الدورة</label>
     <input id="newCourseTitle" placeholder="مثال: السادس الإعدادي">
@@ -179,6 +186,35 @@
   <div class="panel">
     <h3>المحتويات المضافة</h3>
     <div id="adminItems"></div>
+  </div>
+  </div>
+  <div id="adminPaymentsSection" class="admin-subsection hidden">
+    <div class="admin-subsection-heading">
+      <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
+      <h3>طلبات الاشتراك</h3>
+    </div>
+    <div class="panel">
+  <h3>📋 طلبات اشتراك الطلاب</h3>
+  <p>راجع وصولات التحويل ووافق على اشتراكات الطلاب.</p>
+  <button class="gold" id="refreshPaymentRequests" type="button">
+    تحديث الطلبات
+  </button>
+  <div id="paymentRequests">
+    لا توجد بيانات للعرض حالياً.
+  </div>
+</div>
+  </div>
+  <div id="adminStudentsSection" class="admin-subsection hidden">
+    <div class="admin-subsection-heading">
+      <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
+      <h3>طلبات حسابات الطلاب</h3>
+    </div>
+    <div class="panel">
+    <h3>👥 طلبات إنشاء حسابات الطلاب</h3>
+    <p>راجع بيانات الطلاب الجدد، ثم وافق على الحساب أو ارفضه.</p>
+    <button class="gold" type="button" onclick="loadStudentApprovals()">تحديث حسابات الطلاب</button>
+    <div id="studentApprovals">ستظهر طلبات التسجيل هنا.</div>
+  </div>
   </div>
 </section>
 
