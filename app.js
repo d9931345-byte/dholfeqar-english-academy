@@ -300,8 +300,6 @@ async function loadCourses(){
   const rows=data||[];
   const heading = $('courseStageHeading');
   if (heading) heading.textContent = activeCourseStage ? 'دورات ' + activeCourseStage : 'جميع الدورات التعليمية';
-  const back = $('allCoursesButton');
-  if (back) back.classList.toggle('hidden', !activeCourseStage);
 
   $('courseList').innerHTML=rows.length?rows.map(c=>`
     <article class="listitem" onclick="openCourse('${c.id}')" style="cursor:pointer">
