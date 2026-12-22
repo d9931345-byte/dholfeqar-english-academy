@@ -99,3 +99,5 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
 .exam-option input{width:auto;margin:0;}
 #studentExamForm button{margin-top:12px;}
 #examResult{font-weight:700;line-height:1.8;margin-top:14px;}
+
+.exam-center-hero{background:linear-gradient(120deg,#102746,#244b70);color:#fff;border-radius:18px;padding:26px;margin-bottom:16px}.exam-center-hero h2{margin:8px 0;font-size:26px}.exam-center-hero p{color:#dce7f1;line-height:1.8}.exam-center-panel{margin:14px 0;text-align:right}.exam-center-home-card{display:flex;flex-direction:column;align-items:flex-start;text-align:right;gap:9px;width:100%;margin:20px 0;padding:22px;border:1px solid #d9c18e;border-radius:16px;background:linear-gradient(120deg,#102746,#1d4269);color:#fff;cursor:pointer}.exam-center-home-card span,.exam-center-home-card b{color:#e3c77f}.exam-center-home-card strong{font-size:21px}.exam-center-home-card small{color:#dce7f1;line-height:1.7}.exam-center-item{margin:10px 0}.exam-center-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}@media(max-width:600px){.exam-center-hero{padding:22px 18px}.exam-center-actions button{width:100%}}
