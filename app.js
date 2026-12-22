@@ -19,7 +19,8 @@ function showAdminSection(section) {
     home: $('adminHome'),
     courses: $('adminCoursesSection'),
     payments: $('adminPaymentsSection'),
-    students: $('adminStudentsSection')
+    students: $('adminStudentsSection'),
+    exams: $('adminExamsSection')
   };
   Object.entries(sections).forEach(([key, element]) => {
     if (element) element.classList.toggle('hidden', key !== section);
@@ -27,6 +28,7 @@ function showAdminSection(section) {
   if (section === 'payments') loadPaymentRequests();
   if (section === 'students') loadStudentApprovals();
   if (section === 'courses') loadAdminData();
+  if (section === 'exams') { loadAdminData(); loadAdminExams(); }
   window.scrollTo({top:0,behavior:'smooth'});
 }
 window.showAdminSection = showAdminSection;
