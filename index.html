@@ -120,6 +120,11 @@
         <strong>طلبات حسابات الطلاب</strong>
         <small>مراجعة الحسابات وقبولها أو رفضها</small>
       </button>
+      <button class="admin-section-card" type="button" onclick="showAdminSection('exams')">
+        <span class="admin-section-icon">📝</span>
+        <strong>إدارة الاختبارات والأسئلة</strong>
+        <small>إنشاء الاختبارات والاختيارات والأسئلة والنتائج</small>
+      </button>
     </div>
   </div>
   <div id="adminCoursesSection" class="admin-subsection hidden">
@@ -189,6 +194,11 @@
   </div>
   </div>
 
+  <div id="adminExamsSection" class="admin-subsection hidden">
+    <div class="admin-subsection-heading">
+      <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
+      <h3>إدارة الاختبارات والأسئلة</h3>
+    </div>
   <div class="panel">
     <h3>📝 إنشاء اختبار إلكتروني</h3>
     <label>الدورة</label>
@@ -230,6 +240,7 @@
     <h3>إدارة الاختبارات</h3>
     <button class="outline" id="refreshExams" type="button">تحديث الاختبارات</button>
     <div id="adminExamsList">اختر دورة لعرض اختباراتها.</div>
+  </div>
   </div>
   <div id="adminPaymentsSection" class="admin-subsection hidden">
     <div class="admin-subsection-heading">
