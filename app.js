@@ -703,8 +703,12 @@ async function startStudentExam(examId){
     const {data:result,error:submitError}=await db.rpc('submit_exam',{p_exam_id:examId,p_answers:answers});
     if(submitError){$('examResult').textContent='تعذر تسليم الاختبار: '+submitError.message;submit.disabled=false;submit.textContent='إعادة المحاولة';return;}
     const score=result?.[0];
-    $('examResult').innerHTML='<strong>انتهى الاختبار!</strong><p>درجتك: '+score.score+' من '+score.total_points+
-      '</p><p>النسبة: '+score.percentage+'%</p><p>'+(Number(score.percentage)>=Number(exam.pass_mark||50)?'أحسنت، اجتزت الاختبار.':'حاول مرة أخرى وواصل التدريب.')+'</p>';
+    const {data:review,error:reviewError}=await db.rpc('get_exam_review',{p_exam_id:examId});
+    let reviewHtml='';
+    if(!reviewError&&Array.isArray(review)){
+      reviewHtml='<h3>مراجعة الإجابات</h3>'+review.map((q,i)=>'<article class="listitem"><b>'+(i+1)+'. '+escapeHtml(q.question)+'</b><p>إجابتك: '+escapeHtml(q.selected_option===null||q.selected_option===undefined?'لم تجب':String(q.options?.[q.selected_option]??q.selected_option))+'<br>الإجابة الصحيحة: '+escapeHtml(String(q.options?.[q.correct_option]??q.correct_option))+'<br>الدرجة: '+escapeHtml(String(q.earned_points??0))+' / '+escapeHtml(String(q.points??0))+'</p>'+(q.explanation?'<p>التوضيح: '+escapeHtml(q.explanation)+'</p>':'')+'</article>').join('');
+    }
+    $('examResult').innerHTML='<strong>انتهى الاختبار!</strong><p>درجتك: '+score.score+' من '+score.total_points+'</p><p>النسبة: '+score.percentage+'%</p><p>'+(Number(score.percentage)>=Number(exam.pass_mark||50)?'أحسنت، اجتزت الاختبار.':'حاول مرة أخرى وواصل التدريب.')+'</p>'+reviewHtml;
     form.querySelectorAll('input,button').forEach(el=>el.disabled=true);
   };
 }
