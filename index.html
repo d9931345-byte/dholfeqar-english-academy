@@ -36,6 +36,7 @@
   </div>
   <h2>ابدأ رحلتك التعليمية</h2>
   <div class="grid" id="homeCourses"></div>
+  <button class="exam-center-home-card" type="button" onclick="go(&quot;examCenter&quot;)"><span>🏆 EXAM CENTER</span><strong>مركز الاختبارات المستقل</strong><small>شراء اختبار منفرد أو اشتراك شهري.</small><b>الدخول إلى مركز الاختبارات ←</b></button>
   <div class="panel">
     <h2>منصة تعليمية متكاملة</h2>
     <h3>▶️ محاضرات مسجلة</h3>
@@ -121,7 +122,8 @@
         <strong>طلبات حسابات الطلاب</strong>
         <small>مراجعة الحسابات وقبولها أو رفضها</small>
       </button>
-      <button class="admin-section-card" type="button" onclick="showAdminSection('exams')">
+      <button class="admin-section-card" type="button" onclick="showAdminSection('examCenter')"><span class="admin-section-icon">🏆</span><strong>إدارة مركز الاختبارات</strong><small>الطلبات والأسعار والاشتراكات</small></button>
+<button class="admin-section-card" type="button" onclick="showAdminSection('exams')">
         <span class="admin-section-icon">📝</span>
         <strong>إدارة الاختبارات والأسئلة</strong>
         <small>إنشاء الاختبارات والاختيارات والأسئلة والنتائج</small>
@@ -243,6 +245,7 @@
     <div id="adminExamsList">اختر دورة لعرض اختباراتها.</div>
   </div>
   </div>
+  <div id="adminExamCenterSection" class="admin-subsection hidden"><div class="admin-subsection-heading"><button class="outline" type="button" onclick="showAdminSection(&quot;home&quot;)">← لوحة الأستاذ</button><h3>إدارة مركز الاختبارات</h3></div><div class="panel"><h3>الأسعار</h3><label>سعر الاختبار المنفرد</label><input id="examSinglePrice" type="number"><label>سعر الاشتراك الشهري</label><input id="examMonthlyPrice" type="number"><button class="gold" id="saveExamCenterPrices">حفظ الأسعار</button><p id="examCenterAdminStatus"></p></div><div class="panel"><h3>طلبات الدفع</h3><button id="refreshExamCenterRequests" class="outline">تحديث الطلبات</button><div id="examCenterAdminRequests"></div></div></div>
   <div id="adminPaymentsSection" class="admin-subsection hidden">
     <div class="admin-subsection-heading">
       <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
@@ -278,14 +281,7 @@
   <div class="panel" id="resourceList">ستظهر الملفات التعليمية هنا.</div>
 </section>
 
-<section id="exams" class="page hidden">
-  <h2>الاختبارات الإلكترونية</h2>
-  <div class="panel">
-    <p>تظهر اختباراتك داخل الدورة والوحدة التي اشتركت بها.</p>
-    <p class="muted">افتح الدورة من صفحة الدورات لعرض الاختبارات المتاحة.</p>
-    <div id="studentExamArea"></div>
-  </div>
-</section>
+<section id="examCenter" class="page hidden"><div class="exam-center-hero"><span class="eyebrow">EXAM CENTER</span><h2>مركز الاختبارات</h2><p>اختبارات مستقلة عن اشتراكات الدورات والمحاضرات.</p></div><div id="examCenterLoginNote" class="warning hidden">سجّل الدخول بحساب طالب مقبول حتى تتمكن من الشراء أو الاشتراك.</div><div class="panel exam-center-panel"><h3>اشتراك شهري حسب المرحلة</h3><p>جميع اختبارات المرحلة لمدة 30 يوماً مع محاولات غير محدودة.</p><div id="examCenterStages">جارٍ تحميل المراحل...</div></div><div class="panel exam-center-panel"><h3>شراء اختبار منفرد</h3><p>شراء الاختبار يتيح محاولة واحدة فقط.</p><div id="examCenterExams">جارٍ تحميل الاختبارات...</div></div><div class="panel exam-center-panel hidden" id="examCenterPaymentBox"><h3>إرسال طلب الدفع</h3><p id="examCenterPaymentDescription"></p><label>اسم صاحب التحويل</label><input id="examTransferName"><label>رقم/مرجع التحويل</label><input id="examTransferReference"><button class="gold wide" id="examSendPayment" type="button">إرسال طلب المراجعة</button><button class="outline wide" id="examCancelPayment" type="button">إلغاء</button><p id="examPaymentStatus"></p></div><div class="panel exam-center-panel"><h3>منطقة الاختبار والنتائج</h3><div id="studentExamArea">اختر اختباراً من القائمة أعلاه.</div></div></section>
 </main>
 <section id="account" class="page hidden">
   <div class="heading">
@@ -335,7 +331,7 @@
   <button class="selected" data-page="home">الرئيسية</button>
   <button data-page="courses">الدورات</button>
   <button data-page="materials">الملازم</button>
-  <button data-page="exams">الاختبارات</button>
+  <button data-page="examCenter">مركز الاختبارات</button>
 
 
 
