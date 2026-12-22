@@ -12,6 +12,25 @@ const $ = id => document.getElementById(id);
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
 window.go=go;
+
+function showAdminSection(section) {
+  if (!window.__isAcademyAdmin) return go('adminLogin');
+  const sections = {
+    home: $('adminHome'),
+    courses: $('adminCoursesSection'),
+    payments: $('adminPaymentsSection'),
+    students: $('adminStudentsSection')
+  };
+  Object.entries(sections).forEach(([key, element]) => {
+    if (element) element.classList.toggle('hidden', key !== section);
+  });
+  if (section === 'payments') loadPaymentRequests();
+  if (section === 'students') loadStudentApprovals();
+  if (section === 'courses') loadAdminData();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+window.showAdminSection = showAdminSection;
+
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 $('loginTop').onclick=()=>go('account');$('adminLoginTop').onclick=()=>go('adminLogin');
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -252,7 +271,7 @@ db.auth.onAuthStateChange((event, session)=>{
     }
   }
 })();
-$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');await loadAdminData();};
+$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
 
 async function loadCourses(){
@@ -738,4 +757,4 @@ $('saveLesson').onclick=async()=>{
   $('adminStatus').textContent=error?'فشل نشر المحتوى: '+error.message:'تم نشر المحتوى بنجاح.';
   if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}
 };
-(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');await loadAdminData()}else{await enforceStudentApproval();go('home')}if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData()}else{await enforceStudentApproval();go('home')}if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
