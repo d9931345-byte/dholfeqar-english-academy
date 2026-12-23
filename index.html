@@ -210,6 +210,14 @@
     <select id="examUnit"><option value="">اختر الدورة أولاً</option></select>
     <label>عنوان الاختبار</label>
     <input id="examTitle" placeholder="مثال: Unit 1 - Grammar Test">
+    <label>مرحلة مركز الاختبارات</label>
+    <select id="examStage">
+      <option value="">اختر المرحلة</option>
+      <option value="السادس الإعدادي">السادس الإعدادي</option>
+      <option value="الخامس الإعدادي">الخامس الإعدادي</option>
+      <option value="الثالث المتوسط">الثالث المتوسط</option>
+      <option value="دورة التأسيس">دورة التأسيس</option>
+    </select>
     <label>تعليمات الاختبار (اختياري)</label>
     <textarea id="examInstructions" rows="3" placeholder="اقرأ السؤال واختر الإجابة الصحيحة."></textarea>
     <label>مدة الاختبار بالدقائق</label>
@@ -236,6 +244,8 @@
     </select>
     <label>درجة السؤال</label>
     <input id="questionPoints" type="number" min="1" value="1">
+    <label>توضيح الإجابة (يظهر بعد تسليم الاختبار)</label>
+    <textarea id="questionExplanation" rows="3" placeholder="اشرح سبب صحة الإجابة"></textarea>
     <button class="gold" id="saveQuestion" type="button">حفظ السؤال</button>
     <p id="questionAdminStatus" class="muted"></p>
   </div>
@@ -245,7 +255,7 @@
     <div id="adminExamsList">اختر دورة لعرض اختباراتها.</div>
   </div>
   </div>
-  <div id="adminExamCenterSection" class="admin-subsection hidden"><div class="admin-subsection-heading"><button class="outline" type="button" onclick="showAdminSection(&quot;home&quot;)">← لوحة الأستاذ</button><h3>إدارة مركز الاختبارات</h3></div><div class="panel"><h3>الأسعار</h3><label>سعر الاختبار المنفرد</label><input id="examSinglePrice" type="number"><label>سعر الاشتراك الشهري</label><input id="examMonthlyPrice" type="number"><button class="gold" id="saveExamCenterPrices">حفظ الأسعار</button><p id="examCenterAdminStatus"></p></div><div class="panel"><h3>طلبات الدفع</h3><button id="refreshExamCenterRequests" class="outline">تحديث الطلبات</button><div id="examCenterAdminRequests"></div></div></div>
+  <div id="adminExamCenterSection" class="admin-subsection hidden"><div class="admin-subsection-heading"><button class="outline" type="button" onclick="showAdminSection(&quot;home&quot;)">← لوحة الأستاذ</button><h3>إدارة مركز الاختبارات</h3></div><div class="panel"><p>مركز الاختبارات مجاني للطلاب المقبولين. أنشئ الاختبار وأضف مرحلته من قسم «إدارة الاختبارات والأسئلة» ثم انشره.</p><button class="gold" type="button" onclick="showAdminSection('exams')">إدارة الاختبارات</button></div></div>
   <div id="adminPaymentsSection" class="admin-subsection hidden">
     <div class="admin-subsection-heading">
       <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
@@ -281,7 +291,7 @@
   <div class="panel" id="resourceList">ستظهر الملفات التعليمية هنا.</div>
 </section>
 
-<section id="examCenter" class="page hidden"><div class="exam-center-hero"><span class="eyebrow">EXAM CENTER</span><h2>مركز الاختبارات</h2><p>اختبارات مستقلة عن اشتراكات الدورات والمحاضرات.</p></div><div id="examCenterLoginNote" class="warning hidden">سجّل الدخول بحساب طالب مقبول حتى تتمكن من الشراء أو الاشتراك.</div><div class="panel exam-center-panel"><h3>اشتراك شهري حسب المرحلة</h3><p>جميع اختبارات المرحلة لمدة 30 يوماً مع محاولات غير محدودة.</p><div id="examCenterStages">جارٍ تحميل المراحل...</div></div><div class="panel exam-center-panel"><h3>شراء اختبار منفرد</h3><p>شراء الاختبار يتيح محاولة واحدة فقط.</p><div id="examCenterExams">جارٍ تحميل الاختبارات...</div></div><div class="panel exam-center-panel hidden" id="examCenterPaymentBox"><h3>إرسال طلب الدفع</h3><p id="examCenterPaymentDescription"></p><label>اسم صاحب التحويل</label><input id="examTransferName"><label>رقم/مرجع التحويل</label><input id="examTransferReference"><button class="gold wide" id="examSendPayment" type="button">إرسال طلب المراجعة</button><button class="outline wide" id="examCancelPayment" type="button">إلغاء</button><p id="examPaymentStatus"></p></div><div class="panel exam-center-panel"><h3>منطقة الاختبار والنتائج</h3><div id="studentExamArea">اختر اختباراً من القائمة أعلاه.</div></div></section>
+<section id="examCenter" class="page hidden"><div class="exam-center-hero"><span class="eyebrow">EXAM CENTER</span><h2>مركز الاختبارات المجانية</h2><p>اختبارات مجانية للطلاب المقبولين في الأكاديمية، دون الحاجة إلى الاشتراك في دورة تعليمية.</p></div><div id="examCenterLoginNote" class="warning hidden">سجّل الدخول بحساب طالب تمت الموافقة عليه للوصول إلى الاختبارات.</div><div class="panel exam-center-panel"><h3>الاختبارات حسب المرحلة</h3><div id="examCenterStages">جارٍ تحميل المراحل...</div></div><div class="panel exam-center-panel"><h3>الاختبارات المتاحة</h3><div id="examCenterExams">جارٍ تحميل الاختبارات...</div></div><div class="panel exam-center-panel"><h3>منطقة الاختبار والنتائج</h3><div id="studentExamArea">اختر اختباراً من القائمة أعلاه.</div></div></section>
 </main>
 <section id="account" class="page hidden">
   <div class="heading">
