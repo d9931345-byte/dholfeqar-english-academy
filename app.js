@@ -145,6 +145,7 @@ $('studentSignIn').onclick = async () => {
 
   $('studentStatus').textContent = 'أهلاً بك ' + profile.full_name;
   setStudentUI(true);
+  await loadAcademyNotifications();
   await loadExamCenter();
 };
 
@@ -157,6 +158,8 @@ $('studentLogout').onclick = async () => {
   }
 
   setStudentUI(false);
+  $('notificationToggle')?.classList.add('hidden');
+  $('notificationPanel')?.classList.add('hidden');
   $('studentStatus').textContent = 'تم تسجيل الخروج.';
 };
 
@@ -164,6 +167,52 @@ $('studentLogout').onclick = async () => {
 function startQuiz(){const q=$('quiz');q.innerHTML='<b>Choose the correct answer: She ___ to school every day.</b><br>'+['go','goes','going'].map((a,i)=>`<button class="gold" onclick="answer(${i})">${a}</button>`).join('')}
 function answer(i){$('quiz').innerHTML=i===1?'<b style="color:green">Correct! أحسنت.</b>':'<b style="color:#a33">Not quite. الإجابة الصحيحة: goes.</b>'}
 window.startQuiz=startQuiz;window.answer=answer;
+let academyNotificationUserId=null;
+async function loadAcademyNotifications(){
+  const toggle=$('notificationToggle'), list=$('notificationList'), count=$('notificationUnreadCount');
+  if(!toggle||!list||!count) return;
+  const {data:{user}}=await db.auth.getUser();
+  academyNotificationUserId=user?.id||null;
+  if(!user){toggle.classList.add('hidden');return;}
+  toggle.classList.remove('hidden');
+  list.textContent='جارٍ تحميل الإشعارات...';
+  const {data,error}=await db.from('academy_notifications')
+    .select('id,title,body,category,created_at,read_at')
+    .eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);
+  if(error){list.innerHTML='<p class="muted">تعذر تحميل الإشعارات. تأكد من إعداد جدول الإشعارات.</p>';count.classList.add('hidden');return;}
+  const notifications=data||[];
+  const unread=notifications.filter(n=>!n.read_at).length;
+  count.textContent=unread>99?'99+':String(unread);
+  count.classList.toggle('hidden',unread===0);
+  if(!notifications.length){list.innerHTML='<p class="muted">لا توجد إشعارات جديدة حالياً.</p>';return;}
+  list.innerHTML=notifications.map(n=>'<button type="button" class="notification-item'+(n.read_at?'':' unread')+'" data-notification-id="'+n.id+'"><strong>'+escapeHtml(n.title||'إشعار جديد')+'</strong><span>'+escapeHtml(n.body||'')+'</span><small>'+new Date(n.created_at).toLocaleString('ar-IQ')+'</small></button>').join('');
+}
+async function markAcademyNotificationRead(id){
+  if(!academyNotificationUserId||!id)return;
+  const {error}=await db.from('academy_notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',academyNotificationUserId).is('read_at',null);
+  if(error){toast('تعذر تحديث حالة الإشعار');return;}
+  await loadAcademyNotifications();
+}
+$('notificationToggle')?.addEventListener('click',async()=>{
+  const panel=$('notificationPanel'),toggle=$('notificationToggle');
+  const opening=panel.classList.contains('hidden');
+  panel.classList.toggle('hidden',!opening);
+  toggle.setAttribute('aria-expanded',String(opening));
+  if(opening) await loadAcademyNotifications();
+});
+$('notificationRefresh')?.addEventListener('click',loadAcademyNotifications);
+$('notificationList')?.addEventListener('click',event=>{
+  const item=event.target.closest('[data-notification-id]');
+  if(item) markAcademyNotificationRead(item.dataset.notificationId);
+});
+document.addEventListener('click',event=>{
+  const center=$('notificationCenter');
+  if(center&&!center.contains(event.target)){
+    $('notificationPanel')?.classList.add('hidden');
+    $('notificationToggle')?.setAttribute('aria-expanded','false');
+  }
+});
+
 async function currentAdmin(){const {data:{user}}=await db.auth.getUser();if(!user)return false;const {data,error}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();if(error){console.error(error);return false}return data?.role==='admin'}
 
 async function enforceStudentApproval() {
@@ -438,7 +487,7 @@ db.auth.onAuthStateChange((event, session)=>{
     }
   }
 })();
-$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();};
+$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
 
 let activeCourseStage = null;
@@ -1280,5 +1329,5 @@ $('saveLesson').onclick=async()=>{
   if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}
 };
 setupExamAdmin();
-(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData()}else{await enforceStudentApproval();go('home')}
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user)await loadAcademyNotifications();go('home')}
   await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
