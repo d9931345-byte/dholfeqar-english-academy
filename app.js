@@ -1085,7 +1085,6 @@ async function startStudentExam(examId){
   if(examCenterPage?.classList.contains('hidden'))go('examCenter');
   const area=$('studentExamArea');
   area.innerHTML='<p>جارٍ تجهيز الاختبار...</p>';
-  area.scrollIntoView({behavior:'smooth',block:'start'});
 
   // The server reuses an active session if the student returns to the same exam.
   const {data:sessionData,error:sessionError}=await db.rpc('start_exam_session',{p_exam_id:examId});
@@ -1118,7 +1117,12 @@ async function startStudentExam(examId){
     (Number(savedMap.get(String(q.question_id)))===j?'checked':'')+'> '+escapeHtml(String(opt))+'</label>').join(''))+
     '</fieldset>').join('')+
     '<button class="gold" type="submit">تسليم الاختبار</button></form><div id="examResult"></div>';
-  area.scrollIntoView({behavior:'smooth',block:'start'});
+  // Scroll only after the exam is fully rendered; avoid the page jumping back to the top.
+  const focusExamArea=()=>{
+    const top=area.getBoundingClientRect().top+window.scrollY-110;
+    window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+  };
+  requestAnimationFrame(()=>setTimeout(focusExamArea,80));
 
   const form=$('studentExamForm');
   let submitted=false;
