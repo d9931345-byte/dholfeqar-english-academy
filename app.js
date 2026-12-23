@@ -21,6 +21,7 @@ function showAdminSection(section) {
     payments: $('adminPaymentsSection'),
     students: $('adminStudentsSection'),
     reports: $('adminProgressReportsSection'),
+    activity: $('adminActivitySection'),
     exams: $('adminExamsSection'),
     examCenter: $('adminExamCenterSection')
   };
@@ -30,6 +31,7 @@ function showAdminSection(section) {
   if (section === 'examCenter') { /* legacy payment administration retired */ }
   if (section === 'payments') loadPaymentRequests();
   if (section === 'students') loadStudentApprovals();
+  if (section === 'activity') loadAdminActivity();
   if (section === 'reports') loadStudentProgressReports();
   if (section === 'courses') loadAdminData();
   if (section === 'exams') { loadAdminData(); loadAdminExams(); }
@@ -297,6 +299,25 @@ function renderStudentApprovals() {
 }
 $('studentSearch')?.addEventListener('input', renderStudentApprovals);
 $('studentStatusFilter')?.addEventListener('change', renderStudentApprovals);
+async function loadAdminActivity() {
+  if (!window.__isAcademyAdmin) return;
+  const status=$('adminActivityStatus'), list=$('adminActivityList');
+  if(!status||!list)return;
+  status.textContent='جارٍ تحميل سجل النشاط...'; list.innerHTML='';
+  let query=db.from('academy_activity_log').select('id,activity_type,title,details,created_at').order('created_at',{ascending:false}).limit(100);
+  const filter=$('activityTypeFilter')?.value||'all';
+  if(filter!=='all') query=query.eq('activity_type',filter);
+  const {data,error}=await query;
+  if(error){status.textContent='تعذر تحميل السجل. تأكد من تنفيذ إعداد قاعدة البيانات.';return;}
+  if(!data?.length){status.textContent='لا توجد أنشطة مسجلة بعد. ستظهر هنا العمليات الجديدة.';return;}
+  status.textContent='آخر '+data.length+' نشاط';
+  list.innerHTML=data.map(item=>'<article class="admin-activity-item"><span class="admin-activity-icon">'+
+    ({student:'👥',payment:'💳',lesson:'📚',exam:'📝'}[item.activity_type]||'🔔')+
+    '</span><div><strong>'+escapeHtml(item.title||'نشاط جديد')+'</strong><p>'+escapeHtml(item.details||'')+'</p><small>'+new Date(item.created_at).toLocaleString('ar-IQ')+'</small></div></article>').join('');
+}
+$('refreshAdminActivity')?.addEventListener('click',loadAdminActivity);
+$('activityTypeFilter')?.addEventListener('change',loadAdminActivity);
+
 async function loadStudentProgressReports() {
   if (!window.__isAcademyAdmin) return;
   const status=$('progressReportStatus'), list=$('studentProgressReportList');
