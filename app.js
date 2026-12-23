@@ -188,18 +188,41 @@ async function loadStudentApprovals() {
     .select('id, full_name, phone, city, school_name, approval_status, created_at')
     .eq('role', 'student').order('created_at', { ascending: false });
   if (error) { box.textContent = 'تعذر تحميل حسابات الطلاب: ' + error.message; return; }
-  if (!data || data.length === 0) { box.textContent = 'لا توجد حسابات طلاب حالياً.'; return; }
+  window.__academyStudents = data || [];
+  renderStudentApprovals();
+}
+
+function renderStudentApprovals() {
+  const box = $('studentApprovals');
+  if (!box) return;
+  const all = window.__academyStudents || [];
+  const query = ($('studentSearch')?.value || '').trim().toLowerCase();
+  const filtered = all.filter(student =>
+    [student.full_name, student.phone, student.school_name, student.city]
+      .some(value => String(value || '').toLowerCase().includes(query))
+  );
+  if (!filtered.length) {
+    box.innerHTML = all.length ? '<p class="muted">لا توجد نتائج مطابقة للبحث.</p>' : '<p class="muted">لا توجد حسابات طلاب حالياً.</p>';
+    return;
+  }
   const labels = { pending: 'بانتظار الموافقة', approved: 'مقبول', rejected: 'مرفوض' };
-  box.innerHTML = data.map(student => `
-    <article class="listitem">
-      <b>${escapeHtml(student.full_name || 'اسم غير مسجل')}</b>
-      <p>الهاتف: ${escapeHtml(student.phone || '—')}</p>
-      <p>المدينة: ${escapeHtml(student.city || '—')}</p>
+  box.innerHTML = filtered.map(student => `
+    <article class="student-admin-card">
+      <div class="student-admin-main">
+        <b>${escapeHtml(student.full_name || 'اسم غير مسجل')}</b>
+        <span class="tag">${labels[student.approval_status] || escapeHtml(student.approval_status || 'غير محدد')}</span>
+      </div>
+      <p>📞 ${escapeHtml(student.phone || '—')}　•　${escapeHtml(student.city || '—')}</p>
       <p>المدرسة: ${escapeHtml(student.school_name || '—')}</p>
-      <span class="tag">${labels[student.approval_status] || student.approval_status}</span>
-      ${student.approval_status !== 'approved' ? `<button class="gold" data-student-approve="${student.id}">قبول الطالب</button>` : ''}
-      ${student.approval_status !== 'rejected' ? `<button class="outline" style="color:#a33" data-student-reject="${student.id}">رفض الطالب</button>` : ''}
+      <div class="student-admin-actions">
+        <button class="outline" data-student-profile="${student.id}">عرض ملف الطالب</button>
+        ${student.approval_status !== 'approved' ? `<button class="gold" data-student-approve="${student.id}">قبول</button>` : ''}
+        ${student.approval_status !== 'rejected' ? `<button class="outline" data-student-reject="${student.id}">رفض</button>` : ''}
+      </div>
     </article>`).join('');
+  box.querySelectorAll('[data-student-profile]').forEach(button => {
+    button.onclick = () => openStudentProfile(button.dataset.studentProfile);
+  });
   box.querySelectorAll('[data-student-approve]').forEach(button => {
     button.onclick = () => reviewStudentApproval(button.dataset.studentApprove, 'approved');
   });
@@ -208,6 +231,57 @@ async function loadStudentApprovals() {
   });
 }
 
+$('studentSearch')?.addEventListener('input', renderStudentApprovals);
+
+async function openStudentProfile(studentId) {
+  if (!window.__isAcademyAdmin) return;
+  const student = (window.__academyStudents || []).find(item => item.id === studentId);
+  const panel = $('studentProfileDetails');
+  if (!student || !panel) return;
+  panel.classList.remove('hidden');
+  panel.innerHTML = '<p>جارٍ تحميل ملف الطالب...</p>';
+  const [enrollmentsResult, paymentsResult, attemptsResult] = await Promise.all([
+    db.from('enrollments').select('id,course_id,status,starts_at,ends_at,created_at').eq('student_id', studentId).order('created_at', {ascending:false}),
+    db.from('payment_requests').select('id,course_id,amount_iqd,status,created_at').eq('student_id', studentId).order('created_at', {ascending:false}),
+    db.from('exam_attempts').select('id,exam_id,score,total_points,submitted_at').eq('student_id', studentId).order('submitted_at', {ascending:false})
+  ]);
+  const enrollments = enrollmentsResult.data || [];
+  const payments = paymentsResult.data || [];
+  const attempts = attemptsResult.data || [];
+  const courseIds = [...new Set([...enrollments.map(x=>x.course_id), ...payments.map(x=>x.course_id)].filter(Boolean))];
+  const examIds = [...new Set(attempts.map(x=>x.exam_id).filter(Boolean))];
+  const [coursesResult, examsResult] = await Promise.all([
+    courseIds.length ? db.from('courses').select('id,title').in('id',courseIds) : Promise.resolve({data:[],error:null}),
+    examIds.length ? db.from('exams').select('id,title').in('id',examIds) : Promise.resolve({data:[],error:null})
+  ]);
+  const courseNames = Object.fromEntries((coursesResult.data || []).map(x=>[x.id,x.title]));
+  const examNames = Object.fromEntries((examsResult.data || []).map(x=>[x.id,x.title]));
+  const statusLabel = {active:'نشط',pending:'قيد المراجعة',approved:'مقبول',rejected:'مرفوض',expired:'منتهي'};
+  const dateLabel = value => value ? new Date(value).toLocaleDateString('ar-IQ') : '—';
+  const issue = [enrollmentsResult.error,paymentsResult.error,attemptsResult.error,coursesResult.error,examsResult.error].some(Boolean);
+  panel.innerHTML = `
+    <div class="student-profile-head">
+      <div><small>ملف الطالب</small><h3>${escapeHtml(student.full_name || 'اسم غير مسجل')}</h3></div>
+      <button class="outline" type="button" id="closeStudentProfile">إغلاق</button>
+    </div>
+    <div class="student-profile-facts">
+      <p><b>الهاتف:</b> ${escapeHtml(student.phone || '—')}</p>
+      <p><b>المدينة:</b> ${escapeHtml(student.city || '—')}</p>
+      <p><b>المدرسة:</b> ${escapeHtml(student.school_name || '—')}</p>
+      <p><b>حالة الحساب:</b> ${statusLabel[student.approval_status] || escapeHtml(student.approval_status || '—')}</p>
+      <p><b>تاريخ التسجيل:</b> ${dateLabel(student.created_at)}</p>
+    </div>
+    ${issue ? '<p class="student-data-note">بعض السجلات لم تظهر بسبب صلاحيات قاعدة البيانات أو عدم توفر البيانات.</p>' : ''}
+    <h4>الاشتراكات</h4>
+    ${enrollments.length ? enrollments.map(x=>`<div class="student-record"><b>${escapeHtml(courseNames[x.course_id] || 'دورة')}</b><span>${statusLabel[x.status] || escapeHtml(x.status || '—')}</span><small>من ${dateLabel(x.starts_at)} إلى ${dateLabel(x.ends_at)}</small></div>`).join('') : '<p class="muted">لا توجد اشتراكات مسجلة.</p>'}
+    <h4>طلبات الدفع</h4>
+    ${payments.length ? payments.map(x=>`<div class="student-record"><b>${escapeHtml(courseNames[x.course_id] || 'طلب دورة')}</b><span>${statusLabel[x.status] || escapeHtml(x.status || '—')}</span><small>${Number(x.amount_iqd || 0).toLocaleString('en-US')} د.ع • ${dateLabel(x.created_at)}</small></div>`).join('') : '<p class="muted">لا توجد طلبات دفع.</p>'}
+    <h4>نتائج الاختبارات</h4>
+    ${attempts.length ? attempts.map(x=>`<div class="student-record"><b>${escapeHtml(examNames[x.exam_id] || 'اختبار')}</b><strong>${Number(x.score || 0)} / ${Number(x.total_points || 0)}</strong><small>${dateLabel(x.submitted_at)} • ${x.total_points ? Math.round(Number(x.score || 0)/Number(x.total_points)*100) : 0}%</small></div>`).join('') : '<p class="muted">لا توجد محاولات اختبارات مسجلة.</p>'}
+  `;
+  $('closeStudentProfile').onclick = () => panel.classList.add('hidden');
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
 async function reviewStudentApproval(studentId, decision) {
   if (!window.__isAcademyAdmin) return;
   const promptText = decision === 'approved'
