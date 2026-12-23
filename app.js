@@ -868,8 +868,38 @@ function setupExamAdmin(){
   $('refreshExams').onclick=loadAdminExams;
 }
 
+async function loadAdminOverview() {
+  if (!window.__isAcademyAdmin) return;
+  const status = $('adminOverviewStatus');
+  if (status) status.textContent = 'جارٍ تحديث الإحصائيات...';
+  const checks = [
+    ['statStudents', db.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student')],
+    ['statPendingStudents', db.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student').eq('approval_status', 'pending')],
+    ['statActiveEnrollments', db.from('enrollments').select('id', { count: 'exact', head: true }).eq('status', 'active')],
+    ['statPendingPayments', db.from('payment_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending')],
+    ['statCourses', db.from('courses').select('id', { count: 'exact', head: true })],
+    ['statExams', db.from('exams').select('id', { count: 'exact', head: true })]
+  ];
+  const results = await Promise.all(checks.map(async ([id, request]) => {
+    try { return { id, ...(await request) }; }
+    catch (error) { return { id, error }; }
+  }));
+  let failed = false;
+  results.forEach(result => {
+    const target = $(result.id);
+    if (!target) return;
+    if (result.error) { target.textContent = '—'; failed = true; }
+    else target.textContent = Number(result.count || 0).toLocaleString('en-US');
+  });
+  if (status) status.textContent = failed
+    ? 'بعض الإحصائيات غير متاحة حالياً؛ تحقق من صلاحيات قراءة الجداول.'
+    : 'تم تحديث الأرقام من قاعدة البيانات.';
+}
+$('refreshAdminOverview')?.addEventListener('click', loadAdminOverview);
+
 async function loadAdminData() {
   if (!window.__isAcademyAdmin) return;
+  await loadAdminOverview();
 
   const { data, error } = await db
     .from('courses')
