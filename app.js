@@ -673,59 +673,130 @@ async function refreshQuestionExamChoices(){
   select.innerHTML=error?'<option value="">تعذر التحميل</option>':
     '<option value="">اختر الاختبار</option>'+(data||[]).map(e=>'<option value="'+e.id+'">'+escapeHtml(e.title)+'</option>').join('');
 }
+let activeExamTimer = null;
+let activeExamSaveTimer = null;
+
 async function startStudentExam(examId){
   const {data:{user}}=await db.auth.getUser();
   if(!user){go('account');toast('سجّل الدخول بحساب طالب مقبول أولاً');return;}
   const {data:profile}=await db.from('profiles').select('role,approval_status').eq('id',user.id).maybeSingle();
   if(profile?.role!=='student'||profile.approval_status!=='approved'){go('account');toast('هذا الاختبار متاح لحساب الطالب المقبول فقط');return;}
+
   go('examCenter');
   const area=$('studentExamArea');
-  area.innerHTML='<p>جارٍ تحميل الاختبار...</p>';
-  const {data:catalog,error:catalogError}=await db.rpc('get_exam_center_catalog');
-  if(catalogError){area.textContent='تعذر تحميل بيانات الاختبار: '+catalogError.message;return;}
-  const exam=(catalog||[]).find(x=>x.id===examId);
-  if(!exam){area.textContent='الاختبار غير موجود أو غير منشور.';return;}
-  const {data:questions,error}=await db.rpc('get_exam_questions',{p_exam_id:examId});
-  if(error){area.textContent='تعذر تحميل الأسئلة: '+error.message;return;}
+  area.innerHTML='<p>جارٍ تجهيز الاختبار...</p>';
+
+  // The server reuses an active session if the student returns to the same exam.
+  const {data:sessionData,error:sessionError}=await db.rpc('start_exam_session',{p_exam_id:examId});
+  if(sessionError){area.textContent='تعذر بدء الاختبار: '+sessionError.message;return;}
+  const session=Array.isArray(sessionData)?sessionData[0]:sessionData;
+  if(!session?.session_id||!session?.expires_at){area.textContent='لم يتم استلام بيانات جلسة الاختبار بشكل صحيح.';return;}
+
+  const {data:questions,error:questionsError}=await db.rpc('get_exam_session_questions',{p_session_id:session.session_id});
+  if(questionsError){area.textContent='تعذر تحميل الأسئلة: '+questionsError.message;return;}
   if(!questions?.length){area.textContent='هذا الاختبار لا يحتوي على أسئلة بعد.';return;}
-  const duration=Math.max(1,Number(exam.duration_minutes||20));
-  area.innerHTML='<div class="exam-heading"><h3>'+escapeHtml(exam.title)+'</h3><p>'+
-    escapeHtml(exam.instructions||'اختر إجابة واحدة لكل سؤال.')+'</p><p class="tag">المدة: '+
-    duration+' دقيقة</p><p id="examTimer" class="tag">الوقت المتبقي: '+duration+':00</p></div><form id="studentExamForm">'+
+
+  // Fetch only this student's saved answers through the protected RPC.
+  let savedAnswers=[];
+  const {data:savedData,error:savedError}=await db.rpc('get_exam_session_answers',{p_session_id:session.session_id});
+  if(!savedError&&Array.isArray(savedData)) savedAnswers=savedData;
+  else if(!savedError&&Array.isArray(savedData?.answers)) savedAnswers=savedData.answers;
+  else if(savedError) console.warn('Saved answers could not be restored:',savedError.message);
+
+  const savedMap=new Map((savedAnswers||[]).map(a=>[String(a.question_id),a.selected_option]));
+  const duration=Math.max(1,Number(session.duration_minutes||20));
+  const expiryMs=new Date(session.expires_at).getTime();
+  const remainingSeconds=()=>Math.max(0,Math.ceil((expiryMs-Date.now())/1000));
+
+  area.innerHTML='<div class="exam-heading"><h3>'+escapeHtml(session.exam_title||'الاختبار')+'</h3><p>'+
+    escapeHtml(session.instructions||'اختر إجابة واحدة لكل سؤال.')+'</p><p class="tag">المدة: '+
+    duration+' دقيقة</p><p id="examTimer" class="tag">الوقت المتبقي: --:--</p><p id="examSaveStatus" class="muted">تُحفظ إجاباتك تلقائياً.</p></div><form id="studentExamForm">'+
     questions.map((q,i)=>'<fieldset class="exam-question"><legend>'+(i+1)+'. '+escapeHtml(q.question)+
     ' ('+Number(q.points||1)+' درجات)</legend>'+((Array.isArray(q.options)?q.options:[]).map((opt,j)=>
-    '<label class="exam-option"><input type="radio" name="q_'+q.question_id+'" value="'+j+'"> '+
-    escapeHtml(String(opt))+'</label>').join(''))+'</fieldset>').join('')+
+    '<label class="exam-option"><input type="radio" name="q_'+q.question_id+'" value="'+j+'" '+
+    (Number(savedMap.get(String(q.question_id)))===j?'checked':'')+'> '+escapeHtml(String(opt))+'</label>').join(''))+
+    '</fieldset>').join('')+
     '<button class="gold" type="submit">تسليم الاختبار</button></form><div id="examResult"></div>';
+
   const form=$('studentExamForm');
-  let remaining=duration*60, submitted=false;
-  const timer=setInterval(()=>{
-    if(submitted)return;
-    remaining=Math.max(0,remaining-1);
+  let submitted=false;
+  const collectAnswers=()=>questions.map(q=>{
+    const chosen=form.querySelector('input[name="q_'+q.question_id+'"]:checked');
+    return {question_id:q.question_id,selected_option:chosen?Number(chosen.value):null};
+  });
+  const saveAnswers=async()=>{
+    if(submitted||remainingSeconds()<=0)return false;
+    const status=$('examSaveStatus');
+    if(status)status.textContent='جارٍ حفظ الإجابات...';
+    const {error}=await db.rpc('save_exam_session_answers',{
+      p_session_id:session.session_id,p_answers:collectAnswers()
+    });
+    if(status)status.textContent=error?'تعذر حفظ الإجابات؛ تحقق من الاتصال.':'تم حفظ إجاباتك.';
+    return !error;
+  };
+
+  form.addEventListener('change',()=>{
+    if(activeExamSaveTimer)clearTimeout(activeExamSaveTimer);
+    activeExamSaveTimer=setTimeout(saveAnswers,350);
+  });
+
+  if(activeExamTimer)clearInterval(activeExamTimer);
+  const updateTimer=()=>{
+    const left=remainingSeconds();
     const timerBox=$('examTimer');
-    if(timerBox)timerBox.textContent='الوقت المتبقي: '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
-    if(remaining===0)form.requestSubmit();
-  },1000);
+    if(timerBox)timerBox.textContent='الوقت المتبقي: '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    if(left<=0)form.requestSubmit();
+  };
+  updateTimer();
+  activeExamTimer=setInterval(updateTimer,1000);
+
   form.onsubmit=async ev=>{
     ev.preventDefault();
     if(submitted)return;
-    if(remaining>0&&!confirm('هل تريد تسليم إجاباتك الآن؟'))return;
-    submitted=true;clearInterval(timer);
-    const answers=questions.map(q=>{
-      const chosen=form.querySelector('input[name="q_'+q.question_id+'"]:checked');
-      return {question_id:q.question_id,selected_option:chosen?Number(chosen.value):null};
+    const timeExpired=remainingSeconds()<=0;
+    if(!timeExpired&&!confirm('هل تريد تسليم إجاباتك الآن؟'))return;
+    submitted=true;
+    if(activeExamTimer)clearInterval(activeExamTimer);
+    if(activeExamSaveTimer)clearTimeout(activeExamSaveTimer);
+    const submit=form.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    submit.textContent='جارٍ التصحيح...';
+    const latestAnswers=collectAnswers();
+    if(!timeExpired){
+      const {error:saveError}=await db.rpc('save_exam_session_answers',{
+        p_session_id:session.session_id,p_answers:latestAnswers
+      });
+      if(saveError){
+        submitted=false;submit.disabled=false;submit.textContent='تسليم الاختبار';
+        $('examResult').textContent='تعذر حفظ آخر إجاباتك: '+saveError.message;
+        return;
+      }
+    }
+    const {data:result,error:submitError}=await db.rpc('submit_exam_session',{
+      p_session_id:session.session_id,p_answers:timeExpired?[]:latestAnswers
     });
-    const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent='جارٍ التصحيح...';
-    const {data:result,error:submitError}=await db.rpc('submit_exam',{p_exam_id:examId,p_answers:answers});
-    if(submitError){$('examResult').textContent='تعذر تسليم الاختبار: '+submitError.message;submit.disabled=false;submit.textContent='إعادة المحاولة';submitted=false;return;}
-    const score=result?.[0];
-    const {data:review,error:reviewError}=await db.rpc('get_exam_review',{p_exam_id:examId});
+    if(submitError){
+      $('examResult').textContent='تعذر تسليم الاختبار: '+submitError.message;
+      submit.disabled=false;submit.textContent='إعادة المحاولة';submitted=false;return;
+    }
+    const score=Array.isArray(result)?result[0]:result;
+    if(!score){$('examResult').textContent='تم التسليم لكن لم تصل بيانات النتيجة.';return;}
+    const {data:review,error:reviewError}=await db.rpc('get_exam_session_review',{p_attempt_id:score.attempt_id});
     let reviewHtml='';
     if(!reviewError&&Array.isArray(review)){
-      reviewHtml='<h3>مراجعة الإجابات والتوضيحات</h3>'+review.map((q,i)=>'<article class="listitem"><b>'+(i+1)+'. '+escapeHtml(q.question)+'</b><p>إجابتك: '+escapeHtml(q.selected_option===null||q.selected_option===undefined?'لم تجب':String(q.options?.[q.selected_option]??q.selected_option))+'<br>الإجابة الصحيحة: '+escapeHtml(String(q.options?.[q.correct_option]??q.correct_option))+'<br>الدرجة: '+escapeHtml(String(q.earned_points??0))+' / '+escapeHtml(String(q.points??0))+'</p>'+(q.explanation?'<p>التوضيح: '+escapeHtml(q.explanation)+'</p>':'')+'</article>').join('');
-    } else if(reviewError){reviewHtml='<p class="muted">تم حفظ النتيجة، لكن تعذرت مراجعة الإجابات حالياً.</p>';}
-    $('examResult').innerHTML='<strong>انتهى الاختبار!</strong><p>درجتك: '+score.score+' من '+score.total_points+'</p><p>النسبة: '+score.percentage+'%</p><p>'+(Number(score.percentage)>=Number(exam.pass_mark||50)?'أحسنت، اجتزت الاختبار.':'واصل التدريب وحاول تحسين نتيجتك.')+'</p>'+reviewHtml;
+      reviewHtml='<h3>مراجعة الإجابات والتوضيحات</h3>'+review.map((q,i)=>
+        '<article class="listitem"><b>'+(i+1)+'. '+escapeHtml(q.question)+'</b><p>إجابتك: '+
+        escapeHtml(q.selected_option===null||q.selected_option===undefined?'لم تجب':String(q.options?.[q.selected_option]??q.selected_option))+
+        '<br>الإجابة الصحيحة: '+escapeHtml(String(q.options?.[q.correct_option]??q.correct_option))+
+        '<br>الدرجة: '+escapeHtml(String(q.earned_points??0))+' / '+escapeHtml(String(q.points??0))+
+        '</p>'+(q.explanation?'<p>التوضيح: '+escapeHtml(q.explanation)+'</p>':'')+'</article>').join('');
+    }else if(reviewError){reviewHtml='<p class="muted">تم حفظ النتيجة، لكن تعذرت مراجعة الإجابات حالياً.</p>';}
+    const percentage=Number(score.percentage||0);
+    const passMark=Number(session.pass_mark||50);
+    $('examResult').innerHTML='<strong>انتهى الاختبار!</strong><p>درجتك: '+score.score+' من '+score.total_points+
+      '</p><p>النسبة: '+percentage+'%</p><p>'+(percentage>=passMark?'أحسنت، اجتزت الاختبار.':'واصل التدريب وحاول تحسين نتيجتك.')+'</p>'+reviewHtml;
     form.querySelectorAll('input,button').forEach(el=>el.disabled=true);
+    const status=$('examSaveStatus');if(status)status.textContent='تم تسليم الاختبار بنجاح.';
   };
 }
 window.startStudentExam=startStudentExam;
