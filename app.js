@@ -160,6 +160,8 @@ $('studentLogout').onclick = async () => {
   setStudentUI(false);
   $('notificationToggle')?.classList.add('hidden');
   $('notificationPanel')?.classList.add('hidden');
+  unsubscribeAcademyNotifications();
+  academyNotificationUserId=null;
   $('studentStatus').textContent = 'تم تسجيل الخروج.';
 };
 
@@ -168,12 +170,31 @@ function startQuiz(){const q=$('quiz');q.innerHTML='<b>Choose the correct answer
 function answer(i){$('quiz').innerHTML=i===1?'<b style="color:green">Correct! أحسنت.</b>':'<b style="color:#a33">Not quite. الإجابة الصحيحة: goes.</b>'}
 window.startQuiz=startQuiz;window.answer=answer;
 let academyNotificationUserId=null;
+let academyNotificationChannel=null;
+let academyNotificationChannelUser=null;
+function subscribeAcademyNotifications(userId){
+  if(!userId||!db.channel)return;
+  if(academyNotificationChannelUser===userId&&academyNotificationChannel)return;
+  if(academyNotificationChannel){db.removeChannel(academyNotificationChannel);academyNotificationChannel=null;}
+  academyNotificationChannelUser=userId;
+  academyNotificationChannel=db.channel('academy-notifications-'+userId)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'academy_notifications',filter:'user_id=eq.'+userId},()=>{
+      loadAcademyNotifications();
+      if(typeof toast==='function') toast('لديك إشعار جديد');
+    })
+    .subscribe();
+}
+function unsubscribeAcademyNotifications(){
+  if(academyNotificationChannel){db.removeChannel(academyNotificationChannel);academyNotificationChannel=null;}
+  academyNotificationChannelUser=null;
+}
 async function loadAcademyNotifications(){
   const toggle=$('notificationToggle'), list=$('notificationList'), count=$('notificationUnreadCount');
   if(!toggle||!list||!count) return;
   const {data:{user}}=await db.auth.getUser();
   academyNotificationUserId=user?.id||null;
-  if(!user){toggle.classList.add('hidden');return;}
+  if(!user){toggle.classList.add('hidden');unsubscribeAcademyNotifications();return;}
+  subscribeAcademyNotifications(user.id);
   toggle.classList.remove('hidden');
   list.textContent='جارٍ تحميل الإشعارات...';
   const {data,error}=await db.from('academy_notifications')
