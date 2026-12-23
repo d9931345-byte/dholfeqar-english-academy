@@ -884,7 +884,7 @@ async function loadAdminData() {
 
   const rows = data || [];
 
-  $('examCourse').innerHTML = '<option value="">اختر الدورة</option>' + rows.map(c => '<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join('');
+  $('examCourse').innerHTML = '<option value="">اختبار مستقل عن الدورات (اتركه فارغاً)</option>' + rows.map(c => '<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join('');
   $('lessonCourse').innerHTML = rows.map(c =>
     `<option value="${c.id}">${escapeHtml(c.title)}</option>`
   ).join('');
@@ -1006,6 +1006,8 @@ async function loadAdminData() {
 
   await loadPaymentRequests();
   await loadStudentApprovals();
+  await loadAdminExams();
+  await refreshQuestionExamChoices();
 }
 
 $('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
