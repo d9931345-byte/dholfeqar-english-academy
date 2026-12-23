@@ -233,6 +233,7 @@ async function loadStudentProgressReports() {
   if (!status || !list) return;
   status.textContent='جارٍ إعداد تقارير تقدم الطلاب...';
   list.innerHTML='';
+  window.__studentProgressReports=null;
   const [studentsResult,enrollmentsResult,lessonsResult,progressResult,coursesResult]=await Promise.all([
     db.from('profiles').select('id,full_name,phone,city').eq('role','student').eq('approval_status','approved').order('full_name'),
     db.from('enrollments').select('student_id,course_id,status').eq('status','active'),
@@ -243,6 +244,7 @@ async function loadStudentProgressReports() {
   const errors=[studentsResult.error,enrollmentsResult.error,lessonsResult.error,progressResult.error,coursesResult.error].filter(Boolean);
   if(errors.length) {
     status.textContent='تعذر تحميل بعض بيانات التقارير: '+errors.map(e=>e.message).join(' • ');
+    list.innerHTML='<p class="muted">لم تُحمّل البيانات؛ لا يمكن الحكم على نشاط الطلاب قبل حل مشكلة الصلاحيات.</p>';
     return;
   }
   const students=studentsResult.data||[], enrollments=enrollmentsResult.data||[];
@@ -291,7 +293,8 @@ function renderStudentProgressReports() {
   if(!list) return;
   const query=($('progressReportSearch')?.value||'').trim().toLowerCase();
   const filter=$('progressReportFilter')?.value||'all';
-  const all=window.__studentProgressReports||[];
+  const all=window.__studentProgressReports;
+  if(all===null || all===undefined) return;
   const rows=all.filter(r=>{
     const matchesQuery=[r.full_name,r.phone,...r.courseDetails.map(c=>c.title)].some(v=>String(v||'').toLowerCase().includes(query));
     const matchesFilter=filter==='zero'?r.completed===0:filter==='started'?r.completed>0&&r.percent<100:filter==='complete'?r.total>0&&r.percent===100:true;
