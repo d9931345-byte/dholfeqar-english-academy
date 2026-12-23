@@ -444,3 +444,14 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
   .activity-toolbar #activitySearch,.activity-toolbar select,.activity-toolbar button{flex:1 1 100%;width:100%}
   .admin-activity-item{padding:12px}
 }
+
+
+/* Notification panel actions */
+.notification-panel-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.notification-panel-actions button{font-size:12px;padding:7px 9px;min-height:34px}
+.notification-panel-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){
+  .notification-panel-heading{align-items:flex-start}
+  .notification-panel-actions{justify-content:flex-start}
+  .notification-panel-actions button{font-size:11px;padding:7px 8px}
+}
