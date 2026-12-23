@@ -142,6 +142,11 @@
         <strong>إدارة الطلاب</strong>
         <small>البحث عن الطلاب وفتح ملفاتهم ومراجعة حالات الحسابات</small>
       </button>
+      <button class="admin-section-card" type="button" onclick="showAdminSection('reports')">
+        <span class="admin-section-icon">📊</span>
+        <strong>تقارير تقدم الطلاب</strong>
+        <small>ترتيب الطلاب ومتابعة إنجاز الدروس ونشاطهم</small>
+      </button>
       <button class="admin-section-card" type="button" onclick="showAdminSection('examCenter')"><span class="admin-section-icon">🏆</span><strong>إدارة مركز الاختبارات</strong><small>الطلبات والأسعار والاشتراكات</small></button>
 <button class="admin-section-card" type="button" onclick="showAdminSection('exams')">
         <span class="admin-section-icon">📝</span>
@@ -310,6 +315,29 @@
     <div id="studentApprovals">ستظهر حسابات الطلاب هنا.</div>
     <div id="studentProfileDetails" class="student-profile-details hidden"></div>
   </div>
+  </div>
+</section>
+
+<section id="adminProgressReportsSection" class="admin-subsection hidden">
+  <div class="admin-subsection-heading">
+    <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
+    <h3>تقارير تقدم الطلاب</h3>
+  </div>
+  <div class="panel">
+    <p class="muted">متابعة إنجاز الدروس للطلاب المقبولين ذوي الاشتراكات النشطة.</p>
+    <div id="progressReportSummary" class="student-admin-counts" aria-live="polite"></div>
+    <div class="student-tools">
+      <input id="progressReportSearch" type="search" placeholder="ابحث باسم الطالب أو الدورة">
+      <select id="progressReportFilter" aria-label="تصفية تقارير التقدم">
+        <option value="all">كل الطلاب</option>
+        <option value="zero">لم يحرزوا تقدماً</option>
+        <option value="started">بدأوا التقدم</option>
+        <option value="complete">أكملوا جميع الدروس</option>
+      </select>
+      <button class="gold" type="button" onclick="loadStudentProgressReports()">تحديث التقارير</button>
+    </div>
+    <div id="progressReportStatus" class="muted" aria-live="polite">اضغط تحديث التقارير لعرض أحدث البيانات.</div>
+    <div id="studentProgressReportList"></div>
   </div>
 </section>
 
