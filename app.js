@@ -1098,7 +1098,29 @@ async function startStudentExam(examId){
 
   // The server reuses an active session if the student returns to the same exam.
   const {data:sessionData,error:sessionError}=await db.rpc('start_exam_session',{p_exam_id:examId});
-  if(sessionError){area.textContent='تعذر بدء الاختبار: '+sessionError.message;return;}
+  if(sessionError){
+    const alreadyCompleted =
+      sessionError.message?.includes('لقد أكملت هذا الاختبار مسبقاً') ||
+      sessionError.message?.includes('uq_exam_attempts_student_exam_submitted') ||
+      sessionError.code === '23505';
+    if(alreadyCompleted){
+      area.innerHTML='<div class="listitem"><h3>أكملت هذا الاختبار مسبقاً</h3><p>تم تسجيل إجابتك وتسليم الاختبار بنجاح. يسمح النظام بمحاولة واحدة فقط لكل اختبار.</p><button type="button" class="outline" id="returnToExamList">العودة إلى الاختبارات</button></div>';
+      const back=$('returnToExamList');
+      if(back)back.onclick=()=>{
+        if(examPanels?.length>=3){
+          examPanels[0].classList.remove('hidden');
+          examPanels[1].classList.remove('hidden');
+          examPanels[2].classList.add('hidden');
+        }
+        renderExamCenterExams();
+        const target=$('examCenterExams')?.closest('.exam-center-panel');
+        if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+      };
+    }else{
+      area.textContent='تعذر بدء الاختبار: '+sessionError.message;
+    }
+    return;
+  }
   const session=Array.isArray(sessionData)?sessionData[0]:sessionData;
   if(!session?.session_id||!session?.expires_at){area.textContent='لم يتم استلام بيانات جلسة الاختبار بشكل صحيح.';return;}
 
