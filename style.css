@@ -228,3 +228,35 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
  .admin-stat span{width:38px!important;height:38px!important;font-size:19px!important}
  #refreshAdminOverview{font-size:14px!important}
 }
+
+/* Student directory and individual student profile */
+.student-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 8px}
+.student-tools input{flex:1 1 220px;min-width:0}
+.student-hint{color:#68778c;font-size:14px;margin:8px 0 14px}
+.student-admin-card,.student-profile-details{
+ background:linear-gradient(145deg,#fff 0%,#fcfaf4 100%);
+ border:1px solid #e6ddc7;border-radius:18px;padding:16px;margin:12px 0;
+ box-shadow:0 5px 16px rgba(20,42,75,.055);direction:rtl;text-align:right
+}
+.student-admin-main,.student-profile-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.student-admin-main b{font-size:18px;color:#142b4d}
+.student-admin-card p,.student-profile-facts p{font-size:15px;line-height:1.7;color:#52627a;margin:7px 0}
+.student-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.student-admin-actions button,.student-profile-head button{font-size:14px;padding:9px 13px}
+.student-profile-details{padding:20px;margin-top:18px}
+.student-profile-head h3{font-size:23px;color:#142b4d;margin:5px 0 12px}
+.student-profile-head small{color:#b08d3c;font-weight:700}
+.student-profile-details h4{font-size:18px;color:#142b4d;margin:20px 0 9px;border-bottom:1px solid #e8dfca;padding-bottom:7px}
+.student-record{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:11px 12px;margin:8px 0;background:#fff;border:1px solid #eee8d9;border-radius:12px}
+.student-record b{color:#263d5d;font-size:15px}
+.student-record span,.student-record strong{color:#9a772a;font-size:14px}
+.student-record small{grid-column:1/-1;color:#788598;font-size:12px}
+.student-data-note{background:#fff7df;color:#775d21;border-radius:10px;padding:10px;font-size:13px}
+@media(max-width:520px){
+ .student-tools{display:grid;grid-template-columns:1fr;width:100%}
+ .student-admin-card{padding:13px}
+ .student-admin-main b{font-size:17px}
+ .student-admin-card p,.student-profile-facts p{font-size:14px}
+ .student-profile-details{padding:14px}
+ .student-profile-head h3{font-size:20px}
+}
