@@ -280,3 +280,11 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
 .student-record small{grid-column:1/-1;color:#788598;font-size:12px}
 .student-data-note{background:#fff7df;color:#775d21;border-radius:10px;padding:10px;font-size:13px}
 @media(max-width:520px){.student-tools{display:grid;grid-template-columns:1fr;width:100%}.student-admin-card{padding:13px}.student-admin-main b{font-size:17px}.student-admin-card p,.student-profile-facts p{font-size:14px}.student-profile-details{padding:14px}.student-profile-head h3{font-size:20px}}
+
+
+/* Student management filters and live account counts */
+.student-tools select{flex:0 1 220px;min-width:180px;border:1px solid #d9dfeb;border-radius:12px;padding:12px 14px;background:#fff;color:#142b4d;font:inherit;font-size:16px}
+.student-admin-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.student-admin-counts span{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:11px 12px;border:1px solid #e6ddc7;border-radius:12px;background:#fff;color:#52627a;font-size:14px}
+.student-admin-counts b{color:#142b4d;font-size:20px}
+@media(max-width:600px){.student-admin-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.student-tools select{width:100%;flex:1 1 100%}.student-admin-counts span{font-size:13px}}
