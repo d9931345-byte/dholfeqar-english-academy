@@ -1082,8 +1082,18 @@ async function startStudentExam(examId){
   if(profile?.role!=='student'||profile.approval_status!=='approved'){go('account');toast('هذا الاختبار متاح لحساب الطالب المقبول فقط');return;}
 
   const examCenterPage=$('examCenter');
-  if(examCenterPage?.classList.contains('hidden'))go('examCenter');
+  // Reveal the exam center without calling go(), because go() always scrolls to page top.
+  if(examCenterPage?.classList.contains('hidden')){
+    document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!=='examCenter'));
+    document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page==='examCenter'));
+  }
   const area=$('studentExamArea');
+  const examPanels=examCenterPage?.querySelectorAll('.exam-center-panel');
+  if(examPanels?.length>=3){
+    examPanels[0].classList.add('hidden');
+    examPanels[1].classList.add('hidden');
+    examPanels[2].classList.remove('hidden');
+  }
   area.innerHTML='<p>جارٍ تجهيز الاختبار...</p>';
 
   // The server reuses an active session if the student returns to the same exam.
@@ -1120,9 +1130,9 @@ async function startStudentExam(examId){
   // Scroll only after the exam is fully rendered; avoid the page jumping back to the top.
   const focusExamArea=()=>{
     const top=area.getBoundingClientRect().top+window.scrollY-110;
-    window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+    window.scrollTo({top:Math.max(0,top),behavior:'auto'});
   };
-  requestAnimationFrame(()=>setTimeout(focusExamArea,80));
+  requestAnimationFrame(()=>requestAnimationFrame(focusExamArea));
 
   const form=$('studentExamForm');
   let submitted=false;
