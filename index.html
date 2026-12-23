@@ -24,6 +24,15 @@
       <small>LEARN • PRACTICE • ACHIEVE</small>
     </div>
   </div>
+  <div class="notification-center" id="notificationCenter">
+    <button class="outline notification-toggle hidden" id="notificationToggle" type="button" aria-label="الإشعارات" aria-expanded="false">
+      🔔 <span>الإشعارات</span><b id="notificationUnreadCount" class="notification-count hidden">0</b>
+    </button>
+    <div id="notificationPanel" class="notification-panel hidden">
+      <div class="notification-panel-heading"><strong>الإشعارات</strong><button class="outline" id="notificationRefresh" type="button">تحديث</button></div>
+      <div id="notificationList" aria-live="polite"><p class="muted">سجّل الدخول لعرض الإشعارات.</p></div>
+    </div>
+  </div>
   <button class="outline" id="loginTop">دخول الطالب</button>
   <button class="outline" id="adminLoginTop">دخول المدير</button>
 </header>
