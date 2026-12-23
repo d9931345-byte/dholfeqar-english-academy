@@ -207,6 +207,11 @@ async function loadAcademyNotifications(){
   const unread=notifications.filter(n=>!n.read_at).length;
   count.textContent=unread>99?'99+':String(unread);
   count.classList.toggle('hidden',unread===0);
+  const markAllButton=$('notificationMarkAllRead');
+  if(markAllButton){
+    markAllButton.disabled=unread===0;
+    markAllButton.classList.toggle('hidden',unread===0);
+  }
   if(!notifications.length){list.innerHTML='<p class="muted">لا توجد إشعارات جديدة حالياً.</p>';return;}
   list.innerHTML=notifications.map(n=>'<button type="button" class="notification-item'+(n.read_at?'':' unread')+'" data-notification-id="'+n.id+'"><strong>'+escapeHtml(n.title||'إشعار جديد')+'</strong><span>'+escapeHtml(n.body||'')+'</span><small>'+new Date(n.created_at).toLocaleString('ar-IQ')+'</small></button>').join('');
 }
@@ -216,6 +221,21 @@ async function markAcademyNotificationRead(id){
   if(error){toast('تعذر تحديث حالة الإشعار');return;}
   await loadAcademyNotifications();
 }
+async function markAllAcademyNotificationsRead(){
+  if(!academyNotificationUserId)return;
+  const button=$('notificationMarkAllRead');
+  if(button)button.disabled=true;
+  const {error}=await db.from('academy_notifications')
+    .update({read_at:new Date().toISOString()})
+    .eq('user_id',academyNotificationUserId).is('read_at',null);
+  if(error){
+    if(button)button.disabled=false;
+    toast('تعذر تعليم الإشعارات كمقروءة');
+    return;
+  }
+  await loadAcademyNotifications();
+  toast('تم تعليم جميع الإشعارات كمقروءة');
+}
 $('notificationToggle')?.addEventListener('click',async()=>{
   const panel=$('notificationPanel'),toggle=$('notificationToggle');
   const opening=panel.classList.contains('hidden');
@@ -224,6 +244,7 @@ $('notificationToggle')?.addEventListener('click',async()=>{
   if(opening) await loadAcademyNotifications();
 });
 $('notificationRefresh')?.addEventListener('click',loadAcademyNotifications);
+$('notificationMarkAllRead')?.addEventListener('click',markAllAcademyNotificationsRead);
 $('notificationList')?.addEventListener('click',event=>{
   const item=event.target.closest('[data-notification-id]');
   if(item) markAcademyNotificationRead(item.dataset.notificationId);
