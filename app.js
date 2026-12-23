@@ -617,6 +617,8 @@ async function openCourse(courseId) {
   $('selectedCourseName').textContent = course.title + ' — ' +
     (course.is_free ? 'مجانية' : Number(course.price_iqd || 0).toLocaleString('en-US') + ' د.ع');
   $('paymentStudentStatus').textContent = '';
+  $('transferSenderName').value = '';
+  $('transferReference').value = '';
   $('enrollmentPanel').classList.add('hidden');
   $('courseContentPanel').classList.add('hidden');
 
@@ -641,6 +643,7 @@ async function openCourse(courseId) {
     $('courseContentPanel').scrollIntoView({behavior:'smooth',block:'start'});
   } else {
     $('enrollmentPanel').classList.remove('hidden');
+    await loadAcademyPaymentDetails();
     $('enrollmentPanel').scrollIntoView({behavior:'smooth',block:'start'});
   }
 }
@@ -835,34 +838,72 @@ $('cancelPaymentRequest').onclick = () => {
 
 
 
+async function loadAcademyPaymentDetails() {
+  const status = $('paymentMethodStatus');
+  const info = $('paymentMethodInfo');
+  status.textContent = 'جارٍ تحميل بيانات التحويل...';
+  info.classList.add('hidden');
+  const { data, error } = await db.from('academy_payment_settings')
+    .select('bank_name,cardholder_name,card_number')
+    .eq('id', 1).maybeSingle();
+  if (error || !data || !data.card_number) {
+    status.textContent = 'بيانات التحويل غير متاحة حالياً. يرجى التواصل مع الإدارة.';
+    return;
+  }
+  $('paymentBankName').textContent = data.bank_name || '—';
+  $('paymentCardholderName').textContent = data.cardholder_name || '—';
+  $('paymentCardNumber').textContent = data.card_number;
+  info.classList.remove('hidden');
+  status.textContent = 'حوّل مبلغ الدورة إلى الرقم أعلاه، ثم أدخل بيانات العملية.';
+}
+$('copyPaymentNumber').onclick = async () => {
+  const value = $('paymentCardNumber').textContent.trim();
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    toast('تم نسخ رقم التحويل.');
+  } catch (_) {
+    toast('تعذر النسخ. يمكنك تحديد الرقم ونسخه يدوياً.');
+  }
+};
+
 $('submitPaymentRequest').onclick = async () => {
   const status = $('paymentStudentStatus');
-
+  const senderName = $('transferSenderName').value.trim();
+  const reference = $('transferReference').value.trim();
   const { data: { user } } = await db.auth.getUser();
-
   if (!user) {
     status.textContent = 'سجّل الدخول بحساب الطالب أولاً.';
     go('account');
     return;
   }
-
   if (!selectedCourseId) {
     status.textContent = 'اختر الدورة أولاً.';
     return;
   }
-
+  if (!senderName || !reference) {
+    status.textContent = 'أدخل اسم صاحب التحويل ورقم مرجع العملية.';
+    return;
+  }
+  if (senderName.length > 120 || reference.length > 100) {
+    status.textContent = 'تحقق من طول بيانات التحويل.';
+    return;
+  }
   status.textContent = 'جارٍ إرسال طلب الاشتراك...';
-
+  $('submitPaymentRequest').disabled = true;
   const { error } = await db.rpc('create_payment_request', {
-    p_course_id: selectedCourseId
+    p_course_id: selectedCourseId,
+    p_transfer_sender_name: senderName,
+    p_transfer_reference: reference
   });
-
+  $('submitPaymentRequest').disabled = false;
   if (error) {
     status.textContent = 'تعذر إرسال الطلب: ' + error.message;
     return;
   }
-
-  status.textContent = 'تم إرسال طلب الاشتراك بنجاح. انتظر موافقة الأستاذ.';
+  status.textContent = 'تم إرسال طلب الاشتراك بنجاح. انتظر مراجعة الإدارة والتحقق من وصول المبلغ.';
+  $('transferSenderName').value = '';
+  $('transferReference').value = '';
 };
 
 
@@ -907,6 +948,8 @@ async function loadPaymentRequests() {
     .select(`
       id,
       amount_iqd,
+      transfer_sender_name,
+      transfer_reference,
       status,
       created_at,
       profiles!payment_requests_student_id_fkey(full_name, school_name),
@@ -941,6 +984,8 @@ async function loadPaymentRequests() {
       <p>المدرسة: ${escapeHtml(request.profiles?.school_name || 'غير محددة')}</p>
       <p>الدورة: ${escapeHtml(request.courses?.title || 'غير معروفة')}</p>
       <p>المبلغ: ${Number(request.amount_iqd).toLocaleString('en-US')} د.ع</p>
+      <p>اسم صاحب التحويل: ${escapeHtml(request.transfer_sender_name || '—')}</p>
+      <p>مرجع العملية: ${escapeHtml(request.transfer_reference || '—')}</p>
       <span class="tag">${labels[request.status] || request.status}</span>
       ${request.status === 'pending' ? `
         <button class="gold" data-approve="${request.id}">موافقة</button>
