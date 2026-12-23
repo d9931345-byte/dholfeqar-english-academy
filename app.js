@@ -26,7 +26,7 @@ function showAdminSection(section) {
   Object.entries(sections).forEach(([key, element]) => {
     if (element) element.classList.toggle('hidden', key !== section);
   });
-  if (section === 'examCenter') loadExamCenterAdmin();
+  if (section === 'examCenter') { /* legacy payment administration retired */ }
   if (section === 'payments') loadPaymentRequests();
   if (section === 'students') loadStudentApprovals();
   if (section === 'courses') loadAdminData();
