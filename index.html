@@ -303,6 +303,7 @@
     <div class="panel">
       <p class="muted">سجل زمني لأهم العمليات الإدارية في الأكاديمية.</p>
       <div class="activity-toolbar">
+        <input id="activitySearch" type="search" placeholder="ابحث في عنوان النشاط أو التفاصيل..." aria-label="البحث في سجل النشاط">
         <select id="activityTypeFilter" aria-label="تصفية سجل النشاط">
           <option value="all">كل الأنشطة</option><option value="student">الطلاب</option>
           <option value="payment">الاشتراكات</option><option value="lesson">الدروس</option>
@@ -311,6 +312,7 @@
         <button class="gold" id="refreshAdminActivity" type="button">تحديث السجل</button>
       </div>
       <p id="adminActivityStatus" class="muted" aria-live="polite">اضغط تحديث السجل لعرض آخر الأنشطة.</p>
+      <div id="adminActivityCounts" class="activity-counts" aria-live="polite"></div>
       <div id="adminActivityList" class="admin-activity-list"></div>
     </div>
   </div>
