@@ -844,14 +844,13 @@ async function loadAcademyPaymentDetails() {
   status.textContent = 'جارٍ تحميل بيانات التحويل...';
   info.classList.add('hidden');
   const { data, error } = await db.from('academy_payment_settings')
-    .select('bank_name,cardholder_name,card_number')
+    .select('bank_name,card_number')
     .eq('id', 1).maybeSingle();
   if (error || !data || !data.card_number) {
     status.textContent = 'بيانات التحويل غير متاحة حالياً. يرجى التواصل مع الإدارة.';
     return;
   }
   $('paymentBankName').textContent = data.bank_name || '—';
-  $('paymentCardholderName').textContent = data.cardholder_name || '—';
   $('paymentCardNumber').textContent = data.card_number;
   info.classList.remove('hidden');
   status.textContent = 'حوّل مبلغ الدورة إلى الرقم أعلاه، ثم أدخل بيانات العملية.';
