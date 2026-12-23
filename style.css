@@ -288,3 +288,18 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
 .student-admin-counts span{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:11px 12px;border:1px solid #e6ddc7;border-radius:12px;background:#fff;color:#52627a;font-size:14px}
 .student-admin-counts b{color:#142b4d;font-size:20px}
 @media(max-width:600px){.student-admin-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.student-tools select{width:100%;flex:1 1 100%}.student-admin-counts span{font-size:13px}}
+
+
+/* Student progress reports */
+.student-progress-report-card{padding:15px;margin:12px 0;border:1px solid #e8dfca;border-radius:16px;background:#fff}
+.student-progress-report-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#1d304d;font-size:16px}
+.student-progress-report-top strong{color:#98752b;font-size:20px;font-variant-numeric:tabular-nums}
+.student-progress-report-card>p{margin:8px 0;color:#59677b;font-size:14px}
+.student-progress-course-details{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0}
+.student-progress-course-details small{color:#68768a;font-size:12px}
+.progress-track{height:9px;margin:9px 0 5px;overflow:hidden;border-radius:99px;background:#edf0f4}
+.progress-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#c5a45c,#e0c98f)}
+#progressReportSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+#progressReportSummary span{display:flex;justify-content:space-between;gap:8px;padding:12px;border:1px solid #e8dfca;border-radius:12px;color:#52627a;background:#fff}
+#progressReportSummary b{color:#1d304d;font-size:18px}
+@media(min-width:760px){#progressReportSummary{grid-template-columns:repeat(4,minmax(0,1fr))}}
