@@ -157,7 +157,12 @@
         <small>ترتيب الطلاب ومتابعة إنجاز الدروس ونشاطهم</small>
       </button>
       <button class="admin-section-card" type="button" onclick="showAdminSection('examCenter')"><span class="admin-section-icon">🏆</span><strong>إدارة مركز الاختبارات</strong><small>الطلبات والأسعار والاشتراكات</small></button>
-<button class="admin-section-card" type="button" onclick="showAdminSection('exams')">
+<button class="admin-section-card" type="button" onclick="showAdminSection('activity')">
+        <span class="admin-section-icon">🕘</span>
+        <strong>سجل نشاط المنصة</strong>
+        <small>متابعة التسجيلات والموافقات والاشتراكات ونشر المحتوى</small>
+      </button>
+      <button class="admin-section-card" type="button" onclick="showAdminSection('exams')">
         <span class="admin-section-icon">📝</span>
         <strong>إدارة الاختبارات والأسئلة</strong>
         <small>إنشاء الاختبارات والاختيارات والأسئلة والنتائج</small>
@@ -290,6 +295,25 @@
   </div>
   </div>
   <div id="adminExamCenterSection" class="admin-subsection hidden"><div class="admin-subsection-heading"><button class="outline" type="button" onclick="showAdminSection(&quot;home&quot;)">← لوحة الأستاذ</button><h3>إدارة مركز الاختبارات</h3></div><div class="panel"><p>مركز الاختبارات مجاني للطلاب المقبولين. أنشئ الاختبار وأضف مرحلته من قسم «إدارة الاختبارات والأسئلة» ثم انشره.</p><button class="gold" type="button" onclick="showAdminSection('exams')">إدارة الاختبارات</button></div></div>
+  <div id="adminActivitySection" class="admin-subsection hidden">
+    <div class="admin-subsection-heading">
+      <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
+      <h3>سجل نشاط المنصة</h3>
+    </div>
+    <div class="panel">
+      <p class="muted">سجل زمني لأهم العمليات الإدارية في الأكاديمية.</p>
+      <div class="activity-toolbar">
+        <select id="activityTypeFilter" aria-label="تصفية سجل النشاط">
+          <option value="all">كل الأنشطة</option><option value="student">الطلاب</option>
+          <option value="payment">الاشتراكات</option><option value="lesson">الدروس</option>
+          <option value="exam">الاختبارات</option>
+        </select>
+        <button class="gold" id="refreshAdminActivity" type="button">تحديث السجل</button>
+      </div>
+      <p id="adminActivityStatus" class="muted" aria-live="polite">اضغط تحديث السجل لعرض آخر الأنشطة.</p>
+      <div id="adminActivityList" class="admin-activity-list"></div>
+    </div>
+  </div>
   <div id="adminPaymentsSection" class="admin-subsection hidden">
     <div class="admin-subsection-heading">
       <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
