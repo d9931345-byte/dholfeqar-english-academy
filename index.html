@@ -295,8 +295,13 @@
     <div class="panel">
     <h3>👥 طلبات إنشاء حسابات الطلاب</h3>
     <p>راجع بيانات الطلاب الجدد، ثم وافق على الحساب أو ارفضه.</p>
-    <button class="gold" type="button" onclick="loadStudentApprovals()">تحديث حسابات الطلاب</button>
-    <div id="studentApprovals">ستظهر طلبات التسجيل هنا.</div>
+    <div class="student-tools">
+      <input id="studentSearch" type="search" placeholder="ابحث باسم الطالب أو الهاتف أو المدرسة">
+      <button class="gold" type="button" onclick="loadStudentApprovals()">تحديث حسابات الطلاب</button>
+    </div>
+    <p class="student-hint">افتح ملف أي طالب لمراجعة بياناته واشتراكاته وطلباته ونتائج اختباراته.</p>
+    <div id="studentApprovals">ستظهر حسابات الطلاب هنا.</div>
+    <div id="studentProfileDetails" class="student-profile-details hidden"></div>
   </div>
   </div>
 </section>
