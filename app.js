@@ -330,7 +330,11 @@ async function loadAdminActivity() {
 }
 $('refreshAdminActivity')?.addEventListener('click',loadAdminActivity);
 $('activityTypeFilter')?.addEventListener('change',loadAdminActivity);
-$('activitySearch')?.addEventListener('input',loadAdminActivity);
+let activitySearchTimer;
+$('activitySearch')?.addEventListener('input',()=>{
+  clearTimeout(activitySearchTimer);
+  activitySearchTimer=setTimeout(loadAdminActivity,300);
+});
 
 async function loadStudentProgressReports() {
   if (!window.__isAcademyAdmin) return;
