@@ -290,16 +290,18 @@
   <div id="adminStudentsSection" class="admin-subsection hidden">
     <div class="admin-subsection-heading">
       <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
-      <h3>طلبات حسابات الطلاب</h3>
+      <h3>إدارة الطلاب</h3>
     </div>
     <div class="panel">
     <h3>👥 طلبات إنشاء حسابات الطلاب</h3>
-    <p>راجع بيانات الطلاب الجدد، ثم وافق على الحساب أو ارفضه.</p>
+    <p>تابع جميع حسابات الطلاب، وابحث عنها وصنّفها حسب حالة الحساب.</p>
     <div class="student-tools">
       <input id="studentSearch" type="search" placeholder="ابحث باسم الطالب أو الهاتف أو المدرسة">
+      <select id="studentStatusFilter" aria-label="تصفية الطلاب حسب حالة الحساب"><option value="all">كل الطلاب</option><option value="pending">بانتظار الموافقة</option><option value="approved">المقبولون</option><option value="rejected">المرفوضون</option></select>
       <button class="gold" type="button" onclick="loadStudentApprovals()">تحديث حسابات الطلاب</button>
     </div>
-    <p class="student-hint">افتح ملف أي طالب لمراجعة بياناته واشتراكاته وطلباته ونتائج اختباراته.</p>
+    <div id="studentAdminCounts" class="student-admin-counts" aria-live="polite"></div>
+    <p class="student-hint">افتح ملف أي طالب لمراجعة بياناته واشتراكاته وطلبات الدفع ونتائج اختباراته.</p>
     <div id="studentApprovals">ستظهر حسابات الطلاب هنا.</div>
     <div id="studentProfileDetails" class="student-profile-details hidden"></div>
   </div>
