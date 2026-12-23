@@ -126,12 +126,12 @@
       </div>
       <div id="adminOverviewStatus" class="muted" aria-live="polite">جارٍ تحميل الإحصائيات...</div>
       <div class="admin-stats-grid">
-        <article class="admin-stat"><span>👥</span><small>إجمالي الطلاب</small><strong id="statStudents">—</strong></article>
-        <article class="admin-stat"><span>🕒</span><small>حسابات بانتظار الموافقة</small><strong id="statPendingStudents">—</strong></article>
-        <article class="admin-stat"><span>🎓</span><small>اشتراكات نشطة</small><strong id="statActiveEnrollments">—</strong></article>
-        <article class="admin-stat"><span>💳</span><small>طلبات دفع معلّقة</small><strong id="statPendingPayments">—</strong></article>
-        <article class="admin-stat"><span>📚</span><small>الدورات</small><strong id="statCourses">—</strong></article>
-        <article class="admin-stat"><span>📝</span><small>الاختبارات</small><strong id="statExams">—</strong></article>
+        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('students')" aria-label="فتح إدارة الطلاب"><span>👥</span><small>إجمالي الطلاب · فتح إدارة الطلاب</small><strong id="statStudents">—</strong></button>
+        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('students')" aria-label="فتح حسابات الطلاب بانتظار الموافقة"><span>🕒</span><small>بانتظار الموافقة · إدارة الطلاب</small><strong id="statPendingStudents">—</strong></button>
+        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('students')" aria-label="فتح ملفات الطلاب والاشتراكات"><span>🎓</span><small>اشتراكات نشطة · ملفات الطلاب</small><strong id="statActiveEnrollments">—</strong></button>
+        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('payments')" aria-label="فتح طلبات الدفع"><span>💳</span><small>طلبات دفع معلّقة · مراجعة الطلبات</small><strong id="statPendingPayments">—</strong></button>
+        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('courses')" aria-label="فتح إدارة الدورات"><span>📚</span><small>الدورات · إدارة المحتوى</small><strong id="statCourses">—</strong></button>
+        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('exams')" aria-label="فتح إدارة الاختبارات"><span>📝</span><small>الاختبارات · إدارة الاختبارات</small><strong id="statExams">—</strong></button>
       </div>
     </section>
     <p class="muted">اختر القسم الذي تريد إدارته.</p>
