@@ -344,7 +344,7 @@ window.showCoursesForStage = showCoursesForStage;
 
 async function loadCourses(){
   let query = db.from('courses')
-    .select('*')
+    .select('id,title,description,is_free,price_iqd,created_at')
     .or('published.eq.true,is_published.eq.true');
   if(activeCourseStage) query = query.eq('stage', activeCourseStage);
   const {data,error}=await query.order('created_at',{ascending:false});
@@ -958,7 +958,7 @@ async function loadAdminData() {
 
   const { data, error } = await db
     .from('courses')
-    .select('*')
+    .select('id,title,stage,published,is_published,created_at')
     .order('created_at', { ascending: false });
 
   if (error) {
