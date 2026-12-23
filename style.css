@@ -409,3 +409,17 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
   .header .brandmark { width: 38px; height: 38px; flex-basis: 38px; font-size: 25px; }
   .header #loginTop, .header #adminLoginTop { font-size: 12px; }
 }
+
+
+/* Interactive dashboard statistic cards */
+.admin-stat-link{
+  width:100%;font:inherit;cursor:pointer;appearance:none;
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.admin-stat-link:hover,.admin-stat-link:focus-visible{
+  border-color:#d8b96f;box-shadow:0 5px 16px rgba(20,43,77,.10);
+  outline:none;transform:translateY(-2px);
+}
+.admin-stat-link:focus-visible{outline:3px solid rgba(216,185,111,.55);outline-offset:2px}
+.admin-stat-link:active{transform:translateY(0)}
+#adminOverviewStatus{font-size:12px;line-height:1.7}
