@@ -172,3 +172,18 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
   .admin-stat small{font-size:10px!important}
   .admin-stat strong{font-size:21px!important}
 }
+
+/* Accessibility: slightly larger admin overview typography */
+.admin-overview-heading h3{font-size:24px!important}
+.admin-overview-heading p{font-size:15px!important}
+#refreshAdminOverview{font-size:15px!important;padding:11px 16px!important}
+#adminOverviewStatus{font-size:13px!important;line-height:1.6!important}
+.admin-stat small{font-size:13px!important;line-height:1.55!important}
+.admin-stat strong{font-size:28px!important}
+@media(max-width:390px){
+ .admin-overview-heading h3{font-size:21px!important}
+ .admin-overview-heading p{font-size:14px!important}
+ .admin-stat small{font-size:12px!important}
+ .admin-stat strong{font-size:25px!important}
+ #refreshAdminOverview{font-size:14px!important}
+}
