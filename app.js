@@ -411,12 +411,23 @@ async function openCourse(courseId) {
 async function loadCourseUnits(courseId) {
   const box = $('courseUnits');
   box.textContent = 'جارٍ تحميل الوحدات...';
+  const { data: { user } } = await db.auth.getUser();
+  const canTrackProgress = !!user && !window.__isAcademyAdmin;
   const { data: units, error } = await db.from('units').select('id,title,description,sort_order')
     .eq('course_id', courseId).or('published.eq.true,is_published.eq.true')
     .order('sort_order', {ascending:true});
   if (error) { box.textContent = 'تعذر تحميل الوحدات أو لا تملك صلاحية الوصول.'; return; }
   if (!units?.length) { box.textContent = 'لا توجد وحدات منشورة في هذه الدورة حالياً.'; return; }
   box.innerHTML = '';
+  let completedIds = new Set();
+  if (canTrackProgress) {
+    const { data: progress, error: progressError } = await db.from('student_lesson_progress')
+      .select('lesson_id').eq('student_id', user.id).eq('course_id', courseId);
+    if (!progressError) completedIds = new Set((progress || []).map(item => item.lesson_id));
+    else console.warn('تعذر تحميل تقدم الطالب:', progressError.message);
+  }
+  let totalLessons = 0;
+  let completedLessons = 0;
   for (const unit of units) {
     const section = document.createElement('section');
     section.className = 'unit-card';
@@ -425,13 +436,20 @@ async function loadCourseUnits(courseId) {
       '<div class="unit-lessons muted">جارٍ تحميل المحتوى...</div>';
     box.appendChild(section);
     const { data: lessons, error: lessonError } = await db.from('lessons')
-      .select('title,lesson_type,live_url,file_path,video_id,sort_order')
+      .select('id,title,lesson_type,live_url,file_path,video_id,sort_order')
       .eq('course_id', courseId).eq('unit_id', unit.id)
       .or('published.eq.true,is_published.eq.true').order('sort_order',{ascending:true});
     const target = section.querySelector('.unit-lessons');
     if (lessonError) { target.textContent = 'تعذر تحميل محتويات هذه الوحدة.'; continue; }
-    target.innerHTML = lessons?.length ? lessons.map(renderLessonCard).join('') :
+    const lessonRows = lessons || [];
+    totalLessons += lessonRows.length;
+    completedLessons += lessonRows.filter(item => completedIds.has(item.id)).length;
+    target.innerHTML = lessonRows.length ? lessonRows.map(item =>
+      renderLessonCard(item, completedIds.has(item.id), canTrackProgress, courseId)).join('') :
       '<p class="muted">لا توجد محتويات منشورة في هذه الوحدة.</p>';
+    target.querySelectorAll('[data-complete-lesson]').forEach(button => {
+      button.onclick = () => completeStudentLesson(button.dataset.completeLesson, courseId, button);
+    });
     const { data: exams, error: examsError } = await db.from('exams')
       .select('id,title,instructions,duration_minutes,pass_mark')
       .eq('course_id', courseId).eq('unit_id', unit.id).eq('published', true)
@@ -449,9 +467,47 @@ async function loadCourseUnits(courseId) {
         btn.onclick = () => startStudentExam(btn.dataset.startExam));
     }
   }
+  if (canTrackProgress && totalLessons) {
+    const percent = Math.round((completedLessons / totalLessons) * 100);
+    const summary = document.createElement('div');
+    summary.className = 'listitem course-progress-summary';
+    summary.innerHTML = '<b>تقدمك في الدورة</b><p>' + completedLessons + ' من ' + totalLessons +
+      ' دروس مكتملة — ' + percent + '%</p><div class="progress-track" role="progressbar" aria-valuenow="' +
+      percent + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + percent + '%"></span></div>';
+    box.prepend(summary);
+  }
 }
 
-function renderLessonCard(x) {
+async function completeStudentLesson(lessonId, courseId, button) {
+  if (!lessonId || !courseId || !button || button.disabled) return;
+  button.disabled = true;
+  button.textContent = 'جارٍ حفظ الإنجاز...';
+  const { data: { user } } = await db.auth.getUser();
+  if (!user || window.__isAcademyAdmin) {
+    button.disabled = false;
+    button.textContent = 'تعذر تسجيل الإنجاز';
+    return;
+  }
+  const { error } = await db.from('student_lesson_progress').insert({
+    student_id: user.id,
+    lesson_id: lessonId,
+    course_id: courseId
+  });
+  if (error && error.code !== '23505') {
+    console.error('حفظ تقدم الدرس:', error);
+    button.disabled = false;
+    button.textContent = 'إعادة المحاولة';
+    toast('تعذر حفظ الإنجاز. تحقق من اشتراكك ثم حاول مجدداً.');
+    return;
+  }
+  button.textContent = '✓ تم إكمال الدرس';
+  button.classList.add('completed-lesson');
+  button.disabled = true;
+  await loadCourseUnits(courseId);
+  toast('تم حفظ إكمال الدرس');
+}
+
+function renderLessonCard(x, completed = false, canTrackProgress = false, courseId = '') {
   const labels = {recorded:'محاضرة مسجلة',live:'محاضرة مباشرة',pdf:'ملزمة PDF',homework:'واجب',announcement:'إعلان'};
   const videoId = /^[A-Za-z0-9_-]{11}$/.test(x.video_id || '') ? x.video_id : getYouTubeVideoId(x.live_url || '');
   let content = '';
@@ -463,8 +519,13 @@ function renderLessonCard(x) {
     content = url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
       (x.lesson_type === 'pdf' ? 'فتح / تحميل الملزمة' : 'فتح المحتوى') + '</a>' : '';
   }
+  const progressButton = canTrackProgress
+    ? '<button class="gold lesson-complete-button" type="button" data-complete-lesson="' + x.id + '"' +
+      (completed ? ' disabled class="gold lesson-complete-button completed-lesson"' : '') + '>' +
+      (completed ? '✓ تم إكمال الدرس' : 'تم إكمال الدرس') + '</button>'
+    : '';
   return '<article class="listitem"><b>' + escapeHtml(x.title) + '</b><p>' +
-    (labels[x.lesson_type] || 'محتوى تعليمي') + '</p>' + content + '</article>';
+    (labels[x.lesson_type] || 'محتوى تعليمي') + '</p>' + content + progressButton + '</article>';
 }
 
 async function refreshUnitChoices(courseId) {
