@@ -197,7 +197,15 @@ function renderStudentApprovals() {
   if (!box) return;
   const all = window.__academyStudents || [];
   const query = ($('studentSearch')?.value || '').trim().toLowerCase();
-  const filtered = all.filter(student => [student.full_name,student.phone,student.school_name,student.city].some(value => String(value || '').toLowerCase().includes(query)));
+  const statusFilter = $('studentStatusFilter')?.value || 'all';
+  const counts = {all:all.length,pending:0,approved:0,rejected:0};
+  all.forEach(student => { if (Object.prototype.hasOwnProperty.call(counts, student.approval_status)) counts[student.approval_status]++; });
+  const countBox = $('studentAdminCounts');
+  if (countBox) countBox.innerHTML = `<span>كل الطلاب <b>${counts.all}</b></span><span>بانتظار الموافقة <b>${counts.pending}</b></span><span>مقبولون <b>${counts.approved}</b></span><span>مرفوضون <b>${counts.rejected}</b></span>`;
+  const filtered = all.filter(student =>
+    (statusFilter === 'all' || student.approval_status === statusFilter) &&
+    [student.full_name,student.phone,student.school_name,student.city].some(value => String(value || '').toLowerCase().includes(query))
+  );
   if (!filtered.length) { box.innerHTML = all.length ? '<p class="muted">لا توجد نتائج مطابقة للبحث.</p>' : '<p class="muted">لا توجد حسابات طلاب حالياً.</p>'; return; }
   const labels = {pending:'بانتظار الموافقة',approved:'مقبول',rejected:'مرفوض'};
   box.innerHTML = filtered.map(student => `
@@ -216,6 +224,7 @@ function renderStudentApprovals() {
   box.querySelectorAll('[data-student-reject]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentReject,'rejected'));
 }
 $('studentSearch')?.addEventListener('input', renderStudentApprovals);
+$('studentStatusFilter')?.addEventListener('change', renderStudentApprovals);
 async function openStudentProfile(studentId) {
   if (!window.__isAcademyAdmin) return;
   const student=(window.__academyStudents||[]).find(x=>x.id===studentId), panel=$('studentProfileDetails');
