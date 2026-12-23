@@ -20,6 +20,7 @@ function showAdminSection(section) {
     courses: $('adminCoursesSection'),
     payments: $('adminPaymentsSection'),
     students: $('adminStudentsSection'),
+    reports: $('adminProgressReportsSection'),
     exams: $('adminExamsSection'),
     examCenter: $('adminExamCenterSection')
   };
@@ -29,6 +30,7 @@ function showAdminSection(section) {
   if (section === 'examCenter') { /* legacy payment administration retired */ }
   if (section === 'payments') loadPaymentRequests();
   if (section === 'students') loadStudentApprovals();
+  if (section === 'reports') loadStudentProgressReports();
   if (section === 'courses') loadAdminData();
   if (section === 'exams') { loadAdminData(); loadAdminExams(); }
   window.scrollTo({top:0,behavior:'smooth'});
@@ -225,6 +227,88 @@ function renderStudentApprovals() {
 }
 $('studentSearch')?.addEventListener('input', renderStudentApprovals);
 $('studentStatusFilter')?.addEventListener('change', renderStudentApprovals);
+async function loadStudentProgressReports() {
+  if (!window.__isAcademyAdmin) return;
+  const status=$('progressReportStatus'), list=$('studentProgressReportList');
+  if (!status || !list) return;
+  status.textContent='جارٍ إعداد تقارير تقدم الطلاب...';
+  list.innerHTML='';
+  const [studentsResult,enrollmentsResult,lessonsResult,progressResult,coursesResult]=await Promise.all([
+    db.from('profiles').select('id,full_name,phone,city').eq('role','student').eq('approval_status','approved').order('full_name'),
+    db.from('enrollments').select('student_id,course_id,status').eq('status','active'),
+    db.from('lessons').select('id,course_id').or('published.eq.true,is_published.eq.true'),
+    db.from('student_lesson_progress').select('student_id,course_id,lesson_id'),
+    db.from('courses').select('id,title')
+  ]);
+  const errors=[studentsResult.error,enrollmentsResult.error,lessonsResult.error,progressResult.error,coursesResult.error].filter(Boolean);
+  if(errors.length) {
+    status.textContent='تعذر تحميل بعض بيانات التقارير: '+errors.map(e=>e.message).join(' • ');
+    return;
+  }
+  const students=studentsResult.data||[], enrollments=enrollmentsResult.data||[];
+  const lessons=lessonsResult.data||[], progress=progressResult.data||[], courses=coursesResult.data||[];
+  const courseNames=Object.fromEntries(courses.map(c=>[c.id,c.title]));
+  const lessonsByCourse={};
+  lessons.forEach(l=>{(lessonsByCourse[l.course_id] ||= new Set()).add(l.id);});
+  const progressByStudent={};
+  enrollments.forEach(e=>{
+    if(!progressByStudent[e.student_id]) progressByStudent[e.student_id]={courseIds:new Set(),completedByCourse:{}};
+    progressByStudent[e.student_id].courseIds.add(e.course_id);
+  });
+  progress.forEach(p=>{
+    const student=progressByStudent[p.student_id];
+    if(student && student.courseIds.has(p.course_id)) {
+      (student.completedByCourse[p.course_id] ||= new Set()).add(p.lesson_id);
+    }
+  });
+  const reports=students.map(student=>{
+    const record=progressByStudent[student.id];
+    if(!record || !record.courseIds.size) return null;
+    let total=0,completed=0;
+    const courseDetails=[];
+    record.courseIds.forEach(courseId=>{
+      const lessonIds=lessonsByCourse[courseId]||new Set();
+      const done=record.completedByCourse[courseId]||new Set();
+      const courseTotal=lessonIds.size;
+      const courseCompleted=[...done].filter(id=>lessonIds.has(id)).length;
+      total+=courseTotal; completed+=courseCompleted;
+      courseDetails.push({title:courseNames[courseId]||'دورة',total:courseTotal,completed:courseCompleted});
+    });
+    const percent=total?Math.round(completed/total*100):0;
+    return {...student,total,completed,percent,courseDetails};
+  }).filter(Boolean).sort((a,b)=>b.percent-a.percent || b.completed-a.completed || String(a.full_name||'').localeCompare(String(b.full_name||''),'ar'));
+  window.__studentProgressReports=reports;
+  const noProgress=reports.filter(r=>r.completed===0).length;
+  const started=reports.filter(r=>r.completed>0 && r.percent<100).length;
+  const complete=reports.filter(r=>r.total>0 && r.percent===100).length;
+  const summary=$('progressReportSummary');
+  if(summary) summary.innerHTML='<span>طلاب باشتراك نشط <b>'+reports.length+'</b></span><span>بلا تقدم <b>'+noProgress+'</b></span><span>بدأوا التقدم <b>'+started+'</b></span><span>أكملوا الدروس <b>'+complete+'</b></span>';
+  status.textContent='تم تحديث التقارير. الترتيب حسب نسبة إنجاز الدروس.';
+  renderStudentProgressReports();
+}
+function renderStudentProgressReports() {
+  const list=$('studentProgressReportList');
+  if(!list) return;
+  const query=($('progressReportSearch')?.value||'').trim().toLowerCase();
+  const filter=$('progressReportFilter')?.value||'all';
+  const all=window.__studentProgressReports||[];
+  const rows=all.filter(r=>{
+    const matchesQuery=[r.full_name,r.phone,...r.courseDetails.map(c=>c.title)].some(v=>String(v||'').toLowerCase().includes(query));
+    const matchesFilter=filter==='zero'?r.completed===0:filter==='started'?r.completed>0&&r.percent<100:filter==='complete'?r.total>0&&r.percent===100:true;
+    return matchesQuery&&matchesFilter;
+  });
+  if(!rows.length) {
+    list.innerHTML=all.length?'<p class="muted">لا توجد نتائج مطابقة.</p>':'<p class="muted">لا يوجد طلاب لديهم اشتراك نشط حالياً.</p>';
+    return;
+  }
+  list.innerHTML=rows.map((r,index)=>{
+    const details=r.courseDetails.map(c=>'<small>'+escapeHtml(c.title)+': '+c.completed+'/'+c.total+'</small>').join('');
+    return '<article class="student-progress-report-card"><div class="student-progress-report-top"><b>'+(index+1)+'. '+escapeHtml(r.full_name||'طالب دون اسم')+'</b><strong>'+r.percent+'%</strong></div><div class="progress-track" role="progressbar" aria-label="نسبة إنجاز '+escapeHtml(r.full_name||'الطالب')+'" aria-valuenow="'+r.percent+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+r.percent+'%"></span></div><p>'+r.completed+' من '+r.total+' درس مكتمل</p><div class="student-progress-course-details">'+details+'</div><small>📞 '+escapeHtml(r.phone||'—')+'</small></article>';
+  }).join('');
+}
+$('progressReportSearch')?.addEventListener('input',renderStudentProgressReports);
+$('progressReportFilter')?.addEventListener('change',renderStudentProgressReports);
+
 async function openStudentProfile(studentId) {
   if (!window.__isAcademyAdmin) return;
   const student=(window.__academyStudents||[]).find(x=>x.id===studentId), panel=$('studentProfileDetails');
