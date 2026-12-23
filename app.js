@@ -740,15 +740,15 @@ async function startStudentExam(examId){
     activeExamSaveTimer=setTimeout(saveAnswers,350);
   });
 
-  if(activeExamTimer)clearInterval(activeExamTimer);
   const updateTimer=()=>{
     const left=remainingSeconds();
     const timerBox=$('examTimer');
     if(timerBox)timerBox.textContent='الوقت المتبقي: '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-    if(left<=0)form.requestSubmit();
+    if(left<=0){
+      form.querySelectorAll('input').forEach(el=>el.disabled=true);
+      if(!submitted)form.requestSubmit();
+    }
   };
-  updateTimer();
-  activeExamTimer=setInterval(updateTimer,1000);
 
   form.onsubmit=async ev=>{
     ev.preventDefault();
@@ -798,6 +798,12 @@ async function startStudentExam(examId){
     form.querySelectorAll('input,button').forEach(el=>el.disabled=true);
     const status=$('examSaveStatus');if(status)status.textContent='تم تسليم الاختبار بنجاح.';
   };
+
+  // Register submission handler before checking the clock. This also handles
+  // a student returning after expiry: saved answers are submitted immediately.
+  if(activeExamTimer)clearInterval(activeExamTimer);
+  updateTimer();
+  if(!submitted)activeExamTimer=setInterval(updateTimer,1000);
 }
 window.startStudentExam=startStudentExam;
 
