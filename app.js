@@ -302,21 +302,35 @@ $('studentStatusFilter')?.addEventListener('change', renderStudentApprovals);
 async function loadAdminActivity() {
   if (!window.__isAcademyAdmin) return;
   const status=$('adminActivityStatus'), list=$('adminActivityList');
+  const counts=$('adminActivityCounts');
   if(!status||!list)return;
   status.textContent='جارٍ تحميل سجل النشاط...'; list.innerHTML='';
-  let query=db.from('academy_activity_log').select('id,activity_type,title,details,created_at').order('created_at',{ascending:false}).limit(100);
+  if(counts) counts.innerHTML='';
+  const {data,error}=await db.from('academy_activity_log')
+    .select('id,activity_type,title,details,created_at')
+    .order('created_at',{ascending:false}).limit(100);
+  if(error){status.textContent='تعذر تحميل السجل. تأكد من تنفيذ إعداد قاعدة البيانات وصلاحيات المدير.';return;}
+  const all=data||[];
+  if(!all.length){status.textContent='لا توجد أنشطة مسجلة بعد. ستظهر هنا العمليات الجديدة.';return;}
+  const types=[['student','الطلاب','👥'],['payment','الاشتراكات','💳'],['lesson','الدروس','📚'],['exam','الاختبارات','📝']];
+  if(counts) counts.innerHTML='<span class="activity-count total">آخر '+all.length+' نشاط</span>'+
+    types.map(([key,label,icon])=>'<span class="activity-count">'+icon+' '+label+': <b>'+all.filter(x=>x.activity_type===key).length+'</b></span>').join('');
   const filter=$('activityTypeFilter')?.value||'all';
-  if(filter!=='all') query=query.eq('activity_type',filter);
-  const {data,error}=await query;
-  if(error){status.textContent='تعذر تحميل السجل. تأكد من تنفيذ إعداد قاعدة البيانات.';return;}
-  if(!data?.length){status.textContent='لا توجد أنشطة مسجلة بعد. ستظهر هنا العمليات الجديدة.';return;}
-  status.textContent='آخر '+data.length+' نشاط';
-  list.innerHTML=data.map(item=>'<article class="admin-activity-item"><span class="admin-activity-icon">'+
+  const term=($('activitySearch')?.value||'').trim().toLocaleLowerCase();
+  const visible=all.filter(item=>{
+    const typeMatch=filter==='all'||item.activity_type===filter;
+    const textMatch=!term||[item.title,item.details].some(value=>String(value||'').toLocaleLowerCase().includes(term));
+    return typeMatch&&textMatch;
+  });
+  status.textContent='يعرض '+visible.length+' من أصل '+all.length+' نشاط حديث.';
+  if(!visible.length){list.innerHTML='<p class="muted">لا توجد نتائج مطابقة للبحث أو التصفية.</p>';return;}
+  list.innerHTML=visible.map(item=>'<article class="admin-activity-item"><span class="admin-activity-icon">'+
     ({student:'👥',payment:'💳',lesson:'📚',exam:'📝'}[item.activity_type]||'🔔')+
     '</span><div><strong>'+escapeHtml(item.title||'نشاط جديد')+'</strong><p>'+escapeHtml(item.details||'')+'</p><small>'+new Date(item.created_at).toLocaleString('ar-IQ')+'</small></div></article>').join('');
 }
 $('refreshAdminActivity')?.addEventListener('click',loadAdminActivity);
 $('activityTypeFilter')?.addEventListener('change',loadAdminActivity);
+$('activitySearch')?.addEventListener('input',loadAdminActivity);
 
 async function loadStudentProgressReports() {
   if (!window.__isAcademyAdmin) return;
