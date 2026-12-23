@@ -524,3 +524,49 @@ table{max-width:100%}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Primary navigation moved beneath the academy header */
+.nav{
+  position:sticky;
+  top:0;
+  z-index:20;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(8px,2vw,28px);
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  background:rgba(255,255,255,.97);
+  border-bottom:1px solid #e8edf3;
+  padding:10px max(4%,env(safe-area-inset-right)) 10px max(4%,env(safe-area-inset-left));
+  box-shadow:0 5px 18px rgba(16,39,70,.08);
+  backdrop-filter:blur(12px);
+}
+.nav::-webkit-scrollbar{display:none}
+.nav button{
+  flex:0 0 auto;
+  min-height:44px;
+  padding:10px 16px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:#526276;
+  font-size:14px;
+  font-weight:750;
+  white-space:nowrap;
+  transition:background .18s ease,color .18s ease;
+}
+.nav button.selected{
+  color:#102746;
+  background:#f7efdf;
+  box-shadow:inset 0 -2px 0 #d8b66d;
+}
+@media(max-width:699px){
+  .nav{justify-content:flex-start;gap:5px;padding:8px 12px}
+  .nav button{padding:9px 13px;font-size:13px}
+}
+@media(min-width:700px){
+  .nav button{min-width:110px}
+}
