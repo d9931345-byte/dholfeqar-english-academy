@@ -636,17 +636,18 @@ $('refreshPaymentRequests').onclick = loadPaymentRequests;
 
 async function loadAdminExams() {
   if (!window.__isAcademyAdmin) return;
-  const courseId = $('examCourse')?.value;
+  const courseId = $('examCourse')?.value || '';
   const list = $('adminExamsList');
   if (!list) return;
-  if (!courseId) { list.textContent = 'اختر دورة لعرض اختباراتها.'; return; }
   list.textContent = 'جارٍ تحميل الاختبارات...';
-  const {data,error}=await db.from('exams')
-    .select('id,title,unit_id,published,duration_minutes,pass_mark,units(title)')
-    .eq('course_id',courseId).order('created_at',{ascending:false});
+  let query = db.from('exams')
+    .select('id,title,course_id,unit_id,published,duration_minutes,pass_mark,units(title),courses(title)')
+    .order('created_at',{ascending:false});
+  if (courseId) query = query.eq('course_id',courseId);
+  const {data,error}=await query;
   if(error){list.textContent='تعذر تحميل الاختبارات: '+error.message;return;}
   list.innerHTML=data?.length?data.map(exam=>'<article class="listitem"><b>'+escapeHtml(exam.title)+'</b><p>'+
-    escapeHtml(exam.units?.title||'بدون وحدة')+' • '+Number(exam.duration_minutes||20)+' دقيقة • النجاح '+Number(exam.pass_mark||50)+'%</p>'+
+    escapeHtml(exam.courses?.title||'اختبار مستقل')+' • '+escapeHtml(exam.units?.title||'بدون وحدة')+' • '+Number(exam.duration_minutes||20)+' دقيقة • النجاح '+Number(exam.pass_mark||50)+'%</p>'+
     '<span class="tag">'+(exam.published?'منشور':'مسودة')+'</span> '+
     '<button class="outline" type="button" data-toggle-exam="'+exam.id+'" data-published="'+exam.published+'">'+
     (exam.published?'إلغاء النشر':'نشر الاختبار')+'</button> '+
@@ -666,12 +667,13 @@ async function loadAdminExams() {
   });
 }
 async function refreshQuestionExamChoices(){
-  const courseId=$('examCourse')?.value;
+  const courseId=$('examCourse')?.value || '';
   const select=$('questionExam'); if(!select)return;
-  if(!courseId){select.innerHTML='<option value="">اختر الدورة أولاً</option>';return;}
-  const {data,error}=await db.from('exams').select('id,title').eq('course_id',courseId).order('created_at',{ascending:false});
+  let query=db.from('exams').select('id,title,course_id,courses(title)').order('created_at',{ascending:false});
+  if(courseId) query=query.eq('course_id',courseId);
+  const {data,error}=await query;
   select.innerHTML=error?'<option value="">تعذر التحميل</option>':
-    '<option value="">اختر الاختبار</option>'+(data||[]).map(e=>'<option value="'+e.id+'">'+escapeHtml(e.title)+'</option>').join('');
+    '<option value="">اختر الاختبار</option>'+(data||[]).map(e=>'<option value="'+e.id+'">'+escapeHtml(e.title)+(e.courses?.title?' — '+escapeHtml(e.courses.title):' — مستقل')+'</option>').join('');
 }
 let activeExamTimer = null;
 let activeExamSaveTimer = null;
@@ -827,16 +829,21 @@ function setupExamAdmin(){
   if(!$('examCourse'))return;
   $('examCourse').onchange=async()=>{
     const courseId=$('examCourse').value;
-    const {data,error}=await db.from('units').select('id,title').eq('course_id',courseId).order('sort_order',{ascending:true});
-    $('examUnit').innerHTML=error?'<option value="">تعذر تحميل الوحدات</option>':
-      '<option value="">اختر الوحدة</option>'+(data||[]).map(u=>'<option value="'+u.id+'">'+escapeHtml(u.title)+'</option>').join('');
+    if(!courseId){
+      $('examUnit').innerHTML='<option value="">بدون وحدة (اختبار مستقل)</option>';
+    }else{
+      const {data,error}=await db.from('units').select('id,title').eq('course_id',courseId).order('sort_order',{ascending:true});
+      $('examUnit').innerHTML=error?'<option value="">تعذر تحميل الوحدات</option>':
+        '<option value="">بدون وحدة</option>'+(data||[]).map(u=>'<option value="'+u.id+'">'+escapeHtml(u.title)+'</option>').join('');
+    }
     await loadAdminExams();await refreshQuestionExamChoices();
   };
   $('saveExam').onclick=async()=>{
     if(!window.__isAcademyAdmin)return;
-    const course_id=$('examCourse').value,title=$('examTitle').value.trim(),unit_id=$('examUnit').value;
+    const course_id=$('examCourse').value||null,title=$('examTitle').value.trim(),unit_id=$('examUnit').value||null;
     const duration_minutes=Number($('examDuration').value||20),pass_mark=Number($('examPassMark').value||50),stage=$('examStage').value;
-    if(!course_id||!unit_id||!title||!stage){$('examAdminStatus').textContent='اختر الدورة والوحدة والمرحلة واكتب عنوان الاختبار.';return;}
+    if(!title||!stage){$('examAdminStatus').textContent='اكتب عنوان الاختبار واختر المرحلة. ربط الدورة والوحدة اختياري.';return;}
+    if(unit_id&&!course_id){$('examAdminStatus').textContent='لا يمكن اختيار وحدة دون اختيار دورة.';return;}
     if(!Number.isInteger(duration_minutes)||duration_minutes<1||duration_minutes>240||!Number.isInteger(pass_mark)||pass_mark<0||pass_mark>100){
       $('examAdminStatus').textContent='تحقق من مدة الاختبار ودرجة النجاح.';return;
     }
