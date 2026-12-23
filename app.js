@@ -520,8 +520,8 @@ function renderLessonCard(x, completed = false, canTrackProgress = false, course
       (x.lesson_type === 'pdf' ? 'فتح / تحميل الملزمة' : 'فتح المحتوى') + '</a>' : '';
   }
   const progressButton = canTrackProgress
-    ? '<button class="gold lesson-complete-button" type="button" data-complete-lesson="' + x.id + '"' +
-      (completed ? ' disabled class="gold lesson-complete-button completed-lesson"' : '') + '>' +
+    ? '<button class="gold lesson-complete-button' + (completed ? ' completed-lesson' : '') +
+      '" type="button" data-complete-lesson="' + x.id + '"' + (completed ? ' disabled' : '') + '>' +
       (completed ? '✓ تم إكمال الدرس' : 'تم إكمال الدرس') + '</button>'
     : '';
   return '<article class="listitem"><b>' + escapeHtml(x.title) + '</b><p>' +
