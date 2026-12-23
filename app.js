@@ -1205,9 +1205,12 @@ async function loadAdminOverview() {
     if (result.error) { target.textContent = '—'; failed = true; }
     else target.textContent = Number(result.count || 0).toLocaleString('en-US');
   });
-  if (status) status.textContent = failed
-    ? 'بعض الإحصائيات غير متاحة حالياً؛ تحقق من صلاحيات قراءة الجداول.'
-    : 'تم تحديث الأرقام من قاعدة البيانات.';
+  if (status) {
+    const updatedAt = new Intl.DateTimeFormat('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+    status.textContent = (failed
+      ? 'بعض الإحصائيات غير متاحة حالياً؛ تحقق من صلاحيات قراءة الجداول.'
+      : 'تم تحديث الأرقام من قاعدة البيانات.') + ' آخر تحديث: ' + updatedAt;
+  }
 }
 $('refreshAdminOverview')?.addEventListener('click', loadAdminOverview);
 
