@@ -1208,6 +1208,19 @@ window.startStudentExam=startStudentExam;
 
 
 const examCenterStages=['السادس الإعدادي','الخامس الإعدادي','الثالث المتوسط','دورة التأسيس'];
+let examCenterRows=[];
+function renderExamCenterExams(stage=null){
+  const examBox=$('examCenterExams');if(!examBox)return;
+  const rows=stage?examCenterRows.filter(e=>e.stage===stage):examCenterRows;
+  const heading=examBox.closest('.exam-center-panel')?.querySelector('h3');
+  if(heading)heading.textContent=stage?'اختبارات '+stage:'الاختبارات المتاحة';
+  const back=stage?'<button type="button" class="exam-stage-back" data-show-all-exams>عرض جميع الاختبارات</button>':'';
+  const content=rows.length?rows.map(e=>'<article class="listitem exam-center-item"><b>'+escapeHtml(e.title)+'</b><p>'+escapeHtml(e.stage||'')+' • '+Number(e.duration_minutes||20)+' دقيقة</p><span class="tag">مجاني</span><div class="exam-center-actions"><button class="gold" data-start="'+e.id+'">ابدأ الاختبار</button></div></article>').join(''):'<p>لا توجد اختبارات منشورة لهذه المرحلة حالياً.</p>';
+  examBox.innerHTML=back+content;
+  examBox.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startStudentExam(b.dataset.start));
+  const allButton=examBox.querySelector('[data-show-all-exams]');
+  if(allButton)allButton.onclick=()=>renderExamCenterExams();
+}
 async function loadExamCenter(){
   const stageBox=$('examCenterStages'),examBox=$('examCenterExams');if(!stageBox||!examBox)return;
   const {data:{user}}=await db.auth.getUser();
@@ -1217,10 +1230,15 @@ async function loadExamCenter(){
   if(!approved){stageBox.innerHTML='';examBox.innerHTML='<p>سجّل الدخول بحساب طالب تمت الموافقة عليه للوصول إلى الاختبارات المجانية.</p>';return;}
   const {data:exams,error}=await db.rpc('get_exam_center_catalog');
   if(error){examBox.textContent='تعذر تحميل الاختبارات: '+error.message;return;}
-  const rows=exams||[];
-  stageBox.innerHTML=examCenterStages.map(stage=>{const count=rows.filter(e=>e.stage===stage).length;return '<article class="listitem"><b>'+escapeHtml(stage)+'</b><p>'+count+' اختبار مجاني منشور</p></article>';}).join('');
-  examBox.innerHTML=rows.length?rows.map(e=>'<article class="listitem exam-center-item"><b>'+escapeHtml(e.title)+'</b><p>'+escapeHtml(e.stage||'')+' • '+Number(e.duration_minutes||20)+' دقيقة</p><span class="tag">مجاني</span><div class="exam-center-actions"><button class="gold" data-start="'+e.id+'">ابدأ الاختبار</button></div></article>').join(''):'<p>لا توجد اختبارات منشورة حالياً.</p>';
-  examBox.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startStudentExam(b.dataset.start));
+  examCenterRows=exams||[];
+  stageBox.innerHTML=examCenterStages.map(stage=>{const count=examCenterRows.filter(e=>e.stage===stage).length;return '<button type="button" class="listitem exam-stage-card" data-stage="'+escapeHtml(stage)+'" aria-label="عرض اختبارات '+escapeHtml(stage)+'"><b>'+escapeHtml(stage)+'</b><p>'+count+' اختبار مجاني منشور</p><span>اضغط لعرض الاختبارات ←</span></button>';}).join('');
+  stageBox.querySelectorAll('[data-stage]').forEach(button=>button.onclick=()=>{
+    renderExamCenterExams(button.dataset.stage);
+    stageBox.querySelectorAll('[data-stage]').forEach(card=>card.classList.toggle('selected',card===button));
+    const target=$('examCenterExams')?.closest('.exam-center-panel');
+    if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  renderExamCenterExams();
 }
 function setupExamAdmin(){
   if(!$('examCourse'))return;
