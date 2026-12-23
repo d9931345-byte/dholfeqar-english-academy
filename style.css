@@ -423,3 +423,24 @@ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));overflow-wrap:
 .admin-stat-link:focus-visible{outline:3px solid rgba(216,185,111,.55);outline-offset:2px}
 .admin-stat-link:active{transform:translateY(0)}
 #adminOverviewStatus{font-size:12px;line-height:1.7}
+
+
+/* Activity log search and category summary */
+.activity-toolbar #activitySearch{
+  flex:2 1 220px;min-width:180px;width:100%;min-height:46px;
+  border:1px solid #dfe5ed;border-radius:12px;padding:10px 14px;
+  background:#fff;color:#172b49;font:inherit;font-size:14px;
+}
+.activity-counts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.activity-count{
+  display:inline-flex;align-items:center;gap:5px;padding:8px 11px;
+  border:1px solid #e8dfca;border-radius:999px;background:#fff;
+  color:#52627a;font-size:12px;line-height:1.4
+}
+.activity-count b{color:#172b49;font-variant-numeric:tabular-nums}
+.activity-count.total{background:#f7f0df;color:#172b49;font-weight:700}
+@media(max-width:600px){
+  .activity-toolbar{align-items:stretch}
+  .activity-toolbar #activitySearch,.activity-toolbar select,.activity-toolbar button{flex:1 1 100%;width:100%}
+  .admin-activity-item{padding:12px}
+}
