@@ -238,14 +238,32 @@ async function openStudentProfile(studentId) {
   const enrollments=er.data||[],payments=pr.data||[],attempts=ar.data||[];
   const courseIds=[...new Set([...enrollments.map(x=>x.course_id),...payments.map(x=>x.course_id)].filter(Boolean))];
   const examIds=[...new Set(attempts.map(x=>x.exam_id).filter(Boolean))];
-  const [cr, xr]=await Promise.all([
+  const activeCourseIds=[...new Set(enrollments.filter(x=>x.status==='active').map(x=>x.course_id).filter(Boolean))];
+  const [cr, xr, progressResult, lessonResult]=await Promise.all([
     courseIds.length?db.from('courses').select('id,title').in('id',courseIds):Promise.resolve({data:[],error:null}),
-    examIds.length?db.from('exams').select('id,title').in('id',examIds):Promise.resolve({data:[],error:null})
+    examIds.length?db.from('exams').select('id,title').in('id',examIds):Promise.resolve({data:[],error:null}),
+    activeCourseIds.length?db.from('student_lesson_progress').select('course_id,lesson_id,completed_at').eq('student_id',studentId).in('course_id',activeCourseIds):Promise.resolve({data:[],error:null}),
+    activeCourseIds.length?db.from('lessons').select('id,course_id').in('course_id',activeCourseIds).or('published.eq.true,is_published.eq.true'):Promise.resolve({data:[],error:null})
   ]);
   const cn=Object.fromEntries((cr.data||[]).map(x=>[x.id,x.title])), xn=Object.fromEntries((xr.data||[]).map(x=>[x.id,x.title]));
+  const progressByCourse={};
+  (progressResult.data||[]).forEach(item=>{
+    if(!progressByCourse[item.course_id]) progressByCourse[item.course_id]={completed:new Set(),total:0};
+    progressByCourse[item.course_id].completed.add(item.lesson_id);
+  });
+  (lessonResult.data||[]).forEach(item=>{
+    if(!progressByCourse[item.course_id]) progressByCourse[item.course_id]={completed:new Set(),total:0};
+    progressByCourse[item.course_id].total++;
+  });
+  const progressCards=activeCourseIds.map(id=>{
+    const item=progressByCourse[id]||{completed:new Set(),total:0};
+    const completed=Math.min(item.completed.size,item.total);
+    const percent=item.total?Math.round(completed/item.total*100):0;
+    return '<div class="student-record"><b>'+escapeHtml(cn[id]||'دورة')+'</b><strong>'+completed+' / '+item.total+' درس ('+percent+'%)</strong><div class="progress-track" role="progressbar" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+percent+'%"></span></div></div>';
+  }).join('');
   const sl={active:'نشط',pending:'قيد المراجعة',approved:'مقبول',rejected:'مرفوض',expired:'منتهي'};
   const dt=v=>v?new Date(v).toLocaleDateString('ar-IQ'):'—';
-  const partial=[er.error,pr.error,ar.error,cr.error,xr.error].some(Boolean);
+  const partial=[er.error,pr.error,ar.error,cr.error,xr.error,progressResult.error,lessonResult.error].some(Boolean);
   panel.innerHTML=`
     <div class="student-profile-head"><div><small>ملف الطالب</small><h3>${escapeHtml(student.full_name||'اسم غير مسجل')}</h3></div><button class="outline" type="button" id="closeStudentProfile">إغلاق</button></div>
     <div class="student-profile-facts">
@@ -258,6 +276,8 @@ async function openStudentProfile(studentId) {
     ${enrollments.length?enrollments.map(x=>`<div class="student-record"><b>${escapeHtml(cn[x.course_id]||'دورة')}</b><span>${sl[x.status]||escapeHtml(x.status||'—')}</span><small>من ${dt(x.starts_at)} إلى ${dt(x.ends_at)}</small></div>`).join(''):'<p class="muted">لا توجد اشتراكات مسجلة.</p>'}
     <h4>طلبات الدفع</h4>
     ${payments.length?payments.map(x=>`<div class="student-record"><b>${escapeHtml(cn[x.course_id]||'طلب دورة')}</b><span>${sl[x.status]||escapeHtml(x.status||'—')}</span><small>${Number(x.amount_iqd||0).toLocaleString('en-US')} د.ع • ${dt(x.created_at)}</small></div>`).join(''):'<p class="muted">لا توجد طلبات دفع.</p>'}
+    <h4>تقدم الطالب في الدورات</h4>
+    ${progressCards||'<p class="muted">لا توجد دورات باشتراك نشط لعرض التقدم.</p>'}
     <h4>نتائج الاختبارات</h4>
     ${attempts.length?attempts.map(x=>`<div class="student-record"><b>${escapeHtml(xn[x.exam_id]||'اختبار')}</b><strong>${Number(x.score||0)} / ${Number(x.total_points||0)}</strong><small>${dt(x.submitted_at)} • ${x.total_points?Math.round(Number(x.score||0)/Number(x.total_points)*100):0}%</small></div>`).join(''):'<p class="muted">لا توجد محاولات اختبارات مسجلة.</p>'}`;
   $('closeStudentProfile').onclick=()=>panel.classList.add('hidden');
