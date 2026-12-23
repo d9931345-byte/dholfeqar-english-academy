@@ -10,7 +10,7 @@ const courses = [
 ];
 const $ = id => document.getElementById(id);
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
-function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));if(id==='examCenter'&&typeof loadExamCenter==='function')loadExamCenter();window.scrollTo({top:0,behavior:'smooth'})}
 window.go=go;
 
 function showAdminSection(section) {
