@@ -71,17 +71,24 @@
 <div class="panel hidden" id="enrollmentPanel">
   <h3>الاشتراك في الدورة</h3>
   <p id="selectedCourseName"></p>
-
-
-  <button class="gold" id="submitPaymentRequest" type="button">
-    إرسال طلب الاشتراك
-  </button>
-
-  <button class="outline" id="cancelPaymentRequest" type="button">
-    إلغاء
-  </button>
-
-  <p id="paymentStudentStatus"></p>
+  <div class="panel" id="academyPaymentDetails">
+    <h4>بيانات التحويل</h4>
+    <p id="paymentMethodStatus" class="muted">جارٍ تحميل بيانات التحويل...</p>
+    <div id="paymentMethodInfo" class="hidden">
+      <p><b>المصرف:</b> <span id="paymentBankName"></span></p>
+      <p><b>اسم صاحب البطاقة:</b> <span id="paymentCardholderName"></span></p>
+      <p><b>رقم التحويل:</b> <span id="paymentCardNumber" dir="ltr"></span></p>
+      <button class="outline" id="copyPaymentNumber" type="button">نسخ رقم التحويل</button>
+    </div>
+  </div>
+  <p>بعد إتمام التحويل، أدخل بيانات العملية لإرسال طلبك للمراجعة.</p>
+  <label for="transferSenderName">اسم صاحب التحويل</label>
+  <input id="transferSenderName" type="text" maxlength="120" autocomplete="off" placeholder="الاسم كما يظهر في عملية التحويل">
+  <label for="transferReference">رقم مرجع العملية</label>
+  <input id="transferReference" type="text" maxlength="100" autocomplete="off" placeholder="رقم العملية أو مرجع التحويل">
+  <button class="gold" id="submitPaymentRequest" type="button">إرسال طلب الاشتراك</button>
+  <button class="outline" id="cancelPaymentRequest" type="button">إلغاء</button>
+  <p id="paymentStudentStatus" aria-live="polite"></p>
 </div>
   <div class="panel hidden" id="courseContentPanel">
     <h3 id="courseContentTitle">محتوى الدورة</h3>
