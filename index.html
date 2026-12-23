@@ -105,6 +105,21 @@
     <button class="outline" id="adminLogout" type="button">تسجيل الخروج</button>
   </div>
   <div id="adminHome" class="admin-home">
+    <section class="admin-overview" aria-label="ملخص المنصة">
+      <div class="admin-overview-heading">
+        <div><h3>ملخص المنصة</h3><p class="muted">نظرة سريعة على حالة الأكاديمية</p></div>
+        <button class="outline" id="refreshAdminOverview" type="button">تحديث الأرقام</button>
+      </div>
+      <div id="adminOverviewStatus" class="muted" aria-live="polite">جارٍ تحميل الإحصائيات...</div>
+      <div class="admin-stats-grid">
+        <article class="admin-stat"><span>👥</span><small>إجمالي الطلاب</small><strong id="statStudents">—</strong></article>
+        <article class="admin-stat"><span>🕒</span><small>حسابات بانتظار الموافقة</small><strong id="statPendingStudents">—</strong></article>
+        <article class="admin-stat"><span>🎓</span><small>اشتراكات نشطة</small><strong id="statActiveEnrollments">—</strong></article>
+        <article class="admin-stat"><span>💳</span><small>طلبات دفع معلّقة</small><strong id="statPendingPayments">—</strong></article>
+        <article class="admin-stat"><span>📚</span><small>الدورات</small><strong id="statCourses">—</strong></article>
+        <article class="admin-stat"><span>📝</span><small>الاختبارات</small><strong id="statExams">—</strong></article>
+      </div>
+    </section>
     <p class="muted">اختر القسم الذي تريد إدارته.</p>
     <div class="admin-section-grid">
       <button class="admin-section-card" type="button" onclick="showAdminSection('courses')">
