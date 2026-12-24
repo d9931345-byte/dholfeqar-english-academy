@@ -693,3 +693,40 @@ table{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   .nav button{transition:none}
 }
+
+
+/* DHOLFEQAR ACADEMY — Royal navy navigation palette (approved design 3) */
+.nav{
+  background:#183b60!important;
+  border-bottom:1px solid #294f76!important;
+  box-shadow:0 7px 22px rgba(16,39,70,.18)!important;
+}
+.nav button{
+  color:#fff!important;
+  background:#244b70!important;
+  border:1px solid #315b83!important;
+  border-radius:12px!important;
+}
+.nav button::before{
+  background:rgba(255,255,255,.12)!important;
+  color:#fff!important;
+}
+.nav button:hover{
+  background:#2d5a84!important;
+  color:#fff!important;
+  border-color:#52779b!important;
+}
+.nav button.selected{
+  background:#d8b66d!important;
+  color:#102746!important;
+  border:1px solid #e5ca8d!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.16)!important;
+}
+.nav button.selected::before{
+  background:rgba(16,39,70,.12)!important;
+  color:#102746!important;
+}
+.nav button:focus-visible{
+  outline:3px solid rgba(216,182,109,.7)!important;
+  outline-offset:3px!important;
+}
