@@ -412,6 +412,21 @@
     <h2>حساب الطالب</h2>
   </div>
 
+  <section id="studentDashboard" class="student-dashboard hidden" aria-live="polite">
+    <div class="student-welcome">
+      <div><span class="eyebrow">YOUR LEARNING DASHBOARD</span><h2>أهلاً بك، <strong id="dashboardStudentName">طالبنا العزيز</strong></h2><p>واصل التعلّم، فكل درس يقرّبك من هدفك.</p></div>
+      <button class="gold" id="dashboardRefresh" type="button">↻ تحديث البيانات</button>
+    </div>
+    <div class="student-dashboard-stats">
+      <article><span>🎓</span><small>دوراتي النشطة</small><strong id="dashboardCourseCount">—</strong></article>
+      <article><span>📚</span><small>الدروس المكتملة</small><strong id="dashboardCompletedCount">—</strong></article>
+      <article><span>📈</span><small>نسبة الإنجاز</small><strong id="dashboardProgressPercent">—</strong></article>
+    </div>
+    <div class="student-dashboard-section"><div class="student-dashboard-heading"><h3>دوراتي التعليمية</h3><button class="outline" type="button" onclick="go('courses')">استكشاف الدورات</button></div><div id="dashboardCourses" class="student-dashboard-courses"><p class="muted">جارٍ تحميل دوراتك...</p></div></div>
+    <div class="student-dashboard-section"><div class="student-dashboard-heading"><h3>أحدث المحاضرات</h3><span class="tag">آخر المحتوى المنشور</span></div><div id="dashboardRecentLessons" class="student-dashboard-recent"><p class="muted">جارٍ تحميل المحاضرات...</p></div></div>
+    <div class="student-dashboard-shortcuts"><button class="outline" type="button" onclick="go('examCenter')">🏆 مركز الاختبارات</button><button class="outline" type="button" onclick="go('studentResults')">📊 نتائجي</button><button class="outline" type="button" onclick="go('materials')">📄 الملازم والملفات</button></div>
+    <p id="dashboardStatus" class="muted" role="status"></p>
+  </section>
   <div class="loginbox">
     <h3>مرحباً بك في الأكاديمية</h3>
 <label>الاسم الرباعي مع اللقب</label>
