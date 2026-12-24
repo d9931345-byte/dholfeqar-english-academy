@@ -1565,4 +1565,42 @@ $('saveLesson').onclick=async()=>{
 };
 setupExamAdmin();
 (async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user)await loadAcademyNotifications();go('home')}
-  await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));})();
+  await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>{
+    let updateNotice=null, refreshing=false, hadController=!!navigator.serviceWorker.controller;
+    const showUpdateNotice=()=>{
+      if(updateNotice)return;
+      updateNotice=document.createElement('div');
+      updateNotice.className='academy-update-notice';
+      updateNotice.setAttribute('role','status');
+      updateNotice.setAttribute('aria-live','polite');
+      updateNotice.innerHTML='<span><b>يتوفر تحديث جديد للأكاديمية</b><small>حدّث الصفحة للحصول على أحدث الميزات.</small></span><button type="button">تحديث الآن</button>';
+      document.body.appendChild(updateNotice);
+      updateNotice.querySelector('button').addEventListener('click',()=>{
+        if(refreshing)return;
+        refreshing=true;
+        updateNotice.querySelector('button').textContent='جارٍ التحديث...';
+        navigator.serviceWorker.controller?.postMessage({type:'SKIP_WAITING'});
+        setTimeout(()=>window.location.reload(),700);
+      });
+    };
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(hadController)showUpdateNotice();
+      hadController=true;
+    });
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+      reg.update().catch(()=>{});
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='visible')reg.update().catch(()=>{});
+      });
+      window.addEventListener('focus',()=>reg.update().catch(()=>{}));
+      setInterval(()=>reg.update().catch(()=>{}),5*60*1000);
+      if(reg.waiting&&navigator.serviceWorker.controller)showUpdateNotice();
+      reg.addEventListener('updatefound',()=>{
+        const installing=reg.installing;
+        if(!installing)return;
+        installing.addEventListener('statechange',()=>{
+          if(installing.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice();
+        });
+      });
+    }).catch(()=>{});
+  });})();
