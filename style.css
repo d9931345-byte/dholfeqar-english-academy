@@ -1047,3 +1047,45 @@ button:focus-visible,.course:focus-visible{
   .nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .nav button{font-size:12px!important}
 }
+
+
+/* Distinct visual identity for lectures and lesson materials inside course units */
+.course-lesson-card{
+  border:2px solid transparent!important;
+  border-radius:16px!important;
+  padding:15px!important;
+  margin:12px 0!important;
+  box-shadow:0 3px 12px rgba(16,39,70,.06)!important;
+}
+.course-lesson-card .course-lesson-heading{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;margin-bottom:8px;
+}
+.course-lesson-card .course-lesson-heading>b{flex:1;min-width:150px}
+.course-lesson-badge{
+  display:inline-flex;align-items:center;gap:7px;
+  border-radius:999px;padding:7px 13px;
+  font-size:13px;font-weight:800;white-space:nowrap;
+}
+.course-lesson-card.lecture-type{
+  background:linear-gradient(110deg,#f1f8ff 0%,#dceeff 100%)!important;
+  border-color:#3999ed!important;color:#102746!important;
+}
+.course-lesson-card.lecture-type .course-lesson-badge{
+  color:#fff;background:#1676c5;
+}
+.course-lesson-card.lesson-type{
+  background:linear-gradient(110deg,#f1fbf3 0%,#e0f4e5 100%)!important;
+  border-color:#58a96a!important;color:#102746!important;
+}
+.course-lesson-card.lesson-type .course-lesson-badge{
+  color:#fff;background:#237b42;
+}
+.course-lesson-card .academy-video{margin-top:12px}
+.course-lesson-card .lesson-complete-button{margin-top:12px}
+@media(max-width:650px){
+ .course-lesson-card{padding:12px!important;border-radius:14px!important}
+ .course-lesson-card .course-lesson-heading{align-items:flex-start}
+ .course-lesson-card .course-lesson-heading>b{min-width:100%;font-size:16px}
+ .course-lesson-badge{font-size:12px;padding:6px 11px}
+}

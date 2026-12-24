@@ -840,7 +840,13 @@ function renderLessonCard(x, completed = false, canTrackProgress = false, course
       '" type="button" data-complete-lesson="' + x.id + '"' + (completed ? ' disabled' : '') + '>' +
       (completed ? '✓ تم إكمال الدرس' : 'تم إكمال الدرس') + '</button>'
     : '';
-  return '<article class="listitem"><b>' + escapeHtml(x.title) + '</b><p>' +
+  const isLecture = x.lesson_type === 'recorded' || x.lesson_type === 'live';
+  const visualType = isLecture ? 'lecture' : 'lesson';
+  const visualLabel = isLecture ? 'محاضرة' : 'درس';
+  const visualIcon = isLecture ? '▶' : '▤';
+  return '<article class="listitem course-lesson-card ' + visualType + '-type">' +
+    '<div class="course-lesson-heading"><span class="course-lesson-badge">' +
+    visualIcon + ' ' + visualLabel + '</span><b>' + escapeHtml(x.title) + '</b></div><p>' +
     (labels[x.lesson_type] || 'محتوى تعليمي') + '</p>' + content + progressButton + '</article>';
 }
 
