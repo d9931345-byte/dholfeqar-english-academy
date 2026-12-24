@@ -1,5 +1,5 @@
-const CACHE = 'dholfeqar-pwa-v39';
-const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './assets/zulfiqar-avatar.jpg'];
+const CACHE = 'dholfeqar-pwa-v40';
+const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './assets/academy-icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
