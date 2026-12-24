@@ -1692,7 +1692,7 @@ async function loadAdminQuickQuestions(){
  const r=await db.from('quick_questions').select('id,question_text,question_type,is_published,created_at').order('created_at',{ascending:false}).limit(100);
  if(r.error){box.textContent='تعذر تحميل القائمة: '+r.error.message;return}
  const rows=r.data||[];box.innerHTML=rows.length?rows.map(q=>'<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small></div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>').join(''):'<p class="muted">لا توجد أسئلة بعد.</p>';
- box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;const x=await db.from('quick_questions').delete().eq('id',b.dataset.id);if(x.error)toast('تعذر الحذف: '+x.error.message);else{toast('تم حذف السؤال');loadAdminQuickQuestions()}});
+ box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;const x=await db.rpc('admin_delete_quick_question',{p_question_id:b.dataset.id});if(x.error)toast('تعذر الحذف: '+x.error.message+' — تأكد من تحديث ملف SQL.');else{toast('تم حذف السؤال وتحديث النقاط');loadAdminQuickQuestions()}});
 }
 function setupQuickQuestions(){
  $('quickRefresh')?.addEventListener('click',()=>{loadQuickQuestions();loadQuickLeaderboard()});
