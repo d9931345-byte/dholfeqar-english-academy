@@ -598,3 +598,11 @@ table{max-width:100%}
 .exam-result-score{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;color:#172747}
 .exam-result-score b{font-size:1.2rem}
 @media(max-width:520px){.exam-results-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.exam-result-stat{padding:10px 5px}.exam-result-stat b{font-size:1.2rem}.exam-result-stat span{font-size:.75rem}.exam-result-card-top{flex-direction:column}}
+
+
+/* In-app update notification */
+.academy-update-notice{position:fixed;z-index:10000;bottom:18px;left:16px;right:16px;max-width:560px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;background:#142342;color:#fff;border:1px solid rgba(212,175,95,.65);border-radius:15px;box-shadow:0 10px 35px rgba(0,0,0,.22);direction:rtl}
+.academy-update-notice span{display:flex;flex-direction:column;gap:4px}
+.academy-update-notice small{color:#e0e5ee;font-size:.82rem}
+.academy-update-notice button{flex-shrink:0;border:0;border-radius:10px;padding:10px 14px;background:#d6b56d;color:#142342;font-weight:800;cursor:pointer}
+@media(max-width:480px){.academy-update-notice{bottom:12px;left:10px;right:10px;padding:12px}.academy-update-notice button{padding:9px 11px;font-size:.85rem}}
