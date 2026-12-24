@@ -1581,7 +1581,7 @@ async function loadAdminData() {
     .order('created_at', { ascending: false });
 
   if (error) {
-    $('adminItems').textContent =
+    $('adminCourseList').textContent =
       'تعذر تحميل البيانات: ' + error.message;
     return;
   }
@@ -1596,19 +1596,13 @@ async function loadAdminData() {
   await refreshUnitChoices($('lessonCourse').value);
   await loadAdminUnits();
 
-  $('adminItems').innerHTML = rows.length
+  $('adminCourseList').innerHTML = rows.length
     ? rows.map(c => `
-      <div class="listitem">
-        <b>${escapeHtml(c.title)}</b>
-        <p>${escapeHtml(c.stage || '')}</p>
-        <span class="tag">
-          ${c.published || c.is_published ? 'منشورة' : 'غير منشورة'}
-        </span>
-        <button class="outline"
-          data-delete-course="${c.id}">
-          حذف الدورة
-        </button>
-      </div>
+      <article class="admin-content-row">
+        <div class="admin-content-main"><b>${escapeHtml(c.title)}</b><small>${escapeHtml(c.stage || 'مرحلة غير محددة')}</small></div>
+        <span class="tag">${c.published || c.is_published ? 'منشورة' : 'غير منشورة'}</span>
+        <button class="outline admin-danger-action" data-delete-course="${c.id}" type="button">حذف</button>
+      </article>
     `).join('')
     : '<p class="muted">لا توجد دورات بعد.</p>';
 
@@ -1618,90 +1612,50 @@ async function loadAdminData() {
     .order('created_at', { ascending: false });
 
   if (lessonError) {
-    $('adminItems').innerHTML +=
-      '<p>تعذر تحميل الدروس: ' + escapeHtml(lessonError.message) + '</p>';
+    $('adminLessonList').innerHTML = '<p class="muted">تعذر تحميل الدروس: ' + escapeHtml(lessonError.message) + '</p>';
   } else {
-    $('adminItems').innerHTML += '<h3>إدارة الدروس</h3>';
-
-    $('adminItems').innerHTML += (lessons || []).map(lesson => `
-      <div class="listitem">
-        <b>${escapeHtml(lesson.title)}</b>
-        <p>الدورة: ${escapeHtml(lesson.courses?.title || 'غير معروفة')}</p>
-        <button class="outline"
-          data-delete-lesson="${lesson.id}">
-          حذف الدرس
-        </button>
-      </div>
-    `).join('');
+    $('adminLessonList').innerHTML = (lessons || []).length ? (lessons || []).map(lesson => `
+      <article class="admin-content-row">
+        <div class="admin-content-main"><b>${escapeHtml(lesson.title)}</b><small>${escapeHtml(lesson.courses?.title || 'دورة غير معروفة')}</small></div>
+        <span class="admin-type-label">${escapeHtml(lesson.lesson_type || 'محتوى')}</span>
+        <button class="outline admin-danger-action" data-delete-lesson="${lesson.id}" type="button">حذف</button>
+      </article>
+    `).join('') : '<p class="muted">لا توجد دروس أو محاضرات بعد.</p>';
   }
 
-  $('adminItems').querySelectorAll('[data-delete-lesson]')
+  $('adminLessonList').querySelectorAll('[data-delete-lesson]')
     .forEach(button => {
       button.onclick = async () => {
         const id = button.dataset.deleteLesson;
-
         if (!confirm('هل أنت متأكد من حذف هذا الدرس؟')) return;
-
-        const { error } = await db
-          .from('lessons')
-          .delete()
-          .eq('id', id);
-
-        if (error) {
-          alert('تعذر حذف الدرس: ' + error.message);
-          return;
-        }
-
+        const { error } = await db.from('lessons').delete().eq('id', id);
+        if (error) { alert('تعذر حذف الدرس: ' + error.message); return; }
         alert('تم حذف الدرس بنجاح.');
         await loadAdminData();
         await loadResources();
       };
     });
 
-  $('adminItems').querySelectorAll('[data-delete-course]')
+  $('adminCourseList').querySelectorAll('[data-delete-course]')
     .forEach(button => {
       button.onclick = async () => {
         if (!window.__isAcademyAdmin) return;
         const id = button.dataset.deleteCourse;
         const course = rows.find(item => item.id === id);
         if (!course) return;
-
         const [{ count: enrollmentCount, error: enrollmentError }, { count: paymentCount, error: paymentError }] = await Promise.all([
           db.from('enrollments').select('student_id', { count: 'exact', head: true }).eq('course_id', id),
           db.from('payment_requests').select('id', { count: 'exact', head: true }).eq('course_id', id)
         ]);
-
-        if (enrollmentError || paymentError) {
-          alert('تعذر التحقق من سجلات الدورة، لذلك لم يتم حذفها. حاول مرة أخرى.');
-          return;
-        }
-        if ((enrollmentCount || 0) > 0 || (paymentCount || 0) > 0) {
-          alert('لا يمكن حذف هذه الدورة لأنها مرتبطة باشتراكات أو طلبات دفع. حفاظاً على سجلات الطلاب والمبالغ، اتركها دون حذف.');
-          return;
-        }
-
+        if (enrollmentError || paymentError) { alert('تعذر التحقق من سجلات الدورة، لذلك لم يتم حذفها. حاول مرة أخرى.'); return; }
+        if ((enrollmentCount || 0) > 0 || (paymentCount || 0) > 0) { alert('لا يمكن حذف هذه الدورة لأنها مرتبطة باشتراكات أو طلبات دفع. حفاظاً على سجلات الطلاب والمبالغ، اتركها دون حذف.'); return; }
         if (!confirm('هل أنت متأكد من حذف الدورة التجريبية «' + course.title + '»؟ سيتم حذف وحداتها ومحاضراتها أيضاً، ولا يمكن التراجع عن ذلك.')) return;
-
         const { error: lessonsError } = await db.from('lessons').delete().eq('course_id', id);
-        if (lessonsError) {
-          alert('تعذر حذف محاضرات الدورة: ' + lessonsError.message);
-          return;
-        }
-
+        if (lessonsError) { alert('تعذر حذف محاضرات الدورة: ' + lessonsError.message); return; }
         const { error: unitsError } = await db.from('units').delete().eq('course_id', id);
-        if (unitsError) {
-          alert('حُذفت المحاضرات، لكن تعذر حذف الوحدات: ' + unitsError.message);
-          await loadAdminData();
-          return;
-        }
-
+        if (unitsError) { alert('حُذفت المحاضرات، لكن تعذر حذف الوحدات: ' + unitsError.message); await loadAdminData(); return; }
         const { error: courseError } = await db.from('courses').delete().eq('id', id);
-        if (courseError) {
-          alert('تعذر حذف الدورة: ' + courseError.message);
-          await loadAdminData();
-          return;
-        }
-
+        if (courseError) { alert('تعذر حذف الدورة: ' + courseError.message); await loadAdminData(); return; }
         alert('تم حذف الدورة التجريبية ومحتوياتها بنجاح.');
         await loadAdminData();
         await loadCourses();
