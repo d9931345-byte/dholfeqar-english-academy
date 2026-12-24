@@ -10,7 +10,7 @@ const courses = [
 ];
 const $ = id => document.getElementById(id);
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
-function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));if(id==='examCenter'&&typeof loadExamCenter==='function')loadExamCenter();if(id==='studentResults'&&typeof loadStudentExamResults==='function')loadStudentExamResults();window.scrollTo({top:0,behavior:'smooth'})}
+function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));if(id==='quickQuestions'){loadQuickQuestions();loadQuickLeaderboard()}if(id==='examCenter'&&typeof loadExamCenter==='function')loadExamCenter();if(id==='studentResults'&&typeof loadStudentExamResults==='function')loadStudentExamResults();window.scrollTo({top:0,behavior:'smooth'})}
 window.go=go;
 
 function showAdminSection(section) {
@@ -23,7 +23,8 @@ function showAdminSection(section) {
     reports: $('adminProgressReportsSection'),
     activity: $('adminActivitySection'),
     exams: $('adminExamsSection'),
-    examCenter: $('adminExamCenterSection')
+    examCenter: $('adminExamCenterSection'),
+    quickQuestions: $('adminQuickQuestionsSection')
   };
   Object.entries(sections).forEach(([key, element]) => {
     if (element) element.classList.toggle('hidden', key !== section);
@@ -35,6 +36,7 @@ function showAdminSection(section) {
   if (section === 'reports') loadStudentProgressReports();
   if (section === 'courses') loadAdminData();
   if (section === 'exams') { loadAdminData(); loadAdminExams(); }
+  if (section === 'quickQuestions') loadAdminQuickQuestions();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 window.showAdminSection = showAdminSection;
@@ -1638,6 +1640,75 @@ $('saveLesson').onclick=async()=>{
   if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}
 };
 setupExamAdmin();
+
+function quickVisitorToken(){let t=localStorage.getItem('academy_quick_visitor');if(!t){t=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2))+Math.random().toString(36).slice(2);localStorage.setItem('academy_quick_visitor',t)}return t}
+async function quickUser(){const r=await db.auth.getUser();return r.data?.user||null}
+function quickStats(state,index){const x=(state?.counts||[]).find(v=>Number(v.option_index)===index);const n=Number(x?.votes||0),t=Number(state?.total_votes||0);return {votes:n,percent:t?Math.round(n/t*100):0}}
+async function loadQuickQuestions(){
+ const list=$('quickQuestionList'),status=$('quickPublicStatus');if(!list)return;
+ status.textContent='جارٍ تحميل الأسئلة...';list.innerHTML='';
+ const r=await db.from('quick_questions').select('id,question_text,question_type,options,allow_multiple,points,closes_at,created_at').eq('is_published',true).order('created_at',{ascending:false});
+ if(r.error){status.textContent='تعذر تحميل الأسئلة. نفّذ ملف إعداد القسم في Supabase أولاً.';return}
+ const qs=r.data||[];if(!qs.length){status.textContent='لا توجد أسئلة منشورة حالياً.';return}
+ const u=await quickUser(),token=quickVisitorToken();
+ const states=await Promise.all(qs.map(async q=>{const x=await db.rpc('get_quick_question_state',{p_question_id:q.id,p_visitor_token:u?null:token});return {id:q.id,state:x.error?null:x.data}}));
+ const map=new Map(states.map(x=>[x.id,x.state]));
+ status.textContent='الأسئلة المتاحة: '+qs.length;
+ list.innerHTML=qs.map(q=>{
+  const s=map.get(q.id)||{},expired=(q.closes_at&&new Date(q.closes_at)<=new Date())||s.closed,opts=Array.isArray(q.options)?q.options:[];
+  let html='<article class="quick-question-card" data-quick-id="'+q.id+'"><div class="quick-card-meta"><span class="quick-type-pill '+q.question_type+'">'+(q.question_type==='poll'?'📊 استفتاء':'⚡ سؤال تعليمي')+'</span><span>'+(q.question_type==='quiz'?'⭐ '+q.points+' نقاط للطالب':'تصويت عام')+'</span></div><h3>'+escapeHtml(q.question_text)+'</h3><div class="quick-options">';
+  opts.forEach((o,i)=>{const selected=(s.selected_options||[]).includes(i),st=quickStats(s,i),correct=(s.correct_options||[]).includes(i);html+='<label class="quick-option '+(s.has_voted?'locked ':'')+(selected?'chosen ':'')+(s.has_voted&&correct?'correct':'')+'"><input type="'+(q.allow_multiple?'checkbox':'radio')+'" name="quick-'+q.id+'" value="'+i+'" '+(selected?'checked ':'')+(s.has_voted||expired?'disabled':'')+'><span class="quick-option-text">'+escapeHtml(String(o))+'</span>'+(s.has_voted?'<span class="quick-option-result">'+st.votes+' · '+st.percent+'%</span>':'')+'<span class="quick-option-bar" style="width:'+(s.has_voted?st.percent:0)+'%"></span></label>'});
+  html+='</div><div class="quick-card-footer"><span>'+Number(s.total_votes||0)+' مشاركة</span>';
+  if(s.has_voted){if(q.question_type==='quiz')html+='<b class="'+(s.is_correct?'quick-correct-msg':'quick-wrong-msg')+'">'+(s.is_correct?'✓ إجابة صحيحة!':'✕ إجابة غير صحيحة')+(s.points_awarded?' +'+s.points_awarded+' نقطة':'')+'</b>';else html+='<b>تم تسجيل تصويتك</b>'}
+  else if(expired)html+='<b>انتهى التصويت</b>';else html+='<button class="gold quick-vote-btn" type="button">إرسال الإجابة</button>';
+  html+='</div>'+(s.has_voted&&q.question_type==='quiz'?(s.correct_options||[]).length?'<p class="quick-answer-note">الإجابة الصحيحة محددة باللون الأخضر.</p>':'':'')+'</article>';return html;
+ }).join('');
+ list.querySelectorAll('.quick-vote-btn').forEach(btn=>btn.addEventListener('click',async()=>{
+  const card=btn.closest('[data-quick-id]'),selected=Array.from(card.querySelectorAll('input:checked')).map(x=>Number(x.value));
+  if(!selected.length){toast('اختر إجابة أولاً');return}
+  btn.disabled=true;btn.textContent='جارٍ تسجيل الإجابة...';
+  const user=await quickUser(),res=await db.rpc('submit_quick_question_answer',{p_question_id:card.dataset.quickId,p_selected_options:selected,p_visitor_token:user?null:quickVisitorToken()});
+  if(res.error){toast('تعذر تسجيل المشاركة: '+res.error.message);await loadQuickQuestions();return}
+  if(res.data?.already_voted)toast('سبق أن شاركت في هذا السؤال');
+  else if(res.data?.points_awarded>0)toast('أحسنت! حصلت على '+res.data.points_awarded+' نقاط');
+  else if(res.data?.is_correct)toast('إجابة صحيحة!');
+  else toast('تم تسجيل مشاركتك');
+  await loadQuickQuestions();await loadQuickLeaderboard();
+ }));
+}
+async function loadQuickLeaderboard(){
+ const box=$('quickLeaderboardList');if(!box)return;
+ const r=await db.rpc('get_quick_question_leaderboard');
+ if(r.error){box.textContent='تعذر تحميل لوحة المتصدرين.';return}
+ const rows=r.data||[];if(!rows.length){box.innerHTML='<p class="muted">لم تُسجّل نقاط بعد. كن أول المتصدرين!</p>';return}
+ box.innerHTML='<div class="quick-leaderboard-list">'+rows.map(x=>'<div class="quick-leader-row"><b>#'+x.rank+'</b><span>'+escapeHtml(x.name)+'</span><strong>'+x.points+' نقطة</strong><small>'+x.correct_answers+' إجابة صحيحة</small></div>').join('')+'</div>';
+}
+async function loadAdminQuickQuestions(){
+ const box=$('quickAdminList');if(!box)return;box.textContent='جارٍ تحميل القائمة...';
+ const r=await db.from('quick_questions').select('id,question_text,question_type,is_published,created_at').order('created_at',{ascending:false}).limit(100);
+ if(r.error){box.textContent='تعذر تحميل القائمة: '+r.error.message;return}
+ const rows=r.data||[];box.innerHTML=rows.length?rows.map(q=>'<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small></div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>').join(''):'<p class="muted">لا توجد أسئلة بعد.</p>';
+ box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;const x=await db.from('quick_questions').delete().eq('id',b.dataset.id);if(x.error)toast('تعذر الحذف: '+x.error.message);else{toast('تم حذف السؤال');loadAdminQuickQuestions()}});
+}
+function setupQuickQuestions(){
+ $('quickRefresh')?.addEventListener('click',()=>{loadQuickQuestions();loadQuickLeaderboard()});
+ $('quickLeaderboardRefresh')?.addEventListener('click',loadQuickLeaderboard);
+ $('quickAdminRefresh')?.addEventListener('click',loadAdminQuickQuestions);
+ $('quickAdminType')?.addEventListener('change',()=>$('quickAdminCorrectWrap').classList.toggle('hidden',$('quickAdminType').value==='poll'));
+ $('quickAdminCreate')?.addEventListener('click',async()=>{
+  const status=$('quickAdminStatus'),type=$('quickAdminType').value,question=$('quickAdminQuestion').value.trim(),options=$('quickAdminOptions').value.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
+  if(!question||options.length<2||options.length>8){status.textContent='اكتب السؤال وأدخل من خيارين إلى ثمانية خيارات.';return}
+  const correct=Number($('quickAdminCorrect').value);if(type==='quiz'&&correct>=options.length){status.textContent='حدد إجابة صحيحة موجودة ضمن الخيارات.';return}
+  const user=await quickUser(),raw=$('quickAdminClose').value,close=raw?new Date(raw).toISOString():null;
+  const payload={question_text:question,question_type:type,options:options,correct_options:type==='quiz'?[correct]:[],allow_multiple:$('quickAdminMultiple').checked,points:Math.max(1,Math.min(100,Number($('quickAdminPoints').value)||5)),closes_at:close,is_published:$('quickAdminPublished').checked,created_by:user?.id||null};
+  const btn=$('quickAdminCreate');btn.disabled=true;status.textContent='جارٍ حفظ السؤال...';
+  const result=await db.from('quick_questions').insert(payload);btn.disabled=false;
+  if(result.error){status.textContent='تعذر الحفظ: '+result.error.message+' — تأكد من تنفيذ ملف SQL.';return}
+  status.textContent='تم إنشاء السؤال بنجاح.';$('quickAdminQuestion').value='';$('quickAdminOptions').value='';$('quickAdminClose').value='';loadAdminQuickQuestions();
+ });
+}
+setupQuickQuestions();
+
 (async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(window.__academyStudentSession?'account':'home')}
   await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>{
     let updateNotice=null, refreshing=false, hadController=!!navigator.serviceWorker.controller;
