@@ -606,3 +606,90 @@ table{max-width:100%}
 .academy-update-notice small{color:#e0e5ee;font-size:.82rem}
 .academy-update-notice button{flex-shrink:0;border:0;border-radius:10px;padding:10px 14px;background:#d6b56d;color:#142342;font-weight:800;cursor:pointer}
 @media(max-width:480px){.academy-update-notice{bottom:12px;left:10px;right:10px;padding:12px}.academy-update-notice button{padding:9px 11px;font-size:.85rem}}
+
+
+/* Premium student navigation — royal navy, soft gold and warm ivory */
+.nav{
+  background:linear-gradient(180deg,#fff 0%,#fbfaf6 100%);
+  border-bottom:1px solid #e9dfc9;
+  box-shadow:0 7px 22px rgba(16,39,70,.09);
+  padding:11px 3%;
+  gap:9px;
+  justify-content:center;
+  align-items:center;
+  scrollbar-width:none;
+}
+.nav button{
+  position:relative;
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:46px;
+  padding:10px 17px;
+  border:1px solid transparent;
+  border-radius:13px;
+  background:transparent;
+  color:#53647a;
+  font-size:14px;
+  font-weight:750;
+  letter-spacing:.1px;
+  transition:background .2s ease,color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+.nav button::before{
+  display:inline-grid;
+  place-items:center;
+  width:25px;
+  height:25px;
+  border-radius:8px;
+  background:#f2eee5;
+  font-size:14px;
+  line-height:1;
+}
+.nav button:nth-child(1)::before{content:"⌂"}
+.nav button:nth-child(2)::before{content:"▤"}
+.nav button:nth-child(3)::before{content:"▧"}
+.nav button:nth-child(4)::before{content:"✦"}
+.nav button:nth-child(5)::before{content:"◷"}
+.nav button:hover{
+  color:#102746;
+  background:#f5f1e8;
+  border-color:#e8dcc2;
+  transform:translateY(-1px);
+}
+.nav button.selected{
+  color:#fff;
+  background:linear-gradient(135deg,#102746 0%,#1b4168 100%);
+  border:1px solid #294b70;
+  border-bottom:1px solid #294b70;
+  box-shadow:0 5px 13px rgba(16,39,70,.2),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.nav button.selected::before{
+  color:#102746;
+  background:linear-gradient(145deg,#f1d99f,#d8b66d);
+}
+.nav button:focus-visible{
+  outline:3px solid rgba(216,182,109,.65);
+  outline-offset:3px;
+}
+@media(max-width:699px){
+  .nav{
+    justify-content:flex-start;
+    gap:7px;
+    padding:9px 12px;
+  }
+  .nav button{
+    min-height:44px;
+    padding:8px 13px;
+    border-radius:12px;
+    font-size:13px;
+  }
+}
+@media(min-width:700px) and (max-width:1100px){
+  .nav{gap:8px;padding:10px 18px}
+  .nav button{padding:10px 15px}
+}
+@media(prefers-reduced-motion:reduce){
+  .nav button{transition:none}
+}
