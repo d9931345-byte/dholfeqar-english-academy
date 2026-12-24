@@ -1260,7 +1260,7 @@ async function loadStudentExamResults(){
     .select('id,exam_id,score,total_points,submitted_at')
     .eq('student_id',user.id).not('submitted_at','is',null)
     .order('submitted_at',{ascending:false}).limit(100);
-  if(error){status.textContent='تعذر تحميل النتائج. تحقق من صلاحيات عرض نتائج حسابك.';return;}
+  if(error){status.textContent='تفاصيل الخطأ: '+error.message+' (Code: '+error.code+')';return;}
   const rows=attempts||[];
   if(!rows.length){
     summary.innerHTML='<div class="exam-result-stat"><b>0</b><span>اختبارات مكتملة</span></div><div class="exam-result-stat"><b>—</b><span>متوسط الدرجات</span></div>';
