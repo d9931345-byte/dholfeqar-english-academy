@@ -1147,3 +1147,35 @@ button:focus-visible,.course:focus-visible{
 .unit-folder-content{padding:12px 15px 16px}
 .unit-folder-content.hidden{display:none}
 @media(max-width:560px){.course-search-panel{padding:13px}.course-search-control{gap:6px}.course-search-control button{padding-inline:10px}.course-folder{padding:14px;gap:11px}.course-folder-icon{flex-basis:46px;height:46px}.course-folder-info>b{font-size:16px}.unit-folder-toggle{padding:13px}.unit-folder-content{padding:9px}}
+
+
+/* Ordered admin course workflow */
+#adminCoursesSection{max-width:980px;margin-inline:auto}
+#adminCoursesSection>.admin-subsection-heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+#adminCoursesSection>.admin-subsection-heading h3{margin:0;color:#183b60}
+.admin-flow-step{position:relative;margin:0 0 24px;padding-inline-start:0}
+.admin-flow-title{display:flex;align-items:center;gap:13px;margin:0 0 11px}
+.admin-flow-title>span{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:#183b60;color:#d8b66d;font-weight:900;font-size:16px;box-shadow:0 4px 12px rgba(16,39,70,.12)}
+.admin-flow-title h3{margin:0;color:#183b60;font-size:19px}
+.admin-flow-title p{margin:3px 0 0;color:#718096;font-size:13px}
+.admin-flow-card{margin:0!important;padding:clamp(15px,3vw,24px)!important;border:1px solid #dfe7ef!important;border-radius:18px!important;box-shadow:0 5px 18px rgba(16,39,70,.045)!important}
+.admin-flow-card>h3{margin-top:0;color:#244b70;font-size:16px}
+.admin-content-lists{display:grid;gap:20px}
+.admin-content-lists>section+section{padding-top:17px;border-top:1px solid #e5ebf1}
+.admin-content-lists h4{margin:0 0 10px;color:#183b60;font-size:15px}
+.admin-content-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf1f5}
+.admin-content-main{display:grid;gap:4px;flex:1;min-width:0}
+.admin-content-main b{color:#183b60;overflow-wrap:anywhere}
+.admin-content-main small{color:#718096}
+.admin-type-label{font-size:12px;color:#52647a;background:#eef3f8;border-radius:20px;padding:5px 9px}
+.admin-danger-action{color:#8a3940!important;border-color:#e5c9cc!important;padding:8px 12px!important;min-height:36px!important}
+@media(max-width:600px){
+ #adminCoursesSection{padding-inline:0}
+ .admin-flow-step{margin-bottom:19px}
+ .admin-flow-title>span{flex-basis:36px;height:36px}
+ .admin-flow-title h3{font-size:17px}
+ .admin-content-row{gap:7px;flex-wrap:wrap}
+ .admin-content-main{flex-basis:55%}
+ .admin-content-row .tag,.admin-type-label{font-size:11px}
+ .admin-danger-action{margin-inline-start:auto}
+}
