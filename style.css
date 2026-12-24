@@ -977,3 +977,73 @@ button:focus-visible,.course:focus-visible{
  .masthead-copy h1{font-size:clamp(17px,4.8vw,23px)!important}
  .masthead-copy p{font-size:7px!important;letter-spacing:.7px!important}
 }
+
+/* Final mobile header and navigation refinement */
+@media(max-width:650px){
+  .academy-masthead{
+    min-height:0!important;
+    padding:12px 12px!important;
+    gap:10px!important;
+  }
+  .academy-logo{width:62px!important;max-height:68px!important}
+  .masthead-copy h1{font-size:clamp(16px,4.5vw,21px)!important;line-height:1.3!important}
+  .masthead-copy p{font-size:7px!important;letter-spacing:.55px!important;margin-top:4px!important}
+  .header{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-areas:"install notification" "student admin"!important;
+    gap:8px!important;
+    padding:11px 13px!important;
+    align-items:stretch!important;
+  }
+  .header #installAcademyButton{grid-area:install!important}
+  .header #notificationCenter{grid-area:notification!important}
+  .header #loginTop{grid-area:student!important}
+  .header #adminLoginTop{grid-area:admin!important}
+  .header #notificationCenter,
+  .header #notificationToggle,
+  .header #installAcademyButton,
+  .header #loginTop,
+  .header #adminLoginTop{
+    width:100%!important;min-width:0!important;max-width:none!important;
+  }
+  .header #notificationCenter{display:flex!important;align-items:stretch!important}
+  .header #notificationToggle{justify-content:center!important}
+  .header>button,.header .notification-toggle{
+    min-height:44px!important;
+    padding:8px 7px!important;
+    font-size:12px!important;
+    line-height:1.35!important;
+    border-radius:12px!important;
+  }
+  .header #installAcademyButton{font-size:11px!important}
+  .nav{
+    position:relative!important;
+    top:auto!important;
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:7px!important;
+    padding:9px 10px!important;
+    overflow:visible!important;
+    justify-content:stretch!important;
+  }
+  .nav button{
+    display:flex!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:44px!important;
+    white-space:normal!important;
+    text-align:center!important;
+    flex:none!important;
+    gap:5px!important;
+    padding:7px 5px!important;
+    font-size:11px!important;
+    line-height:1.25!important;
+    border-radius:11px!important;
+  }
+  .nav button::before{width:21px!important;height:21px!important;flex:0 0 21px!important}
+}
+@media(max-width:360px){
+  .nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .nav button{font-size:12px!important}
+}
