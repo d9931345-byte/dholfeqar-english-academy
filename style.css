@@ -582,3 +582,19 @@ table{max-width:100%}
 .exam-stage-back{margin:0 0 12px;padding:10px 14px;border:1px solid #d6b76e;border-radius:10px;background:#fffaf0;color:#173553;font-weight:700;cursor:pointer}
 
 #studentExamArea{scroll-margin-top:110px}
+
+
+/* Student exam results */
+.exam-results-hero{background:linear-gradient(135deg,#101d3b,#1d3157);color:#fff;border-radius:18px;padding:22px;margin:14px 0}
+.exam-results-hero h3{margin:8px 0}.exam-results-hero p{color:#e4e9f2;margin:0}
+.exam-results-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.exam-result-stat{background:#fff;border:1px solid #e7e9ee;border-radius:14px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:5px}
+.exam-result-stat b{font-size:1.5rem;color:#172747}.exam-result-stat span{font-size:.85rem;color:#687386}
+.exam-result-card{border:1px solid #e7e9ee;border-radius:15px;padding:16px;margin:12px 0;background:#fff}
+.exam-result-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.exam-result-card h3{margin:4px 0}.exam-result-card p{margin:4px 0;color:#687386;font-size:.9rem}
+.exam-result-status{white-space:nowrap;border-radius:20px;padding:6px 11px;font-size:.82rem;font-weight:700}
+.exam-result-status.passed{background:#e8f5ed;color:#17663a}.exam-result-status.failed{background:#fff1e8;color:#9a4a16}
+.exam-result-score{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;color:#172747}
+.exam-result-score b{font-size:1.2rem}
+@media(max-width:520px){.exam-results-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.exam-result-stat{padding:10px 5px}.exam-result-stat b{font-size:1.2rem}.exam-result-stat span{font-size:.75rem}.exam-result-card-top{flex-direction:column}}
