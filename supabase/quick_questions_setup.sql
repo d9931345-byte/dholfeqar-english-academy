@@ -140,6 +140,24 @@ grant insert,update,delete on public.quick_questions to authenticated;
 grant select,insert,update,delete on public.quick_question_answers to authenticated;
 grant select on public.quick_question_votes to authenticated;
 grant select on public.quick_question_scores to authenticated;
+
+create or replace function public.admin_delete_quick_question(p_question_id uuid)
+returns void language plpgsql security definer set search_path=public as $
+begin
+ if not public.is_admin() then raise exception 'غير مصرح'; end if;
+ update public.quick_question_scores s
+ set points=greatest(0,s.points-x.points_to_remove),
+     correct_answers=greatest(0,s.correct_answers-x.correct_to_remove),
+     updated_at=now()
+ from (
+   select user_id,sum(points_awarded)::integer points_to_remove,count(*) filter(where points_awarded>0)::integer correct_to_remove
+   from public.quick_question_votes where question_id=p_question_id and user_id is not null
+   group by user_id
+ ) x where s.user_id=x.user_id;
+ delete from public.quick_questions where id=p_question_id;
+end; $;
+grant execute on function public.admin_delete_quick_question(uuid) to authenticated;
+
 grant execute on function public.submit_quick_question_answer(uuid,integer[],text) to anon,authenticated;
 grant execute on function public.get_quick_question_state(uuid,text) to anon,authenticated;
 grant execute on function public.get_quick_question_leaderboard() to anon,authenticated;
