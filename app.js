@@ -1700,11 +1700,17 @@ function setupQuickQuestions(){
   if(!question||options.length<2||options.length>8){status.textContent='اكتب السؤال وأدخل من خيارين إلى ثمانية خيارات.';return}
   const correct=Number($('quickAdminCorrect').value);if(type==='quiz'&&correct>=options.length){status.textContent='حدد إجابة صحيحة موجودة ضمن الخيارات.';return}
   const user=await quickUser(),raw=$('quickAdminClose').value,close=raw?new Date(raw).toISOString():null;
-  const payload={question_text:question,question_type:type,options:options,correct_options:type==='quiz'?[correct]:[],allow_multiple:$('quickAdminMultiple').checked,points:Math.max(1,Math.min(100,Number($('quickAdminPoints').value)||5)),closes_at:close,is_published:$('quickAdminPublished').checked,created_by:user?.id||null};
+  const publish=$('quickAdminPublished').checked;
+  const payload={question_text:question,question_type:type,options:options,allow_multiple:type==='poll'&&$('quickAdminMultiple').checked,points:Math.max(1,Math.min(100,Number($('quickAdminPoints').value)||5)),closes_at:close,is_published:type==='quiz'?false:publish,created_by:user?.id||null};
   const btn=$('quickAdminCreate');btn.disabled=true;status.textContent='جارٍ حفظ السؤال...';
-  const result=await db.from('quick_questions').insert(payload);btn.disabled=false;
-  if(result.error){status.textContent='تعذر الحفظ: '+result.error.message+' — تأكد من تنفيذ ملف SQL.';return}
-  status.textContent='تم إنشاء السؤال بنجاح.';$('quickAdminQuestion').value='';$('quickAdminOptions').value='';$('quickAdminClose').value='';loadAdminQuickQuestions();
+  const result=await db.from('quick_questions').insert(payload).select('id').single();
+  if(result.error){btn.disabled=false;status.textContent='تعذر الحفظ: '+result.error.message+' — تأكد من تنفيذ ملف SQL.';return}
+  if(type==='quiz'){
+   const answer=await db.from('quick_question_answers').insert({question_id:result.data.id,correct_options:[correct]});
+   if(answer.error){await db.from('quick_questions').delete().eq('id',result.data.id);btn.disabled=false;status.textContent='تعذر حفظ مفتاح الإجابة: '+answer.error.message;return}
+   if(publish){const publishResult=await db.from('quick_questions').update({is_published:true}).eq('id',result.data.id);if(publishResult.error){btn.disabled=false;status.textContent='تم حفظ السؤال لكن تعذر نشره: '+publishResult.error.message;return}}
+  }
+  btn.disabled=false;status.textContent='تم إنشاء السؤال بنجاح.';$('quickAdminQuestion').value='';$('quickAdminOptions').value='';$('quickAdminClose').value='';loadAdminQuickQuestions();
  });
 }
 setupQuickQuestions();
