@@ -48,7 +48,81 @@ function setStudentUI(loggedIn) {
   $('studentLogout').classList.toggle('hidden', !loggedIn);
   $('studentSignIn').classList.toggle('hidden', loggedIn);
   $('studentSignUp').classList.toggle('hidden', loggedIn);
+  $('studentDashboard')?.classList.toggle('hidden', !loggedIn);
+  if (loggedIn) loadStudentDashboard();
 }
+
+async function loadStudentDashboard() {
+  const dashboard = $('studentDashboard');
+  if (!dashboard || dashboard.classList.contains('hidden')) return;
+  const status = $('dashboardStatus');
+  const coursesBox = $('dashboardCourses');
+  const recentBox = $('dashboardRecentLessons');
+  if (status) status.textContent = 'جارٍ تحديث لوحة الطالب...';
+  if (coursesBox) coursesBox.innerHTML = '<p class="muted">جارٍ تحميل دوراتك...</p>';
+  if (recentBox) recentBox.innerHTML = '<p class="muted">جارٍ تحميل المحاضرات...</p>';
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return;
+  const [profileResult, enrollmentResult] = await Promise.all([
+    db.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+    db.from('enrollments').select('course_id,status').eq('student_id', user.id).eq('status', 'active')
+  ]);
+  if (profileResult.error || enrollmentResult.error) {
+    if (status) status.textContent = 'تعذر تحميل لوحة الطالب. حاول تحديث الصفحة أو تواصل مع الإدارة.';
+    if (coursesBox) coursesBox.innerHTML = '<p class="muted">تعذر تحميل الدورات حالياً.</p>';
+    if (recentBox) recentBox.innerHTML = '<p class="muted">تعذر تحميل المحاضرات حالياً.</p>';
+    return;
+  }
+  const name = profileResult.data?.full_name || 'طالبنا العزيز';
+  $('dashboardStudentName').textContent = name;
+  const courseIds = [...new Set((enrollmentResult.data || []).map(x => x.course_id).filter(Boolean))];
+  $('dashboardCourseCount').textContent = String(courseIds.length);
+  if (!courseIds.length) {
+    $('dashboardCompletedCount').textContent = '0';
+    $('dashboardProgressPercent').textContent = '0%';
+    coursesBox.innerHTML = '<div class="dashboard-empty"><span>🎓</span><b>لم تشترك في دورة بعد</b><p>استكشف الدورات التعليمية واختر الدورة المناسبة لمرحلتك.</p><button class="gold" type="button" onclick="go(\'courses\')">عرض الدورات</button></div>';
+    recentBox.innerHTML = '<p class="muted">ستظهر أحدث المحاضرات هنا بعد تفعيل اشتراكك.</p>';
+    if (status) status.textContent = 'مرحباً بك في الأكاديمية. ابدأ رحلتك التعليمية باختيار دورة.';
+    return;
+  }
+  const [courseResult, lessonResult, progressResult] = await Promise.all([
+    db.from('courses').select('id,title,description').in('id', courseIds),
+    db.from('lessons').select('id,title,lesson_type,course_id,created_at,sort_order').in('course_id', courseIds).or('published.eq.true,is_published.eq.true').order('created_at', {ascending:false}).limit(8),
+    db.from('student_lesson_progress').select('course_id,lesson_id').eq('student_id', user.id).in('course_id', courseIds)
+  ]);
+  if (courseResult.error || lessonResult.error || progressResult.error) {
+    if (status) status.textContent = 'تم تحميل جزء من البيانات فقط. تحقق من صلاحيات عرض تقدم الطالب.';
+  }
+  const courseRows = courseResult.data || [];
+  const lessons = lessonResult.data || [];
+  const progressRows = progressResult.data || [];
+  const completedByCourse = {};
+  progressRows.forEach(row => { (completedByCourse[row.course_id] ||= new Set()).add(row.lesson_id); });
+  const lessonsByCourse = {};
+  lessons.forEach(row => { (lessonsByCourse[row.course_id] ||= []).push(row); });
+  // Fetch the complete published lesson totals for accurate progress indicators.
+  const totalsResult = await db.from('lessons').select('id,course_id').in('course_id', courseIds).or('published.eq.true,is_published.eq.true');
+  const totalsByCourse = {};
+  (totalsResult.data || []).forEach(row => { (totalsByCourse[row.course_id] ||= new Set()).add(row.id); });
+  let totalLessons = 0, completedLessons = 0;
+  coursesBox.innerHTML = courseRows.length ? courseRows.map(course => {
+    const total = (totalsByCourse[course.id] || new Set()).size;
+    const completed = [...(completedByCourse[course.id] || new Set())].filter(id => (totalsByCourse[course.id] || new Set()).has(id)).length;
+    const percent = total ? Math.round(completed / total * 100) : 0;
+    totalLessons += total; completedLessons += completed;
+    return '<article class="student-course-progress"><div class="student-course-progress-top"><span>🎓</span><div><b>' + escapeHtml(course.title) + '</b><small>' + escapeHtml(course.description || 'دورتك التعليمية النشطة') + '</small></div><strong>' + percent + '%</strong></div><div class="progress-track" role="progressbar" aria-label="نسبة إنجاز الدورة" aria-valuenow="' + percent + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + percent + '%"></span></div><div class="student-course-progress-bottom"><small>' + completed + ' من ' + total + ' درس مكتمل</small><button class="gold" type="button" data-dashboard-course="' + course.id + '">متابعة التعلّم ←</button></div></article>';
+  }).join('') : '<p class="muted">لا توجد دورات نشطة لعرضها حالياً.</p>';
+  coursesBox.querySelectorAll('[data-dashboard-course]').forEach(button => button.addEventListener('click', () => openCourse(button.dataset.dashboardCourse)));
+  $('dashboardCompletedCount').textContent = String(completedLessons);
+  $('dashboardProgressPercent').textContent = (totalLessons ? Math.round(completedLessons / totalLessons * 100) : 0) + '%';
+  const typeLabels = {recorded:'محاضرة مسجلة',live:'محاضرة مباشرة',pdf:'ملزمة PDF',homework:'واجب',announcement:'إعلان'};
+  const courseNames = Object.fromEntries(courseRows.map(course => [course.id, course.title]));
+  recentBox.innerHTML = lessons.length ? lessons.slice(0,6).map(lesson => '<article class="student-recent-item"><span>📘</span><div><b>' + escapeHtml(lesson.title) + '</b><small>' + escapeHtml(courseNames[lesson.course_id] || 'دورة تعليمية') + ' • ' + (typeLabels[lesson.lesson_type] || 'محتوى تعليمي') + '</small></div><button class="outline" type="button" data-recent-course="' + lesson.course_id + '">فتح الدورة</button></article>').join('') : '<p class="muted">لا توجد محاضرات منشورة في دوراتك حتى الآن.</p>';
+  recentBox.querySelectorAll('[data-recent-course]').forEach(button => button.addEventListener('click', () => openCourse(button.dataset.recentCourse)));
+  if (status && !courseResult.error && !lessonResult.error && !progressResult.error && !totalsResult.error) status.textContent = 'تم تحديث لوحة الطالب بنجاح.';
+  else if (status && totalsResult.error) status.textContent = 'تعذر حساب نسبة الإنجاز بدقة؛ تحقق من صلاحيات قراءة المحاضرات.';
+}
+$('dashboardRefresh')?.addEventListener('click', loadStudentDashboard);
 
 
 $('studentSignUp').onclick = async () => {
