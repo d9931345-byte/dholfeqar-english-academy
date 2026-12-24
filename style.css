@@ -1089,3 +1089,10 @@ button:focus-visible,.course:focus-visible{
  .course-lesson-card .course-lesson-heading>b{min-width:100%;font-size:16px}
  .course-lesson-badge{font-size:12px;padding:6px 11px}
 }
+
+
+/* Direct file uploads and attachment previews */
+.lesson-file-link{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:11px 15px;border-radius:12px;background:#183b60;color:#fff!important;font-weight:800;text-decoration:none!important}
+.lesson-image-link{display:block;margin-top:12px}
+.lesson-attachment-image{display:block;width:100%;max-width:680px;max-height:520px;object-fit:contain;border-radius:13px;border:1px solid #d8b66d;background:#fff}
+#lessonFile{display:block;width:100%;padding:12px;border:1px dashed #8ca4bc;border-radius:12px;background:#f7faff}

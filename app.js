@@ -757,7 +757,12 @@ async function loadCourseUnits(courseId) {
       .or('published.eq.true,is_published.eq.true').order('sort_order',{ascending:true});
     const target = section.querySelector('.unit-lessons');
     if (lessonError) { target.textContent = 'تعذر تحميل محتويات هذه الوحدة.'; continue; }
-    const lessonRows = lessons || [];
+    const lessonRows = await Promise.all((lessons || []).map(async item => {
+      if (!item.file_path || /^https?:\\/\\//i.test(item.file_path)) return {...item, file_url:item.file_path || null};
+      const {data: signed, error: signedError} = await db.storage.from('academy-files').createSignedUrl(item.file_path, 3600);
+      if (signedError) { console.warn('تعذر إنشاء رابط الملف:', signedError.message); return {...item, file_url:null}; }
+      return {...item, file_url:signed?.signedUrl || null};
+    }));
     totalLessons += lessonRows.length;
     completedLessons += lessonRows.filter(item => completedIds.has(item.id)).length;
     target.innerHTML = lessonRows.length ? lessonRows.map(item =>
@@ -824,16 +829,20 @@ async function completeStudentLesson(lessonId, courseId, button) {
 }
 
 function renderLessonCard(x, completed = false, canTrackProgress = false, courseId = '') {
-  const labels = {recorded:'محاضرة مسجلة',live:'محاضرة مباشرة',pdf:'ملزمة PDF',homework:'واجب',announcement:'إعلان'};
+  const labels = {recorded:'محاضرة مسجلة',live:'محاضرة مباشرة',pdf:'ملزمة PDF',homework:'واجب',announcement:'إعلان',image:'صورة تعليمية'};
   const videoId = /^[A-Za-z0-9_-]{11}$/.test(x.video_id || '') ? x.video_id : getYouTubeVideoId(x.live_url || '');
   let content = '';
   if (x.lesson_type === 'recorded' && videoId) {
     content = '<div class="academy-video"><iframe src="https://www.youtube-nocookie.com/embed/' + videoId +
       '" title="' + escapeHtml(x.title) + '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>';
   } else {
-    const url = x.live_url || x.file_path;
-    content = url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
-      (x.lesson_type === 'pdf' ? 'فتح / تحميل الملزمة' : 'فتح المحتوى') + '</a>' : '';
+    const url = x.file_url || x.live_url || '';
+    const isImageFile = x.lesson_type === 'image' || /\\.(png|jpe?g|webp)(?:\\?|$)/i.test(x.file_path || x.live_url || '');
+    if (url && isImageFile) {
+      content = '<a class="lesson-image-link" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer"><img class="lesson-attachment-image" src="' + escapeHtml(url) + '" alt="' + escapeHtml(x.title) + '" loading="lazy"></a>';
+    } else if (url) {
+      content = '<a class="lesson-file-link" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">📄 فتح / تحميل ' + (x.lesson_type === 'pdf' ? 'الملزمة' : 'الملف') + '</a>';
+    }
   }
   const progressButton = canTrackProgress
     ? '<button class="gold lesson-complete-button' + (completed ? ' completed-lesson' : '') +
@@ -1632,18 +1641,46 @@ async function loadAdminData() {
 $('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
 $('saveLesson').onclick=async()=>{
   if(!window.__isAcademyAdmin)return go('adminLogin');
-  const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim();
+  const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim(),file=$('lessonFile')?.files?.[0]||null;
   if(!title||!course_id){$('adminStatus').textContent='أدخل عنوان المحتوى واختر الدورة.';return}
+  if(['pdf','homework','image'].includes(type)&&!file&&!link){$('adminStatus').textContent='اختر ملفاً من جهازك لإضافته إلى المحتوى.';return}
+  if(file){
+    const allowed=['application/pdf','image/jpeg','image/png','image/webp'];
+    if(!allowed.includes(file.type)){ $('adminStatus').textContent='نوع الملف غير مدعوم. اختر PDF أو JPG أو PNG أو WebP.';return; }
+    if(file.size>20*1024*1024){ $('adminStatus').textContent='حجم الملف أكبر من 20 ميغابايت.';return; }
+    if(type==='pdf'&&file.type!=='application/pdf'){ $('adminStatus').textContent='اختر ملف PDF لهذا النوع.';return; }
+    if(type==='image'&&!file.type.startsWith('image/')){ $('adminStatus').textContent='اختر صورة JPG أو PNG أو WebP.';return; }
+  }
   let videoId=null;
   if(type==='recorded'){
     videoId=getYouTubeVideoId(link);
     if(!videoId){$('adminStatus').textContent='أدخل رابط YouTube صحيحاً للمحاضرة المسجلة.';return}
   }
+  if(type==='live'&&!link&&!file){$('adminStatus').textContent='أدخل رابط المحاضرة المباشرة.';return}
   const unit_id=$('lessonUnit').value || null;
-   const payload={course_id,unit_id,title,lesson_type:type,live_url:type==='recorded'?null:(link||null),video_id:videoId,published:true,is_published:true,sort_order:0};
-  const {error}=await db.from('lessons').insert(payload);
-  $('adminStatus').textContent=error?'فشل نشر المحتوى: '+error.message:'تم نشر المحتوى بنجاح.';
-  if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}
+  let filePath=null;
+  const saveButton=$('saveLesson'); saveButton.disabled=true;
+  try{
+    if(file){
+      $('adminStatus').textContent='جارٍ رفع الملف إلى المنصة...';
+      const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'attachment';
+      filePath=course_id+'/'+crypto.randomUUID()+'-'+safeName;
+      const {error:uploadError}=await db.storage.from('academy-files').upload(filePath,file,{contentType:file.type,upsert:false});
+      if(uploadError) throw uploadError;
+    }
+    const payload={course_id,unit_id,title,lesson_type:type,live_url:type==='recorded'?null:(filePath?null:(link||null)),file_path:filePath,video_id:videoId,published:true,is_published:true,sort_order:0};
+    const {error}=await db.from('lessons').insert(payload);
+    if(error){
+      if(filePath) await db.storage.from('academy-files').remove([filePath]);
+      throw error;
+    }
+    $('adminStatus').textContent='تم نشر المحتوى بنجاح.';
+    $('lessonTitle').value='';$('lessonLink').value='';if($('lessonFile'))$('lessonFile').value='';
+    await loadAdminData();await loadResources();
+  }catch(error){
+    console.error('نشر المحتوى:',error);
+    $('adminStatus').textContent='تعذر نشر المحتوى: '+(error.message||'تحقق من إعداد مساحة تخزين الملفات.');
+  }finally{saveButton.disabled=false}
 };
 setupExamAdmin();
 

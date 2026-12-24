@@ -249,9 +249,12 @@
   <option value="homework">واجب</option>
   <option value="announcement">إعلان</option>
 </select>
-    <label>رابط YouTube أو رابط المحتوى</label>
-    <input id="lessonLink" type="url" placeholder="الصق رابط YouTube للمحاضرة أو رابط الملف">
-    <p class="muted">للمحاضرة المسجلة: الصق رابط YouTube، واجعل الفيديو «غير مدرج» مع تفعيل السماح بالتضمين من YouTube Studio.</p>
+    <label>رفع ملف أو صورة من جهازك</label>
+    <input id="lessonFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp,application/pdf">
+    <p class="muted">ارفع الملزمة PDF أو صورة JPG / PNG / WebP أو ملف الواجب مباشرة من جهازك (حتى 20 ميغابايت).</p>
+    <label>رابط YouTube (للمحاضرات فقط) أو رابط خارجي اختياري</label>
+    <input id="lessonLink" type="url" placeholder="رابط YouTube للمحاضرة المسجلة أو المباشرة">
+    <p class="muted">للمحاضرة المسجلة: الصق رابط YouTube واجعل الفيديو «غير مدرج» مع السماح بالتضمين.</p>
     <button class="gold" id="saveLesson" type="button">إضافة المحتوى</button>
     <p id="adminStatus"></p>
   </div>
