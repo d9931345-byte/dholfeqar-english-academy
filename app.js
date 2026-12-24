@@ -758,7 +758,7 @@ async function loadCourseUnits(courseId) {
     const target = section.querySelector('.unit-lessons');
     if (lessonError) { target.textContent = 'تعذر تحميل محتويات هذه الوحدة.'; continue; }
     const lessonRows = await Promise.all((lessons || []).map(async item => {
-      if (!item.file_path || /^https?:\\/\\//i.test(item.file_path)) return {...item, file_url:item.file_path || null};
+      if (!item.file_path || item.file_path.startsWith('http')) return {...item, file_url:item.file_path || null};
       const {data: signed, error: signedError} = await db.storage.from('academy-files').createSignedUrl(item.file_path, 3600);
       if (signedError) { console.warn('تعذر إنشاء رابط الملف:', signedError.message); return {...item, file_url:null}; }
       return {...item, file_url:signed?.signedUrl || null};
@@ -837,7 +837,8 @@ function renderLessonCard(x, completed = false, canTrackProgress = false, course
       '" title="' + escapeHtml(x.title) + '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>';
   } else {
     const url = x.file_url || x.live_url || '';
-    const isImageFile = x.lesson_type === 'image' || /\\.(png|jpe?g|webp)(?:\\?|$)/i.test(x.file_path || x.live_url || '');
+    const fileName = (x.file_path || x.live_url || '').toLowerCase().split('?')[0];
+    const isImageFile = x.lesson_type === 'image' || ['.png','.jpg','.jpeg','.webp'].some(ext => fileName.endsWith(ext));
     if (url && isImageFile) {
       content = '<a class="lesson-image-link" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer"><img class="lesson-attachment-image" src="' + escapeHtml(url) + '" alt="' + escapeHtml(x.title) + '" loading="lazy"></a>';
     } else if (url) {
