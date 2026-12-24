@@ -42,6 +42,7 @@
   <button data-page="materials">الملازم</button>
   <button data-page="examCenter">مركز الاختبارات</button>
   <button data-page="studentResults">نتائجي</button>
+<button data-page="quickQuestions">⚡ الأسئلة المباشرة</button>
 
 
 
@@ -148,7 +149,7 @@
         <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('students')" aria-label="فتح ملفات الطلاب والاشتراكات"><span>🎓</span><small>اشتراكات نشطة · ملفات الطلاب</small><strong id="statActiveEnrollments">—</strong></button>
         <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('payments')" aria-label="فتح طلبات الدفع"><span>💳</span><small>طلبات دفع معلّقة · مراجعة الطلبات</small><strong id="statPendingPayments">—</strong></button>
         <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('courses')" aria-label="فتح إدارة الدورات"><span>📚</span><small>الدورات · إدارة المحتوى</small><strong id="statCourses">—</strong></button>
-        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('exams')" aria-label="فتح إدارة الاختبارات"><span>📝</span><small>الاختبارات · إدارة الاختبارات</small><strong id="statExams">—</strong></button>
+        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('exams')" aria-label="فتح إدارة الاختبارات"><span>📝</span><small>الاختبارات · إدارة الاختبارات</small><strong id="statExams">—</strong></button><button class="admin-section-card" type="button" onclick="showAdminSection('quickQuestions')"><span class="admin-section-icon">⚡</span><strong>الأسئلة المباشرة والاستفتاءات</strong><small>إنشاء أسئلة عامة ومتابعة التصويت والنقاط</small></button>
       </div>
     </section>
     <p class="muted">اختر القسم الذي تريد إدارته.</p>
@@ -368,6 +369,7 @@
     <div id="studentProfileDetails" class="student-profile-details hidden"></div>
   </div>
   </div>
+<div id="adminQuickQuestionsSection" class="admin-subsection hidden"><div class="admin-subsection-heading"><button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button><h3>إدارة الأسئلة المباشرة</h3></div><div class="panel"><h3>إنشاء سؤال أو استفتاء</h3><label>نوع المشاركة</label><select id="quickAdminType"><option value="quiz">سؤال تعليمي بتصحيح فوري ونقاط</option><option value="poll">استفتاء عام بلا إجابة صحيحة</option></select><label>نص السؤال</label><textarea id="quickAdminQuestion" rows="3" maxlength="1200"></textarea><label>الخيارات (كل خيار في سطر مستقل)</label><textarea id="quickAdminOptions" rows="5" placeholder="الخيار الأول&#10;الخيار الثاني&#10;الخيار الثالث&#10;الخيار الرابع"></textarea><div id="quickAdminCorrectWrap"><label>رقم الإجابة الصحيحة</label><select id="quickAdminCorrect"><option value="0">الخيار الأول</option><option value="1">الخيار الثاني</option><option value="2">الخيار الثالث</option><option value="3">الخيار الرابع</option><option value="4">الخيار الخامس</option><option value="5">الخيار السادس</option><option value="6">الخيار السابع</option><option value="7">الخيار الثامن</option></select></div><label class="quick-check-label"><input id="quickAdminMultiple" type="checkbox"> السماح باختيار أكثر من إجابة</label><label>نقاط الإجابة الصحيحة</label><input id="quickAdminPoints" type="number" min="1" max="100" value="5"><label>موعد إغلاق السؤال (اختياري)</label><input id="quickAdminClose" type="datetime-local"><label class="quick-check-label"><input id="quickAdminPublished" type="checkbox" checked> نشر السؤال مباشرة</label><button class="gold" id="quickAdminCreate" type="button">نشر السؤال</button><p id="quickAdminStatus" class="muted"></p></div><div class="panel"><div class="quick-toolbar"><h3>الأسئلة المنشورة والمسودات</h3><button class="outline" id="quickAdminRefresh" type="button">تحديث القائمة</button></div><div id="quickAdminList"></div></div></div>
 </section>
 
 <section id="adminProgressReportsSection" class="admin-subsection hidden">
@@ -405,6 +407,7 @@
   <div class="panel"><p id="studentResultsStatus" class="muted" aria-live="polite">جارٍ تحميل نتائجك...</p><div id="studentResultsList"></div></div>
 </section>
 
+<section id="quickQuestions" class="page hidden"><div class="quick-hero"><span class="eyebrow">QUICK QUESTIONS</span><h2>الأسئلة المباشرة</h2><p>شارك في الاستفتاءات، اختبر معلوماتك، وشاهد النتيجة فور اختيارك.</p><div class="quick-hero-stats"><span>🌍 متاح للجميع</span><span>⚡ تصحيح فوري</span><span>🏆 نقاط للطلاب</span></div></div><div class="quick-toolbar"><div><h3>الأسئلة المنشورة</h3><p class="muted">يمكنك المشاركة كزائر أو بحسابك.</p></div><button class="outline" id="quickRefresh" type="button">↻ تحديث</button></div><p id="quickPublicStatus" class="muted">جارٍ تحميل الأسئلة...</p><div id="quickQuestionList" class="quick-question-list"></div><section class="quick-leaderboard panel"><div class="quick-toolbar"><h3>🏆 لوحة المتصدرين</h3><button class="outline" id="quickLeaderboardRefresh" type="button">تحديث</button></div><div id="quickLeaderboardList">جارٍ تحميل الترتيب...</div></section></section>
 <section id="examCenter" class="page hidden"><div class="exam-center-hero"><span class="eyebrow">EXAM CENTER</span><h2>مركز الاختبارات المجانية</h2><p>اختبارات مجانية للطلاب المقبولين في الأكاديمية، دون الحاجة إلى الاشتراك في دورة تعليمية.</p></div><div id="examCenterLoginNote" class="warning hidden">سجّل الدخول بحساب طالب تمت الموافقة عليه للوصول إلى الاختبارات.</div><div class="panel exam-center-panel"><h3>الاختبارات حسب المرحلة</h3><div id="examCenterStages">جارٍ تحميل المراحل...</div></div><div class="panel exam-center-panel"><h3>الاختبارات المتاحة</h3><div id="examCenterExams">جارٍ تحميل الاختبارات...</div></div><div class="panel exam-center-panel"><h3>منطقة الاختبار والنتائج</h3><div id="studentExamArea">اختر اختباراً من القائمة أعلاه.</div></div></section>
 </main>
 <section id="account" class="page hidden">
