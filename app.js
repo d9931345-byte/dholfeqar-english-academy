@@ -663,26 +663,75 @@ async function loadCourses(){
     .or('published.eq.true,is_published.eq.true');
   if(activeCourseStage) query = query.eq('stage', activeCourseStage);
   const {data,error}=await query.order('created_at',{ascending:false});
-
   if(error){
     console.error(error);
     $('courseList').innerHTML='<p>تعذر تحميل الدورات حالياً.</p>';
     return;
   }
-
   const rows=data||[];
   const heading = $('courseStageHeading');
   if (heading) heading.textContent = activeCourseStage ? 'دورات ' + activeCourseStage : 'جميع الدورات التعليمية';
-
   $('courseList').innerHTML=rows.length?rows.map(c=>`
-    <article class="listitem" onclick="openCourse('${c.id}')" style="cursor:pointer">
-      <b>${escapeHtml(c.title)}</b>
+    <article class="course-folder" onclick="openCourse('${c.id}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCourse('${c.id}')}">
+      <div class="course-folder-icon" aria-hidden="true">📁</div>
+      <div class="course-folder-info"><b>${escapeHtml(c.title)}</b>
       <p>${escapeHtml(c.description||'')}</p>
-      <span class="tag">${c.is_free?'مجانية':Number(c.price_iqd||0).toLocaleString('en-US')+' د.ع'}</span>
-      <p>اضغط لعرض المحاضرات ←</p>
+      <span class="tag">${c.is_free?'مجانية':Number(c.price_iqd||0).toLocaleString('en-US')+' د.ع'}</span></div>
+      <span class="course-folder-arrow" aria-hidden="true">‹</span>
     </article>
   `).join(''):'<p>لا توجد دورات منشورة حالياً.</p>';
 }
+
+let courseSearchTimer = null;
+async function searchAcademyCourses(){
+  const input=$('courseSearchInput'), status=$('courseSearchStatus'), results=$('courseSearchResults');
+  const term=(input?.value||'').trim();
+  if(!term){results?.classList.add('hidden');results.innerHTML='';status.textContent='';return;}
+  if(term.length<2){status.textContent='اكتب حرفين على الأقل للبحث.';results.classList.add('hidden');return;}
+  status.textContent='جارٍ البحث في المحتوى...';results.classList.remove('hidden');
+  const pattern='%'+term.replace(/[%,()]/g,' ')+'%';
+  const [coursesResult,unitsResult,lessonsResult]=await Promise.all([
+    db.from('courses').select('id,title,description').or('published.eq.true,is_published.eq.true').ilike('title',pattern).limit(15),
+    db.from('units').select('id,title,course_id').or('published.eq.true,is_published.eq.true').ilike('title',pattern).limit(25),
+    db.from('lessons').select('id,title,course_id,unit_id,lesson_type').or('published.eq.true,is_published.eq.true').ilike('title',pattern).limit(30)
+  ]);
+  const foundCourses=coursesResult.data||[], foundUnits=unitsResult.data||[], foundLessons=lessonsResult.data||[];
+  const courseIds=[...new Set([...foundUnits.map(x=>x.course_id),...foundLessons.map(x=>x.course_id)])];
+  let parentCourses=[];
+  if(courseIds.length){
+    const {data}=await db.from('courses').select('id,title').in('id',courseIds);
+    parentCourses=data||[];
+  }
+  const courseName=id=>[...foundCourses,...parentCourses].find(c=>c.id===id)?.title||'دورة تعليمية';
+  const unitIds=[...new Set(foundLessons.map(x=>x.unit_id).filter(Boolean))];
+  let parentUnits=[];
+  if(unitIds.length){const {data}=await db.from('units').select('id,title').in('id',unitIds);parentUnits=data||[];}
+  const unitName=id=>parentUnits.find(u=>u.id===id)?.title||'';
+  const items=[
+    ...foundCourses.map(c=>({type:'دورة',title:c.title,path:'',courseId:c.id})),
+    ...foundUnits.map(u=>({type:'وحدة',title:u.title,path:courseName(u.course_id),courseId:u.course_id})),
+    ...foundLessons.map(l=>({type:(l.lesson_type==='recorded'||l.lesson_type==='live')?'محاضرة':'درس',title:l.title,path:courseName(l.course_id)+(unitName(l.unit_id)?' ← '+unitName(l.unit_id):''),courseId:l.course_id}))
+  ];
+  const unique=items.filter((item,index)=>items.findIndex(x=>x.type===item.type&&x.title===item.title&&x.courseId===item.courseId)===index);
+  if(coursesResult.error&&unitsResult.error&&lessonsResult.error){status.textContent='تعذر البحث حالياً. حاول مرة أخرى.';results.innerHTML='';return;}
+  status.textContent=unique.length?'نتائج البحث: '+unique.length:'لا توجد نتائج مطابقة.';
+  results.innerHTML=unique.map(item=>`
+    <button type="button" class="course-search-result" data-course-id="${escapeHtml(item.courseId)}">
+      <span class="course-search-result-type">${escapeHtml(item.type)}</span><span><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.path||'افتح الدورة لعرض محتواها')}</small></span><span aria-hidden="true">←</span>
+    </button>`).join('');
+  results.querySelectorAll('[data-course-id]').forEach(button=>button.addEventListener('click',()=>openCourse(button.dataset.courseId)));
+}
+$('courseSearchInput')?.addEventListener('input',()=>{
+  clearTimeout(courseSearchTimer);
+  courseSearchTimer=setTimeout(searchAcademyCourses,280);
+});
+$('clearCourseSearch')?.addEventListener('click',()=>{
+  $('courseSearchInput').value='';
+  $('courseSearchResults').classList.add('hidden');
+  $('courseSearchResults').innerHTML='';
+  $('courseSearchStatus').textContent='';
+  $('courseSearchInput').focus();
+});
 
 let selectedCourseId = null;
 
@@ -749,15 +798,27 @@ async function loadCourseUnits(courseId) {
   for (const unit of units) {
     const section = document.createElement('section');
     section.className = 'unit-card';
-    section.innerHTML = '<h3>' + escapeHtml(unit.title) + '</h3>' +
-      (unit.description ? '<p>' + escapeHtml(unit.description) + '</p>' : '') +
-      '<div class="unit-lessons muted">جارٍ تحميل المحتوى...</div>';
+    section.dataset.unitId = unit.id;
+    section.classList.add('unit-folder');
+    section.innerHTML = '<button class="unit-folder-toggle" type="button" aria-expanded="false"><span class="unit-folder-icon" aria-hidden="true">📂</span><span class="unit-folder-copy"><b>' + escapeHtml(unit.title) + '</b>' +
+      (unit.description ? '<small>' + escapeHtml(unit.description) + '</small>' : '') +
+      '</span><span class="unit-folder-chevron" aria-hidden="true">⌄</span></button>' +
+      '<div class="unit-folder-content hidden"><div class="unit-lessons muted">جارٍ تحميل المحتوى...</div></div>';
+    const unitToggle=section.querySelector('.unit-folder-toggle');
+    const unitContent=section.querySelector('.unit-folder-content');
+    unitToggle.addEventListener('click',()=>{
+      const isOpen=unitToggle.getAttribute('aria-expanded')==='true';
+      unitToggle.setAttribute('aria-expanded',String(!isOpen));
+      unitContent.classList.toggle('hidden',isOpen);
+      section.classList.toggle('unit-folder-open',!isOpen);
+    });
     box.appendChild(section);
     const { data: lessons, error: lessonError } = await db.from('lessons')
       .select('id,title,lesson_type,live_url,file_path,video_id,sort_order')
       .eq('course_id', courseId).eq('unit_id', unit.id)
       .or('published.eq.true,is_published.eq.true').order('sort_order',{ascending:true});
     const target = section.querySelector('.unit-lessons');
+    const unitContent = section.querySelector('.unit-folder-content');
     if (lessonError) { target.textContent = 'تعذر تحميل محتويات هذه الوحدة.'; continue; }
     const lessonRows = await Promise.all((lessons || []).map(async item => {
       if (!item.file_path || item.file_path.startsWith('http')) return {...item, file_url:item.file_path || null};
@@ -785,7 +846,7 @@ async function loadCourseUnits(courseId) {
         Number(exam.duration_minutes || 20) + ' دقيقة • درجة النجاح ' +
         Number(exam.pass_mark || 50) + '%</p><button class="gold" type="button" data-start-exam="' +
         exam.id + '">ابدأ الاختبار</button></article>').join('');
-      section.appendChild(examWrap);
+      unitContent.appendChild(examWrap);
       examWrap.querySelectorAll('[data-start-exam]').forEach(btn =>
         btn.onclick = () => startStudentExam(btn.dataset.startExam));
     }
