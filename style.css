@@ -869,3 +869,16 @@ button:focus-visible,.course:focus-visible{
 .quick-leaderboard{margin-top:22px}.quick-leaderboard-list{display:grid;gap:8px}.quick-leader-row{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;padding:12px;border:1px solid #edf0f4;border-radius:12px}.quick-leader-row>b{color:#b18a3f}.quick-leader-row strong{color:#183b60}.quick-leader-row small{grid-column:2/-1;color:#718096}
 .quick-admin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid #edf0f4}.quick-admin-row>div{display:grid;gap:5px}.quick-admin-row small{color:#718096}.quick-check-label{display:flex;align-items:center;gap:9px;margin:12px 0}.quick-check-label input{width:18px;min-height:18px}
 @media(max-width:600px){.quick-hero{padding:21px}.quick-toolbar{align-items:flex-start}.quick-question-card{padding:15px}.quick-card-footer{align-items:flex-start;flex-direction:column}.quick-leader-row{grid-template-columns:32px 1fr auto;font-size:13px}.quick-admin-row{align-items:flex-start}}
+
+
+/* Add academy to phone button and installation guide */
+.install-academy-button{background:#d8b66d!important;border-color:#d8b66d!important;color:#102746!important;font-weight:800;white-space:normal!important;line-height:1.4}
+.install-help-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(7,20,38,.66)}
+.install-help-backdrop.hidden{display:none}
+.install-help-card{position:relative;width:min(100%,430px);padding:28px 22px 22px;border-radius:22px;background:#fff;color:#172638;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.25)}
+.install-help-close{position:absolute;top:10px;inset-inline-end:12px;border:0;background:#eef2f6;color:#183b60;border-radius:50%;width:36px;height:36px;font-size:25px;line-height:1;cursor:pointer}
+.install-help-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;border-radius:17px;background:#183b60;color:#d8b66d;font-size:32px}
+.install-help-card h2{margin:8px 0;color:#183b60;font-size:22px}
+.install-help-card p{color:#687789;font-size:14px;line-height:1.8}
+.install-help-card ol{margin:18px 0;padding:0 22px 0 0;text-align:right;color:#34465b;line-height:2.1;font-size:14px}
+@media(max-width:680px){.header{flex-wrap:wrap}.install-academy-button{order:5;flex:1 1 100%;width:100%}}
