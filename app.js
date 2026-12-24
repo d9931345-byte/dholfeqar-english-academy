@@ -10,7 +10,7 @@ const courses = [
 ];
 const $ = id => document.getElementById(id);
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
-function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));if(id==='examCenter'&&typeof loadExamCenter==='function')loadExamCenter();window.scrollTo({top:0,behavior:'smooth'})}
+function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));if(id==='examCenter'&&typeof loadExamCenter==='function')loadExamCenter();if(id==='studentResults'&&typeof loadStudentExamResults==='function')loadStudentExamResults();window.scrollTo({top:0,behavior:'smooth'})}
 window.go=go;
 
 function showAdminSection(section) {
@@ -1245,6 +1245,56 @@ async function startStudentExam(examId){
 }
 window.startStudentExam=startStudentExam;
 
+
+async function loadStudentExamResults(){
+  const status=$('studentResultsStatus'), list=$('studentResultsList'), summary=$('studentResultsSummary');
+  if(!status||!list||!summary)return;
+  status.textContent='جارٍ تحميل نتائجك...';list.innerHTML='';summary.innerHTML='';
+  const {data:{user}}=await db.auth.getUser();
+  if(!user){status.textContent='سجّل الدخول بحساب الطالب لعرض نتائجك.';return;}
+  const {data:profile,error:profileError}=await db.from('profiles').select('role,approval_status').eq('id',user.id).maybeSingle();
+  if(profileError||profile?.role!=='student'||profile?.approval_status!=='approved'){
+    status.textContent='هذه الصفحة متاحة لحسابات الطلاب المقبولة فقط.';return;
+  }
+  const {data:attempts,error}=await db.from('exam_attempts')
+    .select('id,exam_id,score,total_points,submitted_at')
+    .eq('student_id',user.id).not('submitted_at','is',null)
+    .order('submitted_at',{ascending:false}).limit(100);
+  if(error){status.textContent='تعذر تحميل النتائج. تحقق من صلاحيات عرض نتائج حسابك.';return;}
+  const rows=attempts||[];
+  if(!rows.length){
+    summary.innerHTML='<div class="exam-result-stat"><b>0</b><span>اختبارات مكتملة</span></div><div class="exam-result-stat"><b>—</b><span>متوسط الدرجات</span></div>';
+    status.textContent='لم تُكمل أي اختبار بعد. ستظهر نتائجك هنا بعد تسليم أول اختبار.';
+    return;
+  }
+  const examIds=[...new Set(rows.map(x=>x.exam_id).filter(Boolean))];
+  const {data:exams,error:examError}=examIds.length
+    ?await db.from('exams').select('id,title,stage,pass_mark').in('id',examIds)
+    :{data:[],error:null};
+  if(examError){status.textContent='تعذر تحميل أسماء الاختبارات؛ أعد المحاولة لاحقاً.';return;}
+  const examMap=Object.fromEntries((exams||[]).map(x=>[x.id,x]));
+  const results=rows.map(a=>{
+    const exam=examMap[a.exam_id]||{};
+    const score=Number(a.score||0),total=Number(a.total_points||0);
+    const percent=total>0?Math.round(score/total*100):0;
+    const passMark=Number(exam.pass_mark??50);
+    return {...a,title:exam.title||'اختبار',stage:exam.stage||'',score,total,percent,passed:percent>=passMark,passMark};
+  });
+  const passed=results.filter(x=>x.passed).length;
+  const average=Math.round(results.reduce((sum,x)=>sum+x.percent,0)/results.length);
+  summary.innerHTML='<div class="exam-result-stat"><b>'+results.length+'</b><span>اختبارات مكتملة</span></div>'+
+    '<div class="exam-result-stat"><b>'+passed+'</b><span>اختبارات ناجحة</span></div>'+
+    '<div class="exam-result-stat"><b>'+average+'%</b><span>متوسط النسب</span></div>';
+  status.textContent='عرض '+results.length+' من أحدث نتائجك.';
+  list.innerHTML=results.map((r,i)=>'<article class="exam-result-card">'+
+    '<div class="exam-result-card-top"><div><small>اختبار '+(i+1)+'</small><h3>'+escapeHtml(r.title)+'</h3>'+
+    '<p>'+escapeHtml(r.stage||'اختبار مستقل')+' • '+new Date(r.submitted_at).toLocaleDateString('ar-IQ')+'</p></div>'+
+    '<span class="exam-result-status '+(r.passed?'passed':'failed')+'">'+(r.passed?'ناجح':'لم يجتز')+'</span></div>'+
+    '<div class="exam-result-score"><strong>'+r.score+' / '+r.total+'</strong><b>'+r.percent+'%</b></div>'+
+    '<div class="progress-track" role="progressbar" aria-label="نسبة نتيجة الاختبار" aria-valuenow="'+r.percent+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+r.percent+'%"></span></div>'+
+    '<small>درجة النجاح المطلوبة: '+r.passMark+'%</small></article>').join('');
+}
+$('refreshStudentResults')?.addEventListener('click',loadStudentExamResults);
 
 const examCenterStages=['السادس الإعدادي','الخامس الإعدادي','الثالث المتوسط','دورة التأسيس'];
 let examCenterRows=[];
