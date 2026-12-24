@@ -33,6 +33,7 @@
       <div id="notificationList" aria-live="polite"><p class="muted">سجّل الدخول لعرض الإشعارات.</p></div>
     </div>
   </div>
+  <button class="outline install-academy-button" id="installAcademyButton" type="button">＋ أضف الأكاديمية إلى هاتفك</button>
   <button class="outline" id="loginTop">دخول الطالب</button>
   <button class="outline" id="adminLoginTop">دخول المدير</button>
 </header>
@@ -471,6 +472,17 @@
 </section>
 
 <div id="toast"></div>
+
+<div class="install-help-backdrop hidden" id="installHelp" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle">
+  <div class="install-help-card">
+    <button class="install-help-close" id="closeInstallHelp" type="button" aria-label="إغلاق">×</button>
+    <div class="install-help-icon">⌂</div>
+    <h2 id="installHelpTitle">أضف الأكاديمية إلى هاتفك</h2>
+    <p id="installHelpIntro">ثبّت اختصار المنصة على الشاشة الرئيسية لتصل إليها بسرعة، دون الحاجة إلى متجر التطبيقات.</p>
+    <ol id="installHelpSteps"></ol>
+    <button class="gold wide" id="installHelpDone" type="button">فهمت</button>
+  </div>
+</div>
 
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="app.js"></script>
