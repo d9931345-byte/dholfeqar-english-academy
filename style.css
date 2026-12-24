@@ -915,3 +915,53 @@ button:focus-visible,.course:focus-visible{
  .masthead-copy h1{font-size:18px}
  .masthead-copy p{font-size:7px;letter-spacing:.6px}
 }
+
+
+/* Refined compact academy header — iPhone-first */
+.academy-masthead{
+  min-height:0!important;
+  padding:19px 18px 17px!important;
+  border-bottom:2px solid #d8b66d!important;
+  background:linear-gradient(115deg,#102746 0%,#183b60 58%,#102746 100%)!important;
+}
+.masthead-copy{padding:0!important}
+.masthead-cap{font-size:19px!important;margin:0 0 5px!important;transform:none!important}
+.masthead-copy h1{font-size:clamp(20px,3.2vw,34px)!important;line-height:1.35!important}
+.masthead-copy p{font-size:clamp(9px,1.4vw,13px)!important;letter-spacing:1.7px!important;margin-top:5px!important}
+.masthead-swoosh{display:none!important}
+.header{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:9px!important;
+  padding:13px max(16px,env(safe-area-inset-left))!important;
+  background:#102746!important;
+}
+.header .brand{display:none!important}
+.header>button,.header .notification-center{min-width:0!important;width:100%!important}
+.header .notification-center{display:flex!important;justify-content:stretch!important}
+.header .notification-toggle{width:100%!important;min-width:0!important}
+.header .install-academy-button{order:initial!important;grid-column:auto!important;flex:auto!important}
+.header>button{white-space:normal!important;line-height:1.35!important;font-size:13px!important;padding:10px 7px!important;min-height:44px!important}
+.header .notification-toggle{white-space:normal!important;line-height:1.35!important;font-size:13px!important;padding:10px 7px!important;min-height:44px!important}
+.nav{
+  position:sticky!important;top:0!important;z-index:20!important;
+  display:flex!important;justify-content:flex-start!important;
+  gap:7px!important;padding:9px 12px!important;
+  overflow-x:auto!important;overscroll-behavior-x:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+.nav button{flex:0 0 auto!important;min-height:42px!important;padding:9px 13px!important;font-size:13px!important}
+@media(max-width:650px){
+  .academy-masthead{padding:16px 12px 14px!important}
+  .masthead-cap{font-size:16px!important;margin-bottom:4px!important}
+  .masthead-copy h1{font-size:clamp(19px,5.4vw,25px)!important}
+  .masthead-copy p{font-size:8px!important;letter-spacing:1.1px!important}
+  .header{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:12px 14px!important}
+  .header>button,.header .notification-toggle{min-height:43px!important;font-size:12px!important;padding:9px 6px!important}
+  .header .notification-center{grid-column:auto!important}
+  .header .install-academy-button{grid-column:auto!important;width:100%!important}
+  .nav{padding:8px 10px!important;gap:6px!important}
+  .nav button{min-height:40px!important;padding:8px 11px!important;font-size:12px!important}
+}
