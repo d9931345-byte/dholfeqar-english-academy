@@ -1694,7 +1694,7 @@ function setupQuickQuestions(){
  $('quickRefresh')?.addEventListener('click',()=>{loadQuickQuestions();loadQuickLeaderboard()});
  $('quickLeaderboardRefresh')?.addEventListener('click',loadQuickLeaderboard);
  $('quickAdminRefresh')?.addEventListener('click',loadAdminQuickQuestions);
- $('quickAdminType')?.addEventListener('change',()=>$('quickAdminCorrectWrap').classList.toggle('hidden',$('quickAdminType').value==='poll'));
+ $('quickAdminType')?.addEventListener('change',()=>{const poll=$('quickAdminType').value==='poll';$('quickAdminCorrectWrap').classList.toggle('hidden',poll);$('quickAdminMultipleWrap')?.classList.toggle('hidden',!poll)});
  $('quickAdminCreate')?.addEventListener('click',async()=>{
   const status=$('quickAdminStatus'),type=$('quickAdminType').value,question=$('quickAdminQuestion').value.trim(),options=$('quickAdminOptions').value.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
   if(!question||options.length<2||options.length>8){status.textContent='اكتب السؤال وأدخل من خيارين إلى ثمانية خيارات.';return}
