@@ -1715,45 +1715,27 @@ $('materialsStage')?.addEventListener('change',loadResources);
 $('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
 $('saveLesson').onclick=async()=>{
   if(!window.__isAcademyAdmin)return go('adminLogin');
-  const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim(),file=$('lessonFile')?.files?.[0]||null;
+  const title=$('lessonTitle').value.trim(),course_id=$('lessonCourse').value,type=$('lessonType').value,link=$('lessonLink').value.trim();
   if(!title||!course_id){$('adminStatus').textContent='أدخل عنوان المحتوى واختر الدورة.';return}
-  if(['pdf','homework','image'].includes(type)&&!file&&!link){$('adminStatus').textContent='اختر ملفاً من جهازك لإضافته إلى المحتوى.';return}
-  if(file){
-    const allowed=['application/pdf','image/jpeg','image/png','image/webp'];
-    if(!allowed.includes(file.type)){ $('adminStatus').textContent='نوع الملف غير مدعوم. اختر PDF أو JPG أو PNG أو WebP.';return; }
-    if(file.size>20*1024*1024){ $('adminStatus').textContent='حجم الملف أكبر من 20 ميغابايت.';return; }
-    if(type==='pdf'&&file.type!=='application/pdf'){ $('adminStatus').textContent='اختر ملف PDF لهذا النوع.';return; }
-    if(type==='image'&&!file.type.startsWith('image/')){ $('adminStatus').textContent='اختر صورة JPG أو PNG أو WebP.';return; }
-  }
+  if(['pdf','homework','image'].includes(type)&&!link){$('adminStatus').textContent='أدخل رابط الملف أو المحتوى المطلوب.';return}
   let videoId=null;
   if(type==='recorded'){
     videoId=getYouTubeVideoId(link);
     if(!videoId){$('adminStatus').textContent='أدخل رابط YouTube صحيحاً للمحاضرة المسجلة.';return}
   }
-  if(type==='live'&&!link&&!file){$('adminStatus').textContent='أدخل رابط المحاضرة المباشرة.';return}
+  if(type==='live'&&!link){$('adminStatus').textContent='أدخل رابط المحاضرة المباشرة.';return}
   const unit_id=$('lessonUnit').value || null;
-  let filePath=null;
   const saveButton=$('saveLesson'); saveButton.disabled=true;
   try{
-    if(file){
-      $('adminStatus').textContent='جارٍ رفع الملف إلى المنصة...';
-      const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'attachment';
-      filePath=course_id+'/'+crypto.randomUUID()+'-'+safeName;
-      const {error:uploadError}=await db.storage.from('academy-files').upload(filePath,file,{contentType:file.type,upsert:false});
-      if(uploadError) throw uploadError;
-    }
-    const payload={course_id,unit_id,title,lesson_type:type,live_url:type==='recorded'?null:(filePath?null:(link||null)),file_path:filePath,video_id:videoId,published:true,is_published:true,sort_order:0};
+    const payload={course_id,unit_id,title,lesson_type:type,live_url:link||null,file_path:null,video_id:videoId,published:true,is_published:true,sort_order:0};
     const {error}=await db.from('lessons').insert(payload);
-    if(error){
-      if(filePath) await db.storage.from('academy-files').remove([filePath]);
-      throw error;
-    }
+    if(error) throw error;
     $('adminStatus').textContent='تم نشر المحتوى بنجاح.';
-    $('lessonTitle').value='';$('lessonLink').value='';if($('lessonFile'))$('lessonFile').value='';
+    $('lessonTitle').value='';$('lessonLink').value='';
     await loadAdminData();await loadResources();
   }catch(error){
     console.error('نشر المحتوى:',error);
-    $('adminStatus').textContent='تعذر نشر المحتوى: '+(error.message||'تحقق من إعداد مساحة تخزين الملفات.');
+    $('adminStatus').textContent='تعذر نشر المحتوى: '+(error.message||'تحقق من بيانات المحتوى.');
   }finally{saveButton.disabled=false}
 };
 setupExamAdmin();
