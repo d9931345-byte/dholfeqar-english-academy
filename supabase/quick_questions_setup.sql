@@ -135,6 +135,11 @@ returns jsonb language sql security definer set search_path=public as $$
   order by s.points desc,s.correct_answers desc,s.updated_at asc limit 20
  ) ranked;
 $$;
+grant select on public.quick_questions to anon,authenticated;
+grant insert,update,delete on public.quick_questions to authenticated;
+grant select,insert,update,delete on public.quick_question_answers to authenticated;
+grant select on public.quick_question_votes to authenticated;
+grant select on public.quick_question_scores to authenticated;
 grant execute on function public.submit_quick_question_answer(uuid,integer[],text) to anon,authenticated;
 grant execute on function public.get_quick_question_state(uuid,text) to anon,authenticated;
 grant execute on function public.get_quick_question_leaderboard() to anon,authenticated;
