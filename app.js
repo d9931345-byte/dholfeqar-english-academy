@@ -1719,6 +1719,46 @@ function setupQuickQuestions(){
 }
 setupQuickQuestions();
 
+// Add the academy to the phone home screen (PWA)
+(function setupAcademyInstall(){
+  const button=document.getElementById('installAcademyButton');
+  const help=document.getElementById('installHelp');
+  const steps=document.getElementById('installHelpSteps');
+  const close=document.getElementById('closeInstallHelp');
+  const done=document.getElementById('installHelpDone');
+  if(!button||!help||!steps)return;
+  let installPrompt=null;
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const hideButton=()=>{button.classList.add('hidden');};
+  if(isStandalone){hideButton();return;}
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    installPrompt=event;
+    button.classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled',()=>{installPrompt=null;hideButton();});
+  button.addEventListener('click',async()=>{
+    if(installPrompt){
+      const promptEvent=installPrompt;
+      installPrompt=null;
+      await promptEvent.prompt();
+      const choice=await promptEvent.userChoice;
+      if(choice&&choice.outcome==='accepted')hideButton();
+      return;
+    }
+    steps.innerHTML=isIOS
+      ? '<li>افتح رابط المنصة في متصفح <b>Safari</b>.</li><li>اضغط زر <b>المشاركة</b> أسفل الشاشة.</li><li>اختر <b>إضافة إلى الشاشة الرئيسية</b>.</li><li>اضغط <b>إضافة</b> للتأكيد.</li>'
+      : '<li>افتح المنصة في متصفح <b>Google Chrome</b>.</li><li>اضغط قائمة النقاط الثلاث أعلى المتصفح.</li><li>اختر <b>إضافة إلى الشاشة الرئيسية</b> أو <b>تثبيت التطبيق</b> إذا ظهر الخيار.</li><li>اتبع التعليمات لإضافة الأيقونة إلى هاتفك.</li>';
+    help.classList.remove('hidden');
+  });
+  const closeHelp=()=>help.classList.add('hidden');
+  close?.addEventListener('click',closeHelp);
+  done?.addEventListener('click',closeHelp);
+  help.addEventListener('click',event=>{if(event.target===help)closeHelp();});
+  button.classList.remove('hidden');
+})();
+
 (async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(window.__academyStudentSession?'account':'home')}
   await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>{
     let updateNotice=null, refreshing=false, hadController=!!navigator.serviceWorker.controller;
