@@ -9,9 +9,9 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "./assets/zulfiqar-avatar.jpg",
-      "sizes": "160x160",
-      "type": "image/jpeg",
+      "src": "./assets/academy-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
