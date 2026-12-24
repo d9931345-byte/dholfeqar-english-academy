@@ -1,7 +1,7 @@
 // DHOLFEQAR ENGLISH ACADEMY — Supabase-connected version
 const SUPABASE_URL = 'https://zgaedqrrbneesvlsuylp.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 const courses = [
  {id:'six',name:'السادس الإعدادي',en:'Sixth Preparatory',desc:'المنهج والقواعد والأدب والإنشاء.',ico:'🎓'},
  {id:'five',name:'الخامس الإعدادي',en:'Fifth Preparatory',desc:'شرح الوحدات والتمارين والواجبات.',ico:'📘'},
@@ -1564,7 +1564,7 @@ $('saveLesson').onclick=async()=>{
   if(!error){$('lessonTitle').value='';$('lessonLink').value='';await loadAdminData();await loadResources()}
 };
 setupExamAdmin();
-(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user)await loadAcademyNotifications();go('home')}
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go('home')}
   await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>{
     let updateNotice=null, refreshing=false, hadController=!!navigator.serviceWorker.controller;
     const showUpdateNotice=()=>{
