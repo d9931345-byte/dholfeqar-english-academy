@@ -83,7 +83,12 @@
 </section>
 
 <section id="courses" class="page hidden">
-  <div class="heading"><h2 id="courseStageHeading">جميع الدورات التعليمية</h2>
+  <div class="heading"><h2 id="courseStageHeading">جميع الدورات التعليمية</h2></div>
+  <div class="course-search-panel">
+    <label for="courseSearchInput">ابحث في الدورات والوحدات والدروس والمحاضرات</label>
+    <div class="course-search-control"><input id="courseSearchInput" type="search" placeholder="اكتب اسم الدورة أو الوحدة أو الدرس..." autocomplete="off"><button class="outline" id="clearCourseSearch" type="button">مسح</button></div>
+    <div id="courseSearchStatus" class="muted" aria-live="polite"></div>
+    <div id="courseSearchResults" class="course-search-results hidden"></div>
   </div>
   <div class="grid" id="courseList"></div>
 
