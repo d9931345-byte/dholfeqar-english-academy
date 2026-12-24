@@ -1660,13 +1660,14 @@ async function loadQuickQuestions(){
   opts.forEach((o,i)=>{const selected=(s.selected_options||[]).includes(i),st=quickStats(s,i),correct=(s.correct_options||[]).includes(i);html+='<label class="quick-option '+(s.has_voted?'locked ':'')+(selected?'chosen ':'')+(s.has_voted&&correct?'correct':'')+'"><input type="'+(q.allow_multiple?'checkbox':'radio')+'" name="quick-'+q.id+'" value="'+i+'" '+(selected?'checked ':'')+(s.has_voted||expired?'disabled':'')+'><span class="quick-option-text">'+escapeHtml(String(o))+'</span>'+(s.has_voted?'<span class="quick-option-result">'+st.votes+' · '+st.percent+'%</span>':'')+'<span class="quick-option-bar" style="width:'+(s.has_voted?st.percent:0)+'%"></span></label>'});
   html+='</div><div class="quick-card-footer"><span>'+Number(s.total_votes||0)+' مشاركة</span>';
   if(s.has_voted){if(q.question_type==='quiz')html+='<b class="'+(s.is_correct?'quick-correct-msg':'quick-wrong-msg')+'">'+(s.is_correct?'✓ إجابة صحيحة!':'✕ إجابة غير صحيحة')+(s.points_awarded?' +'+s.points_awarded+' نقطة':'')+'</b>';else html+='<b>تم تسجيل تصويتك</b>'}
-  else if(expired)html+='<b>انتهى التصويت</b>';else html+='<button class="gold quick-vote-btn" type="button">إرسال الإجابة</button>';
+  else if(expired)html+='<b>انتهى التصويت</b>';else if(q.allow_multiple)html+='<button class="gold quick-vote-btn" type="button">إرسال الإجابة</button>';else html+='<span class="muted">اختر إجابتك ليتم تسجيلها فوراً</span>';
   html+='</div>'+(s.has_voted&&q.question_type==='quiz'?(s.correct_options||[]).length?'<p class="quick-answer-note">الإجابة الصحيحة محددة باللون الأخضر.</p>':'':'')+'</article>';return html;
  }).join('');
- list.querySelectorAll('.quick-vote-btn').forEach(btn=>btn.addEventListener('click',async()=>{
-  const card=btn.closest('[data-quick-id]'),selected=Array.from(card.querySelectorAll('input:checked')).map(x=>Number(x.value));
+
+ async function submitQuickVote(card,btn){
+  const selected=Array.from(card.querySelectorAll('input:checked')).map(x=>Number(x.value));
   if(!selected.length){toast('اختر إجابة أولاً');return}
-  btn.disabled=true;btn.textContent='جارٍ تسجيل الإجابة...';
+  if(btn){btn.disabled=true;btn.textContent='جارٍ تسجيل الإجابة...'}else{card.querySelectorAll('input').forEach(x=>x.disabled=true)}
   const user=await quickUser(),res=await db.rpc('submit_quick_question_answer',{p_question_id:card.dataset.quickId,p_selected_options:selected,p_visitor_token:user?null:quickVisitorToken()});
   if(res.error){toast('تعذر تسجيل المشاركة: '+res.error.message);await loadQuickQuestions();return}
   if(res.data?.already_voted)toast('سبق أن شاركت في هذا السؤال');
@@ -1674,7 +1675,10 @@ async function loadQuickQuestions(){
   else if(res.data?.is_correct)toast('إجابة صحيحة!');
   else toast('تم تسجيل مشاركتك');
   await loadQuickQuestions();await loadQuickLeaderboard();
- }));
+ }
+ list.querySelectorAll('.quick-option input[type="radio"]').forEach(input=>input.addEventListener('change',()=>submitQuickVote(input.closest('[data-quick-id]'))));
+ list.querySelectorAll('.quick-vote-btn').forEach(btn=>btn.addEventListener('click',()=>submitQuickVote(btn.closest('[data-quick-id]'),btn)));
+
 }
 async function loadQuickLeaderboard(){
  const box=$('quickLeaderboardList');if(!box)return;
