@@ -818,7 +818,6 @@ async function loadCourseUnits(courseId) {
       .eq('course_id', courseId).eq('unit_id', unit.id)
       .or('published.eq.true,is_published.eq.true').order('sort_order',{ascending:true});
     const target = section.querySelector('.unit-lessons');
-    const unitContent = section.querySelector('.unit-folder-content');
     if (lessonError) { target.textContent = 'تعذر تحميل محتويات هذه الوحدة.'; continue; }
     const lessonRows = await Promise.all((lessons || []).map(async item => {
       if (!item.file_path || item.file_path.startsWith('http')) return {...item, file_url:item.file_path || null};
