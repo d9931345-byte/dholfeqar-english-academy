@@ -41,6 +41,7 @@
   <button data-page="courses">الدورات</button>
   <button data-page="materials">الملازم</button>
   <button data-page="examCenter">مركز الاختبارات</button>
+  <button data-page="studentResults">نتائجي</button>
 
 
 
@@ -395,6 +396,13 @@
 <section id="materials" class="page hidden">
   <h2>الملازم والملفات</h2>
   <div class="panel" id="resourceList">ستظهر الملفات التعليمية هنا.</div>
+</section>
+
+<section id="studentResults" class="page hidden">
+  <div class="heading"><h2>سجل نتائجي</h2><button class="outline" id="refreshStudentResults" type="button">تحديث النتائج</button></div>
+  <div class="exam-results-hero"><span class="eyebrow">MY EXAM RECORD</span><h3>إنجازاتك في الاختبارات</h3><p>تابع درجاتك ونسب نجاحك في الاختبارات التي أكملتها.</p></div>
+  <div id="studentResultsSummary" class="exam-results-summary" aria-live="polite"></div>
+  <div class="panel"><p id="studentResultsStatus" class="muted" aria-live="polite">جارٍ تحميل نتائجك...</p><div id="studentResultsList"></div></div>
 </section>
 
 <section id="examCenter" class="page hidden"><div class="exam-center-hero"><span class="eyebrow">EXAM CENTER</span><h2>مركز الاختبارات المجانية</h2><p>اختبارات مجانية للطلاب المقبولين في الأكاديمية، دون الحاجة إلى الاشتراك في دورة تعليمية.</p></div><div id="examCenterLoginNote" class="warning hidden">سجّل الدخول بحساب طالب تمت الموافقة عليه للوصول إلى الاختبارات.</div><div class="panel exam-center-panel"><h3>الاختبارات حسب المرحلة</h3><div id="examCenterStages">جارٍ تحميل المراحل...</div></div><div class="panel exam-center-panel"><h3>الاختبارات المتاحة</h3><div id="examCenterExams">جارٍ تحميل الاختبارات...</div></div><div class="panel exam-center-panel"><h3>منطقة الاختبار والنتائج</h3><div id="studentExamArea">اختر اختباراً من القائمة أعلاه.</div></div></section>
