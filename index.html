@@ -167,6 +167,7 @@
         <strong>إدارة الدورات والمحتوى</strong>
         <small>الدورات والوحدات والمحاضرات والملفات</small>
       </button>
+      <button class="admin-section-card" type="button" onclick="showAdminSection('materials')"><span class="admin-section-icon">📚</span><strong>إدارة الملازم</strong><small>رفع وتنظيم ملزمات المراحل الدراسية والصور والملفات</small></button>
       <button class="admin-section-card" type="button" onclick="showAdminSection('payments')">
         <span class="admin-section-icon">💳</span>
         <strong>طلبات الاشتراك</strong>
@@ -264,6 +265,33 @@
     <h3>المحتويات المضافة</h3>
     <div id="adminItems"></div>
   </div>
+  </div>
+
+  <div id="adminMaterialsSection" class="admin-subsection hidden">
+    <div class="admin-subsection-heading">
+      <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
+      <h3>إدارة الملازم</h3>
+    </div>
+    <div class="panel">
+      <h3>إضافة ملزمة أو ملف</h3>
+      <label for="materialTitle">عنوان الملزمة</label>
+      <input id="materialTitle" type="text" placeholder="مثال: ملزمة قواعد اللغة الإنكليزية">
+      <label for="materialStage">المرحلة الدراسية</label>
+      <select id="materialStage">
+        <option value="">اختر المرحلة</option>
+        <option value="السادس الإعدادي">السادس الإعدادي</option>
+        <option value="الخامس الإعدادي">الخامس الإعدادي</option>
+        <option value="الثالث المتوسط">الثالث المتوسط</option>
+      </select>
+      <label for="materialSubject">المادة</label>
+      <input id="materialSubject" type="text" placeholder="مثال: اللغة الإنكليزية">
+      <label for="materialFile">الملف (PDF أو صورة)</label>
+      <input id="materialFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp,application/pdf">
+      <p class="muted">ارفع ملف PDF أو صورة JPG / PNG / WebP مباشرة من جهازك، بحد أقصى 20 ميغابايت.</p>
+      <button class="gold" id="saveMaterial" type="button">رفع وإضافة إلى قسم الملازم</button>
+      <p id="materialAdminStatus" class="muted" aria-live="polite"></p>
+    </div>
+    <div class="panel"><h3>الملزمات المضافة</h3><div id="adminMaterialsList">جارٍ تحميل الملزمات...</div></div>
   </div>
 
   <div id="adminExamsSection" class="admin-subsection hidden">
@@ -408,8 +436,17 @@
 </section>
 
 <section id="materials" class="page hidden">
-  <h2>الملازم والملفات</h2>
-  <div class="panel" id="resourceList">ستظهر الملفات التعليمية هنا.</div>
+  <div class="materials-hero"><span class="eyebrow">ACADEMY LIBRARY</span><h2>مكتبة الملازم التعليمية</h2><p>اختر مرحلتك الدراسية للوصول إلى الملازم والملفات الخاصة بها.</p></div>
+  <div class="materials-stage-picker">
+    <label for="materialsStage">المرحلة الدراسية</label>
+    <select id="materialsStage">
+      <option value="">اختر المرحلة الدراسية</option>
+      <option value="السادس الإعدادي">السادس الإعدادي</option>
+      <option value="الخامس الإعدادي">الخامس الإعدادي</option>
+      <option value="الثالث المتوسط">الثالث المتوسط</option>
+    </select>
+  </div>
+  <div id="resourceList" class="materials-library"><p class="muted">اختر مرحلتك لعرض الملازم المتاحة.</p></div>
 </section>
 
 <section id="studentResults" class="page hidden">

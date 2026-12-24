@@ -24,7 +24,8 @@ function showAdminSection(section) {
     activity: $('adminActivitySection'),
     exams: $('adminExamsSection'),
     examCenter: $('adminExamCenterSection'),
-    quickQuestions: $('adminQuickQuestionsSection')
+    quickQuestions: $('adminQuickQuestionsSection'),
+    materials: $('adminMaterialsSection')
   };
   Object.entries(sections).forEach(([key, element]) => {
     if (element) element.classList.toggle('hidden', key !== section);
@@ -37,6 +38,7 @@ function showAdminSection(section) {
   if (section === 'courses') loadAdminData();
   if (section === 'exams') { loadAdminData(); loadAdminExams(); }
   if (section === 'quickQuestions') loadAdminQuickQuestions();
+  if (section === 'materials') loadAdminMaterials();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 window.showAdminSection = showAdminSection;
@@ -1024,8 +1026,21 @@ function getYouTubeVideoId(value=''){
 }
 
 async function loadResources(){
-  $('resourceList').innerHTML = '<p>افتح الدورة التي اشتركت بها لعرض المحاضرات والملفات مرتبة حسب الوحدات.</p>';
+  const box=$('resourceList');
+  if(!box)return;
+  const stage=$('materialsStage')?.value||'';
+  if(!stage){box.innerHTML='<p class="muted">اختر المرحلة الدراسية لعرض الملازم المتاحة.</p>';return}
+  box.innerHTML='<p class="muted">جارٍ تحميل الملزمات...</p>';
+  const {data,error}=await db.from('academy_materials').select('id,title,stage,subject,file_path,file_type,created_at').eq('stage',stage).order('created_at',{ascending:false});
+  if(error){box.innerHTML='<p class="muted">تعذر تحميل المكتبة. تأكد من تنفيذ إعداد قسم الملازم في Supabase.</p>';return}
+  if(!data?.length){box.innerHTML='<div class="materials-empty"><span>📚</span><b>لا توجد ملازم لهذه المرحلة حالياً</b><p>ستظهر الملفات هنا عندما تضيفها الإدارة.</p></div>';return}
+  const rows=await Promise.all(data.map(async item=>{
+    const {data:signed,error:signedError}=await db.storage.from('academy-files').createSignedUrl(item.file_path,3600);
+    return {...item,url:signedError?null:signed?.signedUrl||null};
+  }));
+  box.innerHTML=rows.map(item=>'<article class="material-card"><div class="material-card-icon">'+(item.file_type==='application/pdf'?'📕':'🖼️')+'</div><div class="material-card-info"><b>'+escapeHtml(item.title)+'</b><span>'+escapeHtml(item.subject||'')+'</span><small>'+escapeHtml(item.stage)+'</small></div>'+(item.url?'<a class="material-open" href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">فتح / تحميل</a>':'<span class="muted">تعذر فتح الملف</span>')+'</article>').join('');
 }
+
 
 
 async function loadPaymentRequests() {
@@ -1639,6 +1654,50 @@ async function loadAdminData() {
   await refreshQuestionExamChoices();
 }
 
+async function loadAdminMaterials(){
+ if(!window.__isAcademyAdmin)return;
+ const box=$('adminMaterialsList');if(!box)return;
+ box.innerHTML='<p class="muted">جارٍ تحميل الملزمات...</p>';
+ const {data,error}=await db.from('academy_materials').select('id,title,stage,subject,file_path,file_type,created_at').order('created_at',{ascending:false});
+ if(error){box.innerHTML='<p class="muted">تعذر تحميل الملزمات. تأكد من تنفيذ إعداد قسم الملازم.</p>';return}
+ if(!data?.length){box.innerHTML='<p class="muted">لم تضف أي ملزمة بعد.</p>';return}
+ box.innerHTML=data.map(x=>'<article class="listitem material-admin-row"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.stage)+' · '+escapeHtml(x.subject||'بدون مادة')+'</p><small>'+(x.file_type==='application/pdf'?'PDF':'صورة')+'</small><button class="outline" type="button" data-delete-material="'+x.id+'">حذف الملزمة</button></article>').join('');
+ box.querySelectorAll('[data-delete-material]').forEach(btn=>btn.onclick=async()=>{
+   if(!confirm('هل تريد حذف هذه الملزمة نهائياً؟'))return;
+   const id=btn.dataset.deleteMaterial,item=data.find(x=>x.id===id);if(!item)return;
+   const {error:storageError}=await db.storage.from('academy-files').remove([item.file_path]);
+   if(storageError){alert('تعذر حذف الملف من التخزين: '+storageError.message);return}
+   const {error:rowError}=await db.from('academy_materials').delete().eq('id',id);
+   if(rowError){alert('تم حذف الملف لكن تعذر حذف بياناته: '+rowError.message);return}
+   await loadAdminMaterials();await loadResources();
+ });
+}
+$('saveMaterial')?.addEventListener('click',async()=>{
+ if(!window.__isAcademyAdmin)return go('adminLogin');
+ const title=$('materialTitle').value.trim(),stage=$('materialStage').value,subject=$('materialSubject').value.trim(),file=$('materialFile').files?.[0];
+ const status=$('materialAdminStatus'),button=$('saveMaterial');
+ if(!title||!stage||!file){status.textContent='أدخل عنوان الملزمة واختر المرحلة والملف.';return}
+ const allowed=['application/pdf','image/jpeg','image/png','image/webp'];
+ if(!allowed.includes(file.type)){status.textContent='الملف غير مدعوم. اختر PDF أو JPG أو PNG أو WebP.';return}
+ if(file.size>20*1024*1024){status.textContent='حجم الملف أكبر من 20 ميغابايت.';return}
+ button.disabled=true;
+ let filePath=null;
+ try{
+  status.textContent='جارٍ رفع الملف إلى مكتبة الملازم...';
+  const stageKey=stage==='السادس الإعدادي'?'sixth':stage==='الخامس الإعدادي'?'fifth':'third';
+  const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'material';
+  filePath='library/'+stageKey+'/'+crypto.randomUUID()+'-'+safeName;
+  const {error:uploadError}=await db.storage.from('academy-files').upload(filePath,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {error:insertError}=await db.from('academy_materials').insert({title,stage,subject:subject||null,file_path:filePath,file_type:file.type});
+  if(insertError){await db.storage.from('academy-files').remove([filePath]);throw insertError}
+  status.textContent='تمت إضافة الملزمة بنجاح إلى قسم الملازم.';
+  $('materialTitle').value='';$('materialSubject').value='';$('materialFile').value='';
+  await loadAdminMaterials();if($('materialsStage')?.value===stage)await loadResources();
+ }catch(error){console.error(error);status.textContent='تعذرت إضافة الملزمة: '+(error.message||'تحقق من إعدادات التخزين والصلاحيات.')}
+ finally{button.disabled=false}
+});
+$('materialsStage')?.addEventListener('change',loadResources);
 $('saveCourse').onclick=async()=>{if(!window.__isAcademyAdmin)return go('adminLogin');const title=$('newCourseTitle').value.trim(),stage=$('newCourseStage').value.trim(),description=$('newCourseDesc').value.trim(),price=Math.max(0,Number($('newCoursePrice').value||0));if(!title||!stage){$('adminStatus').textContent='أدخل اسم الدورة والمرحلة.';return}const {error}=await db.from('courses').insert({title,stage,description,price_iqd:price,is_free:price===0,published:true,is_published:true});$('adminStatus').textContent=error?'فشل حفظ الدورة: '+error.message:'تم حفظ الدورة ونشرها بنجاح.';if(!error){$('newCourseTitle').value='';$('newCourseStage').value='';$('newCourseDesc').value='';await loadAdminData();await loadCourses()}};
 $('saveLesson').onclick=async()=>{
   if(!window.__isAcademyAdmin)return go('adminLogin');

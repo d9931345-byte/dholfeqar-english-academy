@@ -1096,3 +1096,22 @@ button:focus-visible,.course:focus-visible{
 .lesson-image-link{display:block;margin-top:12px}
 .lesson-attachment-image{display:block;width:100%;max-width:680px;max-height:520px;object-fit:contain;border-radius:13px;border:1px solid #d8b66d;background:#fff}
 #lessonFile{display:block;width:100%;padding:12px;border:1px dashed #8ca4bc;border-radius:12px;background:#f7faff}
+
+
+/* Standalone stage-based materials library */
+.materials-hero{padding:24px;border-radius:20px;background:linear-gradient(125deg,#102b49,#1d4b70);color:#fff;margin:10px 0 18px}
+.materials-hero h2{color:#fff;margin:8px 0}
+.materials-hero p{color:#e3edf6;margin:0}
+.materials-stage-picker{padding:16px;border:1px solid #d8b66d;border-radius:16px;background:#fff;margin-bottom:16px}
+.materials-stage-picker select{width:100%;margin-top:8px}
+.materials-library{display:grid;gap:12px}
+.material-card{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid #d8e1ea;border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(16,39,70,.05)}
+.material-card-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:13px;background:#eaf2fb;font-size:24px;flex-shrink:0}
+.material-card-info{display:grid;gap:4px;flex:1;min-width:0}
+.material-card-info b{color:#183b60}
+.material-card-info span,.material-card-info small{color:#66788a}
+.material-open{background:#183b60;color:#fff!important;padding:10px 13px;border-radius:11px;text-decoration:none!important;font-weight:800;white-space:nowrap}
+.materials-empty{text-align:center;padding:28px;background:#fff;border:1px dashed #c9d5e0;border-radius:16px}
+.materials-empty span{font-size:32px}
+.material-admin-row{margin:10px 0}
+@media(max-width:560px){.material-card{align-items:flex-start;flex-wrap:wrap}.material-card-info{min-width:calc(100% - 65px)}.material-open{margin-inline-start:59px}}
