@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071d39"/><stop offset="1" stop-color="#244b70"/></linearGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<rect x="28" y="28" width="456" height="456" rx="94" fill="none" stroke="#d8b66d" stroke-width="12"/>
-<path d="M256 96l34 96 96 34-96 34-34 96-34-96-96-34 96-34z" fill="#d8b66d"/>
-<text x="256" y="414" fill="#fff" font-family="Arial,sans-serif" font-size="66" font-weight="700" text-anchor="middle">EDU</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#102746"/><path d="M256 34 456 120 434 324Q410 424 256 480 102 424 78 324L56 120Z" fill="#183b60" stroke="#d8b66d" stroke-width="18"/><path d="m256 103 85 43-85 43-85-43Z" fill="#d8b66d"/><path d="M151 267q52-39 105 2v74q-53-39-105-2Zm210 0q-52-39-105 2v74q53-39 105-2Z" fill="#fff4d7" stroke="#d8b66d" stroke-width="8"/><path d="M256 269v75" stroke="#b28b43" stroke-width="6"/><path d="M164 390q40-43 82-12m102 12q-40-43-82-12" fill="none" stroke="#d8b66d" stroke-width="9" stroke-linecap="round"/></svg>

@@ -965,3 +965,15 @@ button:focus-visible,.course:focus-visible{
   .nav{padding:8px 10px!important;gap:6px!important}
   .nav button{min-height:40px!important;padding:8px 11px!important;font-size:12px!important}
 }
+
+/* Official academy crest */
+.academy-masthead{gap:18px!important;direction:rtl!important}
+.academy-logo{display:block;width:clamp(66px,10vw,112px);height:auto;max-height:118px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 5px 12px #0005)}
+.masthead-copy{flex:0 1 auto!important;text-align:right!important}
+@media(max-width:650px){
+ .academy-masthead{flex-direction:row!important;justify-content:center!important;gap:12px!important;padding:13px 12px!important}
+ .academy-logo{width:68px;max-height:76px}
+ .masthead-copy{text-align:right!important;padding:0!important}
+ .masthead-copy h1{font-size:clamp(17px,4.8vw,23px)!important}
+ .masthead-copy p{font-size:7px!important;letter-spacing:.7px!important}
+}

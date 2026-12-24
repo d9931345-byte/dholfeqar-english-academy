@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-labelledby="t d">
+<title id="t">شعار منصة أ. ذوالفقار التعليمية</title><desc id="d">درع كحلي بإطار ذهبي يضم قبعة تخرج وكتاباً مفتوحاً وغصني غار</desc>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe7a0"/><stop offset=".48" stop-color="#d8b66d"/><stop offset="1" stop-color="#9b702c"/></linearGradient><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1b4169"/><stop offset="1" stop-color="#071b35"/></linearGradient></defs>
+<path d="M300 28 548 135 520 390Q490 510 300 574 110 510 80 390L52 135Z" fill="url(#g)"/>
+<path d="M300 48 526 145 500 384Q470 490 300 550 130 490 100 384L74 145Z" fill="url(#n)" stroke="#f5d98d" stroke-width="5"/>
+<path d="M300 93 392 139 300 185 208 139Z" fill="url(#g)" stroke="#fff0bf" stroke-width="3"/>
+<path d="M390 140v53" stroke="#e5c16d" stroke-width="5"/><circle cx="390" cy="198" r="9" fill="#e5c16d"/><path d="M390 207q-14 18-7 38h14q7-20-7-38" fill="url(#g)"/>
+<path d="M160 295q65-48 140 4v90q-75-48-140-3Z" fill="#f8f0d8" stroke="url(#g)" stroke-width="8"/>
+<path d="M440 295q-65-48-140 4v90q75-48 140-3Z" fill="#f8f0d8" stroke="url(#g)" stroke-width="8"/>
+<path d="M300 299v90M174 314q59-27 112 4M426 314q-59-27-112 4" fill="none" stroke="#b28b43" stroke-width="5" stroke-linecap="round"/>
+<path d="M136 430q55-65 112-14M464 430q-55-65-112-14" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round"/>
+<g fill="url(#g)"><ellipse cx="139" cy="409" rx="10" ry="22" transform="rotate(-48 139 409)"/><ellipse cx="163" cy="390" rx="10" ry="22" transform="rotate(-38 163 390)"/><ellipse cx="190" cy="379" rx="10" ry="22" transform="rotate(-25 190 379)"/><ellipse cx="461" cy="409" rx="10" ry="22" transform="rotate(48 461 409)"/><ellipse cx="437" cy="390" rx="10" ry="22" transform="rotate(38 437 390)"/><ellipse cx="410" cy="379" rx="10" ry="22" transform="rotate(25 410 379)"/></g>
+<path d="M300 455v35" stroke="url(#g)" stroke-width="4"/><path d="M280 470h40" stroke="url(#g)" stroke-width="4"/>
+</svg>
