@@ -730,3 +730,84 @@ table{max-width:100%}
   outline:3px solid rgba(216,182,109,.7)!important;
   outline-offset:3px!important;
 }
+
+
+/* Unified royal navy & gold component styling */
+:root{
+  --academy-navy:#183b60;
+  --academy-navy-deep:#102746;
+  --academy-blue:#244b70;
+  --academy-gold:#d8b66d;
+  --academy-gold-soft:#f6efdF;
+  --academy-border:#e5eaf0;
+}
+
+/* Primary and secondary buttons */
+button.gold,.gold{
+  background:linear-gradient(135deg,#e5c982 0%,#d8b66d 100%)!important;
+  color:#102746!important;
+  border:1px solid #c9a45a!important;
+  border-radius:12px!important;
+  box-shadow:0 4px 11px rgba(16,39,70,.10)!important;
+  font-weight:800!important;
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+button.gold:hover,.gold:hover{
+  filter:brightness(1.035);
+  box-shadow:0 7px 16px rgba(16,39,70,.16)!important;
+  transform:translateY(-1px);
+}
+button.outline,.outline{
+  background:#fff!important;
+  color:#183b60!important;
+  border:1px solid #cbd6e2!important;
+  border-radius:12px!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+button.outline:hover,.outline:hover{
+  background:#f3f6fa!important;
+  border-color:#8fa8c0!important;
+}
+
+/* Course tiles and general content cards */
+.course,.panel,.listitem,.feature-grid article{
+  border:1px solid #e2e8ef!important;
+  border-radius:17px!important;
+  box-shadow:0 5px 17px rgba(24,59,96,.055)!important;
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.course:hover,.feature-grid article:hover{
+  border-color:#d8bd7d!important;
+  box-shadow:0 9px 23px rgba(24,59,96,.10)!important;
+  transform:translateY(-2px);
+}
+.course b,.feature-grid article b{
+  color:#183b60!important;
+}
+.course small,.course p,.feature-grid article p,.panel p{
+  color:#68788b;
+}
+
+/* Gold accents and category labels */
+.tag{
+  background:#f7f0df!important;
+  color:#806027!important;
+  border:1px solid #eadbb8!important;
+}
+.feature-grid i,.largeicon,.avatar{
+  background:#f6f0e2;
+  color:#183b60;
+}
+.heading h2,.unit-card h3,.unit-exams h4{
+  color:#183b60;
+}
+
+/* Keep keyboard focus visible and accessible */
+button:focus-visible,.course:focus-visible{
+  outline:3px solid rgba(216,182,109,.72)!important;
+  outline-offset:3px!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .gold,.outline,.course,.feature-grid article{transition:none!important}
+  .course:hover,.feature-grid article:hover{transform:none!important}
+}
