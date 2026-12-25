@@ -65,16 +65,30 @@ window.showAdminSection = showAdminSection;
 
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 $('loginTop').onclick=()=>go('account');
-// Keep the administrator entry point hidden from all student and visitor views.
-$('adminLoginTop')?.classList.add('hidden');
+// Show the admin entry point only on the owner's device after one-time activation.
+const ADMIN_DEVICE_KEY='academy_admin_device_access';
+const adminEntryParams=new URLSearchParams(window.location.search);
+if(adminEntryParams.get('owner')==='1'){
+  localStorage.setItem(ADMIN_DEVICE_KEY,'1');
+  adminEntryParams.delete('owner');
+  const cleanQuery=adminEntryParams.toString();
+  history.replaceState({},'',window.location.pathname+(cleanQuery?'?'+cleanQuery:'')+window.location.hash);
+}
+function syncAdminEntry(){
+  const button=$('adminLoginTop');
+  if(!button)return;
+  button.classList.toggle('hidden',localStorage.getItem(ADMIN_DEVICE_KEY)!=='1');
+  button.onclick=()=>go('adminLogin');
+}
+syncAdminEntry();
 $('loginTop').onclick=()=>go('account');
 
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderStaticCourses(){ $('homeCourses').innerHTML=courses.map(c=>`<article class="course" onclick="showCoursesForStage('${c.name}')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`).join(''); }
 
 function setStudentUI(loggedIn) {
-  // Administrator entry point is never shown in the public/student interface.
-  $('adminLoginTop')?.classList.add('hidden');
+  // Keep owner-only admin shortcut available only on the activated device.
+  syncAdminEntry();
   $('studentLogout').classList.toggle('hidden', !loggedIn);
   $('studentSignIn').classList.toggle('hidden', loggedIn);
   $('studentSignUp').classList.toggle('hidden', loggedIn);
