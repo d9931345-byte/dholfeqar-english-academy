@@ -559,6 +559,9 @@ async function openStudentProfile(studentId) {
   const sl={active:'نشط',pending:'قيد المراجعة',approved:'مقبول',rejected:'مرفوض',expired:'منتهي'};
   const dt=v=>v?new Date(v).toLocaleDateString('ar-IQ'):'—';
   const partial=[er.error,pr.error,ar.error,cr.error,xr.error,progressResult.error,lessonResult.error].some(Boolean);
+  const loadError = result => result.error
+    ? '<p class="student-data-note">تعذر تحميل هذه البيانات: '+escapeHtml(result.error.message||'خطأ غير معروف')+'</p>'
+    : '';
   panel.innerHTML=`
     <div class="student-profile-head"><div><small>ملف الطالب</small><h3>${escapeHtml(student.full_name||'اسم غير مسجل')}</h3></div><button class="outline" type="button" id="closeStudentProfile">إغلاق</button></div>
     <div class="student-profile-facts">
@@ -568,13 +571,13 @@ async function openStudentProfile(studentId) {
     </div>
     ${partial?'<p class="student-data-note">بعض السجلات لم تظهر بسبب صلاحيات قاعدة البيانات أو عدم توفر البيانات.</p>':''}
     <h4>الاشتراكات</h4>
-    ${enrollments.length?enrollments.map(x=>`<div class="student-record"><b>${escapeHtml(cn[x.course_id]||'دورة')}</b><span>${sl[x.status]||escapeHtml(x.status||'—')}</span><small>من ${dt(x.starts_at)} إلى ${dt(x.ends_at)}</small></div>`).join(''):'<p class="muted">لا توجد اشتراكات مسجلة.</p>'}
+    ${er.error?loadError(er):enrollments.length?enrollments.map(x=>`<div class="student-record"><b>${escapeHtml(cn[x.course_id]||'دورة')}</b><span>${sl[x.status]||escapeHtml(x.status||'—')}</span><small>من ${dt(x.starts_at)} إلى ${dt(x.ends_at)}</small></div>`).join(''):'<p class="muted">لا توجد اشتراكات مسجلة.</p>'}
     <h4>طلبات الدفع</h4>
-    ${payments.length?payments.map(x=>`<div class="student-record"><b>${escapeHtml(cn[x.course_id]||'طلب دورة')}</b><span>${sl[x.status]||escapeHtml(x.status||'—')}</span><small>${Number(x.amount_iqd||0).toLocaleString('en-US')} د.ع • ${dt(x.created_at)}</small></div>`).join(''):'<p class="muted">لا توجد طلبات دفع.</p>'}
+    ${pr.error?loadError(pr):payments.length?payments.map(x=>`<div class="student-record"><b>${escapeHtml(cn[x.course_id]||'طلب دورة')}</b><span>${sl[x.status]||escapeHtml(x.status||'—')}</span><small>${Number(x.amount_iqd||0).toLocaleString('en-US')} د.ع • ${dt(x.created_at)}</small></div>`).join(''):'<p class="muted">لا توجد طلبات دفع.</p>'}
     <h4>تقدم الطالب في الدورات</h4>
-    ${progressCards||'<p class="muted">لا توجد دورات باشتراك نشط لعرض التقدم.</p>'}
+    ${progressResult.error||lessonResult.error?loadError(progressResult.error?progressResult:lessonResult):progressCards||'<p class="muted">لا توجد دورات باشتراك نشط لعرض التقدم.</p>'}
     <h4>نتائج الاختبارات</h4>
-    ${attempts.length?attempts.map(x=>`<div class="student-record"><b>${escapeHtml(xn[x.exam_id]||'اختبار')}</b><strong>${Number(x.score||0)} / ${Number(x.total_points||0)}</strong><small>${dt(x.submitted_at)} • ${x.total_points?Math.round(Number(x.score||0)/Number(x.total_points)*100):0}%</small></div>`).join(''):'<p class="muted">لا توجد محاولات اختبارات مسجلة.</p>'}`;
+    ${ar.error?loadError(ar):attempts.length?attempts.map(x=>`<div class="student-record"><b>${escapeHtml(xn[x.exam_id]||'اختبار')}</b><strong>${Number(x.score||0)} / ${Number(x.total_points||0)}</strong><small>${dt(x.submitted_at)} • ${x.total_points?Math.round(Number(x.score||0)/Number(x.total_points)*100):0}%</small></div>`).join(''):'<p class="muted">لا توجد محاولات اختبارات مسجلة.</p>'}`;
   $('closeStudentProfile').onclick=()=>panel.classList.add('hidden');
   panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
