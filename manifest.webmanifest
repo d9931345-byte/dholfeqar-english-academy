@@ -9,9 +9,9 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "./assets/app-icon.png?v=2",
-      "sizes": "180x180",
-      "type": "image/png",
+      "src": "./assets/app-icon.svg?v=3",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
