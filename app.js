@@ -69,6 +69,7 @@ function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','
 function renderStaticCourses(){ $('homeCourses').innerHTML=courses.map(c=>`<article class="course" onclick="showCoursesForStage('${c.name}')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`).join(''); }
 
 function setStudentUI(loggedIn) {
+  $('adminLoginTop')?.classList.toggle('hidden', loggedIn);
   $('studentLogout').classList.toggle('hidden', !loggedIn);
   $('studentSignIn').classList.toggle('hidden', loggedIn);
   $('studentSignUp').classList.toggle('hidden', loggedIn);
