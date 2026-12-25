@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#102746"/><path d="M256 34 456 120 434 324Q410 424 256 480 102 424 78 324L56 120Z" fill="#183b60" stroke="#d8b66d" stroke-width="18"/><path d="m256 103 85 43-85 43-85-43Z" fill="#d8b66d"/><path d="M151 267q52-39 105 2v74q-53-39-105-2Zm210 0q-52-39-105 2v74q53-39 105-2Z" fill="#fff4d7" stroke="#d8b66d" stroke-width="8"/><path d="M256 269v75" stroke="#b28b43" stroke-width="6"/><path d="M164 390q40-43 82-12m102 12q-40-43-82-12" fill="none" stroke="#d8b66d" stroke-width="9" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+<title id="t">DHOLFEQAR ENGLISH ACADEMY</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".5" stop-color="#d6a84e"/><stop offset="1" stop-color="#98651e"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#aab8ca"/></linearGradient></defs>
+<rect width="512" height="512" rx="100" fill="#071a33"/><rect x="13" y="13" width="486" height="486" rx="90" fill="none" stroke="url(#g)" stroke-width="9"/>
+<path d="M256 60 415 130 395 310Q370 410 256 454 142 410 117 310L97 130Z" fill="#102b4c" stroke="url(#g)" stroke-width="7"/>
+<path d="m256 92 120 42-120 48-120-48Z" fill="url(#g)" stroke="#fff0bd" stroke-width="4"/>
+<path d="M370 140v60" stroke="url(#g)" stroke-width="7"/><circle cx="370" cy="207" r="10" fill="url(#g)"/>
+<text x="256" y="315" text-anchor="middle" font-family="Georgia,serif" font-size="230" font-weight="bold" fill="url(#g)">D</text>
+<path d="M105 350q75-65 151-6 76-59 151 6l-151 65Z" fill="url(#s)" stroke="url(#g)" stroke-width="7"/><path d="M256 346v68" stroke="#98651e" stroke-width="5"/>
+<path d="M150 445h212" stroke="url(#g)" stroke-width="4"/>
+</svg>
