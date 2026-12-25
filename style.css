@@ -1272,3 +1272,39 @@ button:focus-visible,.course:focus-visible{
  .masthead-copy p{font-size:8px!important;letter-spacing:.4px!important}
  .academy-brand-tagline{font-size:8px}
 }
+
+
+/* Subtle gold ornament details around the academy masthead */
+.academy-masthead:before{
+  inset:9px 13px!important;border:0!important;border-radius:0!important;
+  background:
+    linear-gradient(#d8b66d,#d8b66d) left top/44px 1px no-repeat,
+    linear-gradient(#d8b66d,#d8b66d) left top/1px 25px no-repeat,
+    linear-gradient(#d8b66d,#d8b66d) right top/44px 1px no-repeat,
+    linear-gradient(#d8b66d,#d8b66d) right top/1px 25px no-repeat,
+    linear-gradient(#d8b66d,#d8b66d) left bottom/44px 1px no-repeat,
+    linear-gradient(#d8b66d,#d8b66d) left bottom/1px 25px no-repeat,
+    linear-gradient(#d8b66d,#d8b66d) right bottom/44px 1px no-repeat,
+    linear-gradient(#d8b66d,#d8b66d) right bottom/1px 25px no-repeat;
+  opacity:.85;
+}
+.academy-masthead:after{
+  content:"";position:absolute;left:50%;bottom:4px;width:9px;height:9px;
+  border:1px solid #d8b66d;transform:translateX(-50%) rotate(45deg);
+  background:#0c2948;box-shadow:0 0 0 4px rgba(12,41,72,.9);
+  pointer-events:none;
+}
+.academy-brand-mark:before,.academy-brand-mark:after{
+  content:"";position:absolute;width:9px;height:9px;border:1px solid #e4c77f;
+  transform:rotate(45deg);opacity:.8;
+}
+.academy-brand-mark:before{top:7px;right:7px}
+.academy-brand-mark:after{bottom:7px;left:7px}
+.masthead-copy h1:after{
+  content:"";display:block;width:58px;height:2px;margin:6px 0 0 auto;
+  background:linear-gradient(90deg,transparent,#d8b66d,transparent);
+}
+@media(max-width:650px){
+ .academy-masthead:before{inset:7px 9px!important}
+ .academy-masthead:after{width:7px;height:7px;bottom:3px}
+}
