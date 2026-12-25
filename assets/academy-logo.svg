@@ -28,10 +28,10 @@
  <text x="505" y="325" text-anchor="middle" font-family="Georgia,serif" font-size="150" font-weight="bold" fill="url(#gold)" opacity=".92">D</text>
 </g>
 <path d="M755 65V455" stroke="url(#gold)" stroke-width="3"/>
-<text x="970" y="185" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="66" font-weight="bold" fill="url(#gold)">منصة أ. ذوالفقار التعليمية</text>
+<text x="975" y="185" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="39" font-weight="bold" fill="url(#gold)">منصة أ. ذوالفقار التعليمية</text>
 <path d="M810 220H1130" stroke="url(#gold)" stroke-width="3"/>
-<text x="970" y="315" text-anchor="middle" font-family="Georgia,serif" font-size="66" font-weight="bold" letter-spacing="2" fill="url(#gold)">DHOLFEQAR</text>
-<text x="970" y="385" text-anchor="middle" font-family="Georgia,serif" font-size="46" letter-spacing="3" fill="url(#silver)">ENGLISH ACADEMY</text>
+<text x="975" y="315" text-anchor="middle" font-family="Georgia,serif" font-size="48" font-weight="bold" letter-spacing="1" fill="url(#gold)">DHOLFEQAR</text>
+<text x="975" y="385" text-anchor="middle" font-family="Georgia,serif" font-size="31" letter-spacing="2" fill="url(#silver)">ENGLISH ACADEMY</text>
 <path d="M840 425h260" stroke="url(#gold)" stroke-width="3"/>
 <path d="M930 430q40-26 80 0v24q-40-25-80 0Z" fill="none" stroke="url(#gold)" stroke-width="5"/>
 </svg>
