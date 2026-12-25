@@ -517,10 +517,19 @@
       placeholder="أدخل بريدك الإلكتروني"
       autocomplete="username">
 
-    <label>كلمة المرور</label>
+    <div class="student-password-label">
+      <label for="studentPassword">كلمة المرور</label>
+      <button class="forgot-password-link" id="studentForgotPassword" type="button">نسيت كلمة المرور؟</button>
+    </div>
     <input id="studentPassword" type="password"
       placeholder="أدخل كلمة المرور"
       autocomplete="current-password">
+
+    <div id="studentResetBox" class="hidden student-reset-box">
+      <label for="studentNewPassword">كلمة المرور الجديدة</label>
+      <input id="studentNewPassword" type="password" placeholder="أدخل كلمة المرور الجديدة" autocomplete="new-password">
+      <button class="gold" id="studentSaveNewPassword" type="button">حفظ كلمة المرور الجديدة</button>
+    </div>
 
     <button class="gold" id="studentSignIn" type="button">
       تسجيل الدخول
