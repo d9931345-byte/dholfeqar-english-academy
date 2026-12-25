@@ -29,6 +29,6 @@
  <path d="M1455-30V300M1250 135H1660" stroke="#fff" stroke-width="105"/>
  <path d="M1455-30V300M1250 135H1660" stroke="#c8102e" stroke-width="58"/>
 </g>
-<path d="M0 397Q400 460 800 408T1600 397" fill="none" stroke="url(#gold)" stroke-width="12"/>
-<path d="M0 411Q400 474 800 422T1600 411" fill="none" stroke="#f5d78b" stroke-width="2"/>
+<path d="M0 402H1600" fill="none" stroke="url(#gold)" stroke-width="12"/>
+<path d="M0 416H1600" fill="none" stroke="#f5d78b" stroke-width="2"/>
 </svg>
