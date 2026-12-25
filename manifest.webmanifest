@@ -9,7 +9,7 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "./assets/academy-icon.svg",
+      "src": "./assets/app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
