@@ -1529,3 +1529,15 @@ button:focus-visible,.course:focus-visible{
 .quick-stage-card span{font-size:28px}.quick-stage-card b{font-size:16px}.quick-stage-card small{font-size:11px;color:#d8c18c;direction:ltr}
 .quick-stage-card.selected{border:2px solid #d8b66d;box-shadow:0 0 0 3px #d8b66d22;transform:translateY(-2px)}
 @media(max-width:520px){.quick-stage-picker{gap:7px}.quick-stage-card{min-height:112px;padding:12px 5px;border-radius:13px}.quick-stage-card span{font-size:23px}.quick-stage-card b{font-size:12px}.quick-stage-card small{font-size:9px}}
+
+
+/* Improve readability of live-question answer choices */
+.quick-option-text{
+  font-size:18px!important;
+  font-weight:750!important;
+  line-height:1.55!important;
+  color:#40536a!important;
+}
+@media(max-width:600px){
+  .quick-option-text{font-size:17px!important;font-weight:750!important;line-height:1.55!important}
+}
