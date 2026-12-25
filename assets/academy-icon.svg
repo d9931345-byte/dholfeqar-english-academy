@@ -1,11 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
-<title id="t">DHOLFEQAR ENGLISH ACADEMY</title>
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".5" stop-color="#d6a84e"/><stop offset="1" stop-color="#98651e"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#aab8ca"/></linearGradient></defs>
-<rect width="512" height="512" rx="100" fill="#071a33"/><rect x="13" y="13" width="486" height="486" rx="90" fill="none" stroke="url(#g)" stroke-width="9"/>
-<path d="M256 60 415 130 395 310Q370 410 256 454 142 410 117 310L97 130Z" fill="#102b4c" stroke="url(#g)" stroke-width="7"/>
-<path d="m256 92 120 42-120 48-120-48Z" fill="url(#g)" stroke="#fff0bd" stroke-width="4"/>
-<path d="M370 140v60" stroke="url(#g)" stroke-width="7"/><circle cx="370" cy="207" r="10" fill="url(#g)"/>
-<text x="256" y="315" text-anchor="middle" font-family="Georgia,serif" font-size="230" font-weight="bold" fill="url(#g)">D</text>
-<path d="M105 350q75-65 151-6 76-59 151 6l-151 65Z" fill="url(#s)" stroke="url(#g)" stroke-width="7"/><path d="M256 346v68" stroke="#98651e" stroke-width="5"/>
-<path d="M150 445h212" stroke="url(#g)" stroke-width="4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">DHOLFEQAR English Academy emblem</title>
+<defs>
+ <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102f55"/><stop offset="1" stop-color="#06172f"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b8"/><stop offset=".48" stop-color="#e0b34f"/><stop offset="1" stop-color="#a56d22"/></linearGradient>
+ <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5ef"/></linearGradient>
+</defs>
+<rect x="18" y="18" width="476" height="476" rx="86" fill="url(#navy)" stroke="url(#gold)" stroke-width="13"/>
+<path d="M256 48 414 110 395 292Q379 389 256 448 133 389 117 292L98 110Z" fill="none" stroke="url(#gold)" stroke-width="7" opacity=".8"/>
+<path d="M155 106 256 63 357 106 256 143Z" fill="url(#gold)" stroke="#fff0b8" stroke-width="4"/>
+<path d="M256 143V157M349 109v72" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+<path d="M349 179q-12 13-2 25l2 7 9-7q10-12-2-25Z" fill="url(#gold)"/>
+<text x="256" y="323" text-anchor="middle" font-family="Georgia,serif" font-size="236" font-weight="bold" fill="url(#gold)" stroke="#8e5e1b" stroke-width="2" paint-order="stroke">D</text>
+<path d="M88 354Q168 302 256 354Q344 302 424 354L256 433Z" fill="url(#page)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+<path d="M256 354V429" stroke="#b17a2d" stroke-width="6"/>
+<path d="M105 363Q177 327 244 366M407 363Q335 327 268 366" fill="none" stroke="#b7c5d5" stroke-width="4" stroke-linecap="round"/>
 </svg>
