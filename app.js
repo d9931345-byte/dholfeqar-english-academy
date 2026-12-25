@@ -65,22 +65,32 @@ window.showAdminSection = showAdminSection;
 
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 $('loginTop').onclick=()=>go('account');
-// Show the admin entry point only on the owner's device after one-time activation.
+// The admin shortcut is stored only in this installed app's own storage.
 const ADMIN_DEVICE_KEY='academy_admin_device_access';
-const adminEntryParams=new URLSearchParams(window.location.search);
-if(adminEntryParams.get('owner')==='1'){
-  localStorage.setItem(ADMIN_DEVICE_KEY,'1');
-  adminEntryParams.delete('owner');
-  const cleanQuery=adminEntryParams.toString();
-  history.replaceState({},'',window.location.pathname+(cleanQuery?'?'+cleanQuery:'')+window.location.hash);
+function isInstalledAcademy(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 function syncAdminEntry(){
   const button=$('adminLoginTop');
   if(!button)return;
-  button.classList.toggle('hidden',localStorage.getItem(ADMIN_DEVICE_KEY)!=='1');
+  const show=isInstalledAcademy() && localStorage.getItem(ADMIN_DEVICE_KEY)==='1';
+  button.classList.toggle('hidden',!show);
   button.onclick=()=>go('adminLogin');
 }
 syncAdminEntry();
+// First-time activation: hold the academy emblem for 3 seconds inside the installed app.
+(function setupOwnerActivation(){
+  const emblem=document.querySelector('.showcase-brand-mark');
+  if(!emblem)return;
+  let holdTimer=null,activated=false;
+  const cancel=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}};
+  emblem.addEventListener('pointerdown',()=>{
+    if(!isInstalledAcademy() || localStorage.getItem(ADMIN_DEVICE_KEY)==='1')return;
+    activated=false;
+    holdTimer=setTimeout(()=>{activated=true;go('adminLogin');toast('تسجيل دخول المدير لأول مرة');},3000);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(name=>emblem.addEventListener(name,cancel));
+})();
 $('loginTop').onclick=()=>go('account');
 
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -710,7 +720,7 @@ db.auth.onAuthStateChange((event, session)=>{
     }
   }
 })();
-$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications();};
+$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}if(isInstalledAcademy())localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
 
 let activeCourseStage = null;
@@ -1926,7 +1936,7 @@ setupQuickQuestions();
   button.classList.remove('hidden');
 })();
 
-(async function init(){renderStaticCourses();await loadCourses();await loadResources();const wantsAdminLogin=new URLSearchParams(window.location.search).get('admin')==='1';const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(wantsAdminLogin?'adminLogin':(window.__academyStudentSession?'account':'home'))}
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const wantsAdminLogin=new URLSearchParams(window.location.search).get('admin')==='1';const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){if(isInstalledAcademy())localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(wantsAdminLogin?'adminLogin':(window.__academyStudentSession?'account':'home'))}
   await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>{
     let updateNotice=null, refreshing=false, hadController=!!navigator.serviceWorker.controller;
     let updatePending=false, appWasBackgrounded=document.visibilityState==='hidden';
