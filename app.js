@@ -1226,10 +1226,9 @@ async function loadAdminExams() {
   list.querySelectorAll('[data-delete-exam]').forEach(btn=>btn.onclick=async()=>{
     if(!confirm('حذف الاختبار وجميع أسئلته؟'))return;
     const id=btn.dataset.deleteExam;
-    const {error:qerr}=await db.from('exam_questions').delete().eq('exam_id',id);
-    if(qerr){alert('تعذر حذف أسئلة الاختبار: '+qerr.message);return;}
+    // Let PostgreSQL enforce foreign-key rules atomically.
     const {error}=await db.from('exams').delete().eq('id',id);
-    if(error){alert('تعذر حذف الاختبار: '+error.message);return;}
+    if(error){alert('تعذر حذف الاختبار. قد تكون له محاولات أو جلسات مرتبطة، ولم تُحذف بياناته: '+error.message);return;}
     await loadAdminExams(); await refreshQuestionExamChoices();
   });
 }
@@ -1682,10 +1681,11 @@ async function loadAdminMaterials(){
  box.querySelectorAll('[data-delete-material]').forEach(btn=>btn.onclick=async()=>{
    if(!confirm('هل تريد حذف هذه الملزمة نهائياً؟'))return;
    const id=btn.dataset.deleteMaterial,item=data.find(x=>x.id===id);if(!item)return;
-   const {error:storageError}=await db.storage.from('academy-files').remove([item.file_path]);
-   if(storageError){alert('تعذر حذف الملف من التخزين: '+storageError.message);return}
+   // Delete the database row first so a failed row deletion never leaves a broken visible link.
    const {error:rowError}=await db.from('academy_materials').delete().eq('id',id);
-   if(rowError){alert('تم حذف الملف لكن تعذر حذف بياناته: '+rowError.message);return}
+   if(rowError){alert('تعذر حذف بيانات الملزمة، ولم نحذف الملف: '+rowError.message);return}
+   const {error:storageError}=await db.storage.from('academy-files').remove([item.file_path]);
+   if(storageError){alert('حُذفت الملزمة من المنصة، لكن تعذر تنظيف الملف المخزن: '+storageError.message+' — يمكن تنظيفه لاحقاً من Storage.');}
    await loadAdminMaterials();await loadResources();
  });
 }
