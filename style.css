@@ -1194,3 +1194,8 @@ button:focus-visible,.course:focus-visible{
 #admin>.heading{margin-bottom:4px!important}
 #admin>.admin-subsection{margin-top:0!important}
 #admin>.admin-subsection>.admin-subsection-heading{margin-top:0!important;margin-bottom:12px!important}
+
+
+/* Destructive student account action */
+.student-delete-button{border-color:#c65b5b!important;color:#a52d2d!important;background:#fff7f7!important}
+.student-delete-button:disabled{opacity:.6;cursor:wait}
