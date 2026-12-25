@@ -1515,7 +1515,7 @@ function renderExamCenterExams(stage=null){
   const heading=examBox.closest('.exam-center-panel')?.querySelector('h3');
   if(heading)heading.textContent=stage?'اختبارات '+stage:'الاختبارات المتاحة';
   const back=stage?'<button type="button" class="exam-stage-back" data-show-all-exams>عرض جميع الاختبارات</button>':'';
-  const content=rows.length?rows.map(e=>'<article class="listitem exam-center-item"><b>'+escapeHtml(e.title)+'</b><p>'+escapeHtml(e.stage||'')+' • '+Number(e.duration_minutes||20)+' دقيقة</p><span class="tag">مجاني</span><div class="exam-center-actions"><button class="gold" data-start="'+e.id+'">ابدأ الاختبار</button></div></article>').join(''):'<p>لا توجد اختبارات منشورة لهذه المرحلة حالياً.</p>';
+  const content=rows.length?rows.map(e=>'<article class="listitem exam-center-item"><b>'+escapeHtml(e.title)+'</b><p>'+escapeHtml(e.stage||'')+' • '+Number(e.duration_minutes||20)+' دقيقة</p><span class="tag">مجاني للمشتركين بالدورة</span><div class="exam-center-actions"><button class="gold" data-start="'+e.id+'">ابدأ الاختبار</button></div></article>').join(''):'<p>لا توجد اختبارات متاحة لك حالياً. تظهر الاختبارات بعد تفعيل اشتراكك في الدورة المرتبطة بها.</p>';
   examBox.innerHTML=back+content;
   examBox.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startStudentExam(b.dataset.start));
   const allButton=examBox.querySelector('[data-show-all-exams]');
@@ -1527,11 +1527,11 @@ async function loadExamCenter(){
   let approved=false;
   if(user){const {data:p}=await db.from('profiles').select('role,approval_status').eq('id',user.id).maybeSingle();approved=p?.role==='student'&&p?.approval_status==='approved';}
   $('examCenterLoginNote').classList.toggle('hidden',approved);
-  if(!approved){stageBox.innerHTML='';examBox.innerHTML='<p>سجّل الدخول بحساب طالب تمت الموافقة عليه للوصول إلى الاختبارات المجانية.</p>';return;}
+  if(!approved){stageBox.innerHTML='';examBox.innerHTML='<p>سجّل الدخول بحساب طالب مقبول ومشترك بدورة فعّالة لعرض الاختبارات المتاحة.</p>';return;}
   const {data:exams,error}=await db.rpc('get_exam_center_catalog');
   if(error){examBox.textContent='تعذر تحميل الاختبارات: '+error.message;return;}
   examCenterRows=exams||[];
-  stageBox.innerHTML=examCenterStages.map(stage=>{const count=examCenterRows.filter(e=>e.stage===stage).length;return '<button type="button" class="listitem exam-stage-card" data-stage="'+escapeHtml(stage)+'" aria-label="عرض اختبارات '+escapeHtml(stage)+'"><b>'+escapeHtml(stage)+'</b><p>'+count+' اختبار مجاني منشور</p><span>اضغط لعرض الاختبارات ←</span></button>';}).join('');
+  stageBox.innerHTML=examCenterStages.map(stage=>{const count=examCenterRows.filter(e=>e.stage===stage).length;return '<button type="button" class="listitem exam-stage-card" data-stage="'+escapeHtml(stage)+'" aria-label="عرض اختبارات '+escapeHtml(stage)+'"><b>'+escapeHtml(stage)+'</b><p>'+count+' اختبار متاح للمشتركين</p><span>اضغط لعرض الاختبارات ←</span></button>';}).join('');
   stageBox.querySelectorAll('[data-stage]').forEach(button=>button.onclick=()=>{
     renderExamCenterExams(button.dataset.stage);
     stageBox.querySelectorAll('[data-stage]').forEach(card=>card.classList.toggle('selected',card===button));
@@ -1555,9 +1555,9 @@ function setupExamAdmin(){
   };
   $('saveExam').onclick=async()=>{
     if(!window.__isAcademyAdmin)return;
-    const course_id=$('examCourse').value||null,title=$('examTitle').value.trim(),unit_id=$('examUnit').value||null;
+    const course_id=$('examCourse').value,title=$('examTitle').value.trim(),unit_id=$('examUnit').value||null;
     const duration_minutes=Number($('examDuration').value||20),pass_mark=Number($('examPassMark').value||50),stage=$('examStage').value;
-    if(!title||!stage){$('examAdminStatus').textContent='اكتب عنوان الاختبار واختر المرحلة. ربط الدورة والوحدة اختياري.';return;}
+    if(!title||!stage||!course_id){$('examAdminStatus').textContent='اكتب عنوان الاختبار واختر المرحلة والدورة المرتبطة به.';return;}
     if(unit_id&&!course_id){$('examAdminStatus').textContent='لا يمكن اختيار وحدة دون اختيار دورة.';return;}
     if(!Number.isInteger(duration_minutes)||duration_minutes<1||duration_minutes>240||!Number.isInteger(pass_mark)||pass_mark<0||pass_mark>100){
       $('examAdminStatus').textContent='تحقق من مدة الاختبار ودرجة النجاح.';return;
@@ -1632,7 +1632,7 @@ async function loadAdminData() {
 
   const rows = data || [];
 
-  $('examCourse').innerHTML = '<option value="">اختبار مستقل عن الدورات (اتركه فارغاً)</option>' + rows.map(c => '<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join('');
+  $('examCourse').innerHTML = '<option value="">اختر الدورة المرتبط بها الاختبار</option>' + rows.map(c => '<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join('');
   $('lessonCourse').innerHTML = rows.map(c =>
     `<option value="${c.id}">${escapeHtml(c.title)}</option>`
   ).join('');
