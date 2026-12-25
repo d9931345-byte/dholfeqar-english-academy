@@ -1179,3 +1179,12 @@ button:focus-visible,.course:focus-visible{
  .admin-content-row .tag,.admin-type-label{font-size:11px}
  .admin-danger-action{margin-inline-start:auto}
 }
+
+
+/* Admin workspace spacing and visibility fix */
+#admin.page{min-height:0!important;padding-top:18px!important;padding-bottom:24px!important}
+#admin>.heading{margin-bottom:12px!important}
+#admin .hidden{display:none!important}
+#admin .admin-subsection{margin-block:0!important;padding-block:0!important}
+#admin .admin-subsection-heading{margin-top:0!important}
+#adminHome.hidden{display:none!important}
