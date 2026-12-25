@@ -1199,3 +1199,11 @@ button:focus-visible,.course:focus-visible{
 /* Destructive student account action */
 .student-delete-button{border-color:#c65b5b!important;color:#a52d2d!important;background:#fff7f7!important}
 .student-delete-button:disabled{opacity:.6;cursor:wait}
+
+/* Approved bilingual academy identity */
+.academy-masthead{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,42px);padding:22px 5%;background:radial-gradient(ellipse at center,#183b60 0%,#071a33 72%);border-bottom:3px solid #c79b4c;min-height:190px}
+.academy-logo{display:block;width:min(54%,560px);max-height:190px;object-fit:contain}
+.masthead-copy{display:none}
+.header .brand strong{display:block;font-size:15px;color:#fff}
+.header .brand small{display:block;color:#e1c27a;font-size:10px;letter-spacing:1.4px}
+@media(max-width:600px){.academy-masthead{padding:14px 12px;min-height:0}.academy-logo{width:100%;max-height:150px}.header .brand strong{font-size:12px}.header .brand small{font-size:8px;letter-spacing:.6px}}
