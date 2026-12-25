@@ -190,7 +190,7 @@ $('studentSignUp').onclick = async () => {
   const email = $('studentEmail').value.trim();
   const password = $('studentPassword').value;
 
-  if (!fullName || !city || !school || !email || !password) {
+  if (!fullName || !phone || !city || !school || !email || !password) {
     $('studentStatus').textContent = 'يرجى ملء جميع الحقول.';
     return;
   }
@@ -211,7 +211,7 @@ $('studentSignUp').onclick = async () => {
       options: {
         data: {
           full_name: fullName,
-          phone: phone || null,
+          phone: phone,
           city: city,
           school_name: school
         }
@@ -221,16 +221,7 @@ $('studentSignUp').onclick = async () => {
     if (error) {
       const message = String(error.message || '').toLowerCase();
       const details = String(error.details || '').toLowerCase();
-      const isDuplicatePhone =
-        error.code === '23505' ||
-        message.includes('profiles_phone_key') ||
-        details.includes('profiles_phone_key') ||
-        (message.includes('duplicate key') && message.includes('phone'));
-
-      if (isDuplicatePhone) {
-        $('studentStatus').textContent =
-          'رقم الهاتف مسجّل مسبقاً في حساب آخر. إذا كان حسابك، استخدم «نسيت كلمة المرور؟» لتستعيد الدخول، أو تواصل مع الإدارة لتحديث بياناتك.';
-      } else if (message.includes('already registered') || message.includes('user already exists')) {
+      if (message.includes('already registered') || message.includes('user already exists')) {
         $('studentStatus').textContent =
           'هذا البريد الإلكتروني مسجّل مسبقاً. استخدم تسجيل الدخول أو «نسيت كلمة المرور؟».';
       } else {
