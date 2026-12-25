@@ -1463,3 +1463,7 @@ button:focus-visible,.course:focus-visible{
  .showcase-copy p{font-size:11px!important}
  .showcase-tagline{font-size:8px!important}
 }
+
+
+/* Remove the unnecessary straight gold rule beneath the decorative curved banner */
+.academy-masthead-showcase{border-bottom:0!important}
