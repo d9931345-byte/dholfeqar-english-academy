@@ -1308,3 +1308,101 @@ button:focus-visible,.course:focus-visible{
  .academy-masthead:before{inset:7px 9px!important}
  .academy-masthead:after{width:7px;height:7px;bottom:3px}
 }
+
+
+/* Full reference-inspired British academy masthead and navigation */
+.academy-masthead-showcase{
+  min-height:310px!important;height:310px!important;box-sizing:border-box!important;
+  padding:26px 20px 38px!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;gap:28px!important;direction:rtl!important;
+  position:relative!important;overflow:hidden!important;
+  background:#071b38 url("./assets/academy-banner.svg") center center/cover no-repeat!important;
+  border:0!important;border-bottom:3px solid #d6ad59!important;
+}
+.academy-masthead-showcase:before{content:none!important}
+.academy-masthead-showcase:after{content:none!important}
+.showcase-brand-mark{
+ width:150px;height:150px;flex:0 0 150px;display:grid;place-items:center;
+ border:2px solid #d8b66d;border-radius:30px;padding:10px;
+ background:rgba(5,24,48,.76);box-shadow:0 0 0 7px rgba(216,182,109,.12),0 10px 30px #0006;
+ position:relative;z-index:1;
+}
+.showcase-brand-mark img{width:100%;height:100%;object-fit:contain}
+.showcase-copy{position:relative;z-index:1;text-align:center;min-width:0;
+ text-shadow:0 3px 9px #000b;max-width:min(65%,800px)}
+.showcase-copy h1{margin:0;color:#fff;font-size:clamp(30px,4vw,54px);
+ font-weight:900;line-height:1.35}
+.showcase-divider{height:2px;margin:12px auto 10px;width:88%;
+ background:linear-gradient(90deg,transparent,#d8b66d,transparent)}
+.showcase-copy p{margin:0;color:#fff;font:800 clamp(22px,2.6vw,36px) Georgia,serif;
+ letter-spacing:1.5px}
+.showcase-copy p span{color:#e8bd60}
+.showcase-tagline{display:block;margin-top:8px;color:#e5eaf2;font-size:17px}
+.showcase-book{margin-top:5px;color:#e8c36f;font-size:25px;line-height:1}
+.header{
+ background:#071d39!important;color:#fff!important;padding:20px 3%!important;
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:14px!important;align-items:stretch!important;
+ border-bottom:2px solid #d8b66d!important;
+}
+.header>.brand{display:none!important}
+.header>button,.header .notification-center>button{
+ min-height:82px!important;border:1px solid #d9e2ec!important;border-radius:22px!important;
+ background:#fff!important;color:#102746!important;font-size:clamp(15px,1.7vw,23px)!important;
+ font-weight:850!important;box-shadow:0 4px 0 rgba(255,255,255,.12)!important;
+}
+.header .notification-center{display:contents!important}
+.header .notification-center .notification-panel{display:none}
+.header .notification-center>button{width:100%!important}
+.header .install-academy-button{order:2}
+.header #loginTop{order:3}
+.header #adminLoginTop{order:4}
+.header #notificationToggle{order:1}
+.nav{
+ display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ gap:16px!important;padding:20px 3%!important;
+ background:#061a34!important;box-shadow:none!important;overflow:visible!important;
+ position:relative!important;
+}
+.nav button{
+ min-width:0!important;min-height:76px!important;white-space:normal!important;
+ border:2px solid #34577c!important;border-radius:22px!important;
+ background:linear-gradient(145deg,#123b67,#0d2d53)!important;color:#fff!important;
+ padding:12px 8px!important;font-size:clamp(13px,1.55vw,21px)!important;
+ font-weight:850!important;display:flex!important;align-items:center!important;
+ justify-content:center!important;gap:9px!important;
+}
+.nav button:before{font-size:27px;line-height:1}
+.nav button:nth-child(1):before{content:"⌂"}
+.nav button:nth-child(2):before{content:"▰"}
+.nav button:nth-child(3):before{content:"▤"}
+.nav button:nth-child(4):before{content:"▣"}
+.nav button:nth-child(5):before{content:"▥"}
+.nav button:nth-child(6):before{content:"⚡"}
+.nav button.selected{color:#f0cb72!important;border-color:#d8b66d!important;background:linear-gradient(145deg,#173f6b,#102e53)!important}
+@media(max-width:700px){
+ .academy-masthead-showcase{height:230px!important;min-height:230px!important;padding:18px 10px 28px!important;gap:12px!important;background-position:center!important}
+ .showcase-brand-mark{width:88px;height:88px;flex-basis:88px;border-radius:20px;padding:6px}
+ .showcase-copy{max-width:calc(100% - 100px)}
+ .showcase-copy h1{font-size:clamp(19px,4.5vw,29px)}
+ .showcase-divider{margin:7px auto 6px}
+ .showcase-copy p{font-size:clamp(12px,2.8vw,18px);letter-spacing:.4px}
+ .showcase-tagline{font-size:11px;margin-top:5px}
+ .showcase-book{font-size:17px;margin-top:2px}
+ .header{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:15px 4%!important}
+ .header>button,.header .notification-center>button{min-height:62px!important;border-radius:18px!important;font-size:16px!important}
+ .nav{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;padding:13px 3%!important}
+ .nav button{min-height:65px!important;border-radius:17px!important;font-size:14px!important;gap:5px!important;flex-direction:column!important}
+ .nav button:before{font-size:22px}
+}
+@media(max-width:380px){
+ .academy-masthead-showcase{height:205px!important;min-height:205px!important;gap:8px!important}
+ .showcase-brand-mark{width:72px;height:72px;flex-basis:72px}
+ .showcase-copy{max-width:calc(100% - 82px)}
+ .showcase-copy h1{font-size:18px}
+ .showcase-copy p{font-size:11px}
+ .showcase-tagline{font-size:9px}
+ .header>button,.header .notification-center>button{font-size:14px!important}
+ .nav{gap:6px!important}
+ .nav button{font-size:12px!important}
+}
