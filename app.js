@@ -10,7 +10,27 @@ const courses = [
 ];
 const $ = id => document.getElementById(id);
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
-function go(id){if(id==='admin'&&!window.__isAcademyAdmin){id='adminLogin'}const target=$(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('selected',x.dataset.page===id));if(id==='quickQuestions'){loadQuickQuestions();loadQuickLeaderboard()}if(id==='materials')loadResources();if(id==='examCenter'&&typeof loadExamCenter==='function')loadExamCenter();if(id==='studentResults'&&typeof loadStudentExamResults==='function')loadStudentExamResults();if(target){requestAnimationFrame(()=>target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}))}}
+function scrollToAcademyTarget(element, behavior='smooth') {
+  if (!element) return;
+  requestAnimationFrame(() => {
+    const nav = document.querySelector('.nav');
+    const navHeight = nav ? nav.getBoundingClientRect().height : 0;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = element.getBoundingClientRect().top + window.scrollY - navHeight - 12;
+    window.scrollTo({top: Math.max(0, top), behavior: reducedMotion ? 'auto' : behavior});
+  });
+}
+function go(id) {
+  if (id === 'admin' && !window.__isAcademyAdmin) id = 'adminLogin';
+  const target = $(id);
+  document.querySelectorAll('.page').forEach(x => x.classList.toggle('hidden', x.id !== id));
+  document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('selected', x.dataset.page === id));
+  if (id === 'quickQuestions') { loadQuickQuestions(); loadQuickLeaderboard(); }
+  if (id === 'materials') loadResources();
+  if (id === 'examCenter' && typeof loadExamCenter === 'function') loadExamCenter();
+  if (id === 'studentResults' && typeof loadStudentExamResults === 'function') loadStudentExamResults();
+  scrollToAcademyTarget(target);
+}
 window.go=go;
 
 function showAdminSection(section) {
@@ -39,7 +59,7 @@ function showAdminSection(section) {
   if (section === 'exams') { loadAdminData(); loadAdminExams(); }
   if (section === 'quickQuestions') loadAdminQuickQuestions();
   if (section === 'materials') loadAdminMaterials();
-  window.scrollTo({top:0,behavior:'smooth'});
+  scrollToAcademyTarget(section === 'home' ? $('adminHome') : sections[section]);
 }
 window.showAdminSection = showAdminSection;
 
@@ -581,7 +601,7 @@ async function openStudentProfile(studentId) {
     <h4>نتائج الاختبارات</h4>
     ${ar.error?loadError(ar):attempts.length?attempts.map(x=>`<div class="student-record"><b>${escapeHtml(xn[x.exam_id]||'اختبار')}</b><strong>${Number(x.score||0)} / ${Number(x.total_points||0)}</strong><small>${dt(x.submitted_at)} • ${x.total_points?Math.round(Number(x.score||0)/Number(x.total_points)*100):0}%</small></div>`).join(''):'<p class="muted">لا توجد محاولات اختبارات مسجلة.</p>'}`;
   $('closeStudentProfile').onclick=()=>panel.classList.add('hidden');
-  panel.scrollIntoView({behavior:'smooth',block:'start'});
+  scrollToAcademyTarget(panel);
 }
 async function deleteStudentPermanently(studentId) {
   if (!window.__isAcademyAdmin || !studentId) return;
@@ -791,11 +811,11 @@ async function openCourse(courseId) {
     $('courseContentTitle').textContent = course.title;
     $('courseContentPanel').classList.remove('hidden');
     await loadCourseUnits(courseId);
-    $('courseContentPanel').scrollIntoView({behavior:'smooth',block:'start'});
+    scrollToAcademyTarget($('courseContentPanel'));
   } else {
     $('enrollmentPanel').classList.remove('hidden');
     await loadAcademyPaymentDetails();
-    $('enrollmentPanel').scrollIntoView({behavior:'smooth',block:'start'});
+    scrollToAcademyTarget($('enrollmentPanel'));
   }
 }
 
@@ -1304,7 +1324,7 @@ async function startStudentExam(examId){
         }
         renderExamCenterExams();
         const target=$('examCenterExams')?.closest('.exam-center-panel');
-        if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+        if(target)scrollToAcademyTarget(target);
       };
     }else{
       area.textContent='تعذر بدء الاختبار: '+sessionError.message;
@@ -1515,7 +1535,7 @@ async function loadExamCenter(){
     renderExamCenterExams(button.dataset.stage);
     stageBox.querySelectorAll('[data-stage]').forEach(card=>card.classList.toggle('selected',card===button));
     const target=$('examCenterExams')?.closest('.exam-center-panel');
-    if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+    if(target)scrollToAcademyTarget(target);
   });
   renderExamCenterExams();
 }
