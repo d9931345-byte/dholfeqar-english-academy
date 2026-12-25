@@ -1352,7 +1352,6 @@ button:focus-visible,.course:focus-visible{
  font-weight:850!important;box-shadow:0 4px 0 rgba(255,255,255,.12)!important;
 }
 .header .notification-center{display:contents!important}
-.header .notification-center .notification-panel{display:none}
 .header .notification-center>button{width:100%!important}
 .header .install-academy-button{order:2}
 .header #loginTop{order:3}
