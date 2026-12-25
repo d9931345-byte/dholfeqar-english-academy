@@ -1406,3 +1406,25 @@ button:focus-visible,.course:focus-visible{
  .nav{gap:6px!important}
  .nav button{font-size:12px!important}
 }
+
+
+/* Centre the crest and bilingual title like the supplied reference */
+.academy-masthead-showcase{flex-direction:column!important;gap:10px!important}
+.showcase-brand-mark{width:112px;height:112px;flex-basis:112px;border-radius:0!important;
+ border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+.showcase-brand-mark img{filter:drop-shadow(0 5px 9px #000b)}
+.showcase-copy{max-width:78%!important;text-align:center!important}
+.showcase-copy h1{font-size:clamp(29px,3.6vw,48px)!important}
+.showcase-divider{margin:8px auto!important}
+.showcase-copy p{font-size:clamp(20px,2.4vw,32px)!important}
+.showcase-tagline{margin-top:5px!important}
+.showcase-book{margin-top:0!important}
+@media(max-width:700px){
+ .academy-masthead-showcase{flex-direction:column!important;gap:4px!important}
+ .showcase-brand-mark{width:67px;height:67px;flex-basis:67px}
+ .showcase-copy{max-width:90%!important}
+ .showcase-copy h1{font-size:clamp(20px,4.2vw,28px)!important}
+ .showcase-copy p{font-size:clamp(13px,2.9vw,19px)!important}
+ .showcase-tagline{font-size:10px!important}
+ .showcase-book{display:none}
+}
