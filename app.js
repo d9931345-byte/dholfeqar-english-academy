@@ -279,6 +279,38 @@ $('studentSignIn').onclick = async () => {
   await loadExamCenter();
 };
 
+$('studentForgotPassword').onclick = async () => {
+  const email = $('studentEmail').value.trim();
+  if (!email) {
+    $('studentStatus').textContent = 'اكتب بريدك الإلكتروني أولاً، ثم اضغط نسيت كلمة المرور.';
+    $('studentEmail').focus();
+    return;
+  }
+  $('studentStatus').textContent = 'جارٍ إرسال رابط استعادة كلمة المرور...';
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://d9931345-byte.github.io/dholfeqar-english-academy/'
+  });
+  $('studentStatus').textContent = error
+    ? 'تعذر إرسال رابط الاستعادة: ' + error.message
+    : 'إذا كان البريد مسجلاً، فسيصلك رابط استعادة كلمة المرور. افحص الوارد والرسائل غير المرغوب بها.';
+};
+
+$('studentSaveNewPassword').onclick = async () => {
+  const password = $('studentNewPassword').value;
+  if (password.length < 8) {
+    $('studentStatus').textContent = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
+    return;
+  }
+  const { error } = await db.auth.updateUser({ password });
+  if (error) {
+    $('studentStatus').textContent = 'تعذر تحديث كلمة المرور: ' + error.message;
+    return;
+  }
+  $('studentNewPassword').value = '';
+  $('studentResetBox').classList.add('hidden');
+  $('studentStatus').textContent = 'تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.';
+};
+
 $('studentLogout').onclick = async () => {
   const { error } = await db.auth.signOut();
 
@@ -694,31 +726,39 @@ $('adminSaveNewPassword').onclick=async()=>{
   $('adminResetBox').classList.add('hidden');
 };
 
-db.auth.onAuthStateChange((event, session)=>{
-  if(event === 'PASSWORD_RECOVERY' && session){
+async function showPasswordRecovery(session) {
+  if (!session) return;
+  const { data: userData } = await db.auth.getUser();
+  const userId = userData?.user?.id;
+  if (!userId) return;
+  const { data: profile } = await db.from('profiles').select('role').eq('id', userId).maybeSingle();
+  if (profile?.role === 'student') {
+    go('account');
+    $('studentResetBox').classList.remove('hidden');
+    $('studentStatus').textContent = 'تم التحقق من رابط الاستعادة. أدخل كلمة المرور الجديدة.';
+    $('studentNewPassword').focus();
+  } else {
     go('adminLogin');
     $('adminResetBox').classList.remove('hidden');
-    $('adminLoginStatus').textContent='أدخل كلمة المرور الجديدة.';
+    $('adminLoginStatus').textContent = 'أدخل كلمة المرور الجديدة.';
     $('adminNewPassword').focus();
+  }
+}
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY' && session) {
+    setTimeout(() => showPasswordRecovery(session), 0);
   }
 });
 
-(async function checkRecovery(){
-  const hash = window.location.hash;
-  if(hash.includes('type=recovery')){
-    const {data, error} = await db.auth.getSession();
-
-    if(error){
-      $('adminLoginStatus').textContent='تعذر فتح جلسة الاستعادة: '+error.message;
-      return;
-    }
-
-    if(data.session){
-      go('adminLogin');
-      $('adminResetBox').classList.remove('hidden');
-      $('adminLoginStatus').textContent='أدخل كلمة المرور الجديدة.';
-    }
+(async function checkRecovery() {
+  if (!window.location.hash.includes('type=recovery')) return;
+  const { data, error } = await db.auth.getSession();
+  if (error) {
+    $('studentStatus').textContent = 'تعذر فتح جلسة الاستعادة: ' + error.message;
+    return;
   }
+  if (data.session) await showPasswordRecovery(data.session);
 })();
 $('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}if(isInstalledAcademy())localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();window.__isAcademyAdmin=true;$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;go('home');toast('تم تسجيل الخروج')};
