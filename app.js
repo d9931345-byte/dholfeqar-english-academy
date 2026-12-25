@@ -180,6 +180,9 @@ $('dashboardRefresh')?.addEventListener('click', loadStudentDashboard);
 
 
 $('studentSignUp').onclick = async () => {
+  const button = $('studentSignUp');
+  if (button.disabled) return;
+
   const fullName = $('studentFullName').value.trim();
   const phone = $('studentPhone').value.trim();
   const city = $('studentCity').value.trim();
@@ -197,34 +200,62 @@ $('studentSignUp').onclick = async () => {
     return;
   }
 
+  button.disabled = true;
+  button.textContent = 'جارٍ إنشاء الحساب...';
   $('studentStatus').textContent = 'جارٍ إنشاء الحساب...';
 
-  const { data, error } = await db.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: fullName,
-        phone: phone,
-        city: city,
-        school_name: school
+  try {
+    const { data, error } = await db.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          phone: phone,
+          city: city,
+          school_name: school
+        }
       }
+    });
+
+    if (error) {
+      const message = String(error.message || '').toLowerCase();
+      const details = String(error.details || '').toLowerCase();
+      const isDuplicatePhone =
+        error.code === '23505' ||
+        message.includes('profiles_phone_key') ||
+        details.includes('profiles_phone_key') ||
+        (message.includes('duplicate key') && message.includes('phone'));
+
+      if (isDuplicatePhone) {
+        $('studentStatus').textContent =
+          'رقم الهاتف مسجّل مسبقاً في حساب آخر. إذا كان حسابك، استخدم «نسيت كلمة المرور؟» لتستعيد الدخول، أو تواصل مع الإدارة لتحديث بياناتك.';
+      } else if (message.includes('already registered') || message.includes('user already exists')) {
+        $('studentStatus').textContent =
+          'هذا البريد الإلكتروني مسجّل مسبقاً. استخدم تسجيل الدخول أو «نسيت كلمة المرور؟».';
+      } else {
+        $('studentStatus').textContent = 'تعذر إنشاء الحساب حالياً. تحقق من البيانات والاتصال، ثم حاول مجدداً. إذا تكرر الخطأ تواصل مع الإدارة.';
+        console.error('Student signup error:', error);
+      }
+      return;
     }
-  });
 
-  if (error) {
-    $('studentStatus').textContent = 'تعذر إنشاء الحساب: ' + error.message;
-    return;
-  }
-
-  if (data.session) {
-    await db.auth.signOut();
-    setStudentUI(false);
+    if (data.session) {
+      await db.auth.signOut();
+      setStudentUI(false);
+      $('studentStatus').textContent =
+        'تم إنشاء الحساب بنجاح. طلبك الآن بانتظار موافقة الإدارة، وبعد الموافقة يمكنك تسجيل الدخول.';
+    } else {
+      $('studentStatus').textContent =
+        'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد التسجيل. بعد التأكيد سيبقى الحساب بانتظار موافقة الإدارة.';
+    }
+  } catch (error) {
+    console.error('Student signup request failed:', error);
     $('studentStatus').textContent =
-      'تم إنشاء الحساب بنجاح. طلبك الآن بانتظار موافقة الإدارة، وبعد الموافقة يمكنك تسجيل الدخول.';
-  } else {
-    $('studentStatus').textContent =
-      'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد التسجيل. بعد التأكيد سيبقى الحساب بانتظار موافقة الإدارة.';
+      'تعذر الاتصال بخدمة التسجيل. تحقق من الإنترنت وحاول مجدداً بعد قليل.';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'إنشاء حساب طالب';
   }
 };
 
