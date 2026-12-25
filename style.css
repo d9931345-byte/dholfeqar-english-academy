@@ -1522,3 +1522,10 @@ button:focus-visible,.course:focus-visible{
 .academy-contact-link small{margin-top:3px;color:#dbe5ef;font-size:12px;direction:ltr}
 .academy-contact-note{display:block;margin-top:20px;color:#d8b66d;font-size:10px;letter-spacing:2px}
 @media(max-width:480px){.academy-contact-links{flex-direction:column;max-width:290px}.academy-contact-link{width:100%}}
+
+/* Quick questions academic stage selector */
+.quick-stage-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.quick-stage-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:132px;padding:18px 10px;border:1px solid #34577c;border-radius:18px;background:linear-gradient(145deg,#123b67,#0d2d53);color:#fff;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+.quick-stage-card span{font-size:28px}.quick-stage-card b{font-size:16px}.quick-stage-card small{font-size:11px;color:#d8c18c;direction:ltr}
+.quick-stage-card.selected{border:2px solid #d8b66d;box-shadow:0 0 0 3px #d8b66d22;transform:translateY(-2px)}
+@media(max-width:520px){.quick-stage-picker{gap:7px}.quick-stage-card{min-height:112px;padding:12px 5px;border-radius:13px}.quick-stage-card span{font-size:23px}.quick-stage-card b{font-size:12px}.quick-stage-card small{font-size:9px}}
