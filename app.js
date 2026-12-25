@@ -1788,10 +1788,13 @@ setupExamAdmin();
 function quickVisitorToken(){let t=localStorage.getItem('academy_quick_visitor');if(!t){t=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2))+Math.random().toString(36).slice(2);localStorage.setItem('academy_quick_visitor',t)}return t}
 async function quickUser(){const r=await db.auth.getUser();return r.data?.user||null}
 function quickStats(state,index){const x=(state?.counts||[]).find(v=>Number(v.option_index)===index);const n=Number(x?.votes||0),t=Number(state?.total_votes||0);return {votes:n,percent:t?Math.round(n/t*100):0}}
+let quickSelectedStage='sixth';
+function selectQuickStage(stage){quickSelectedStage=stage;document.querySelectorAll('[data-quick-stage]').forEach(b=>b.classList.toggle('selected',b.dataset.quickStage===stage));loadQuickQuestions();}
+window.selectQuickStage=selectQuickStage;
 async function loadQuickQuestions(){
  const list=$('quickQuestionList'),status=$('quickPublicStatus');if(!list)return;
  status.textContent='جارٍ تحميل الأسئلة...';list.innerHTML='';
- const r=await db.from('quick_questions').select('id,question_text,question_type,options,allow_multiple,points,closes_at,created_at').eq('is_published',true).order('created_at',{ascending:false});
+ const r=await db.from('quick_questions').select('id,question_text,question_type,options,allow_multiple,points,closes_at,created_at,stage').eq('is_published',true).eq('stage',quickSelectedStage).order('created_at',{ascending:false});
  if(r.error){status.textContent='تعذر تحميل الأسئلة. نفّذ ملف إعداد القسم في Supabase أولاً.';return}
  const qs=r.data||[];if(!qs.length){status.textContent='لا توجد أسئلة منشورة حالياً.';return}
  const u=await quickUser(),token=quickVisitorToken();
@@ -1833,9 +1836,9 @@ async function loadQuickLeaderboard(){
 }
 async function loadAdminQuickQuestions(){
  const box=$('quickAdminList');if(!box)return;box.textContent='جارٍ تحميل القائمة...';
- const r=await db.from('quick_questions').select('id,question_text,question_type,is_published,created_at').order('created_at',{ascending:false}).limit(100);
+ const r=await db.from('quick_questions').select('id,question_text,question_type,is_published,created_at,stage').order('created_at',{ascending:false}).limit(100);
  if(r.error){box.textContent='تعذر تحميل القائمة: '+r.error.message;return}
- const rows=r.data||[];box.innerHTML=rows.length?rows.map(q=>'<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small></div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>').join(''):'<p class="muted">لا توجد أسئلة بعد.</p>';
+ const rows=r.data||[];box.innerHTML=rows.length?rows.map(q=>'<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+({sixth:'السادس الإعدادي',fifth:'الخامس الإعدادي',third:'الثالث المتوسط'}[q.stage]||'غير مصنف')+' · '+(q.is_published?'منشور':'مسودة')+'</small></div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>').join(''):'<p class="muted">لا توجد أسئلة بعد.</p>';
  box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;const x=await db.rpc('admin_delete_quick_question',{p_question_id:b.dataset.id});if(x.error)toast('تعذر الحذف: '+x.error.message+' — تأكد من تحديث ملف SQL.');else{toast('تم حذف السؤال وتحديث النقاط');loadAdminQuickQuestions()}});
 }
 function setupQuickQuestions(){
@@ -1845,11 +1848,12 @@ function setupQuickQuestions(){
  $('quickAdminType')?.addEventListener('change',()=>{const poll=$('quickAdminType').value==='poll';$('quickAdminCorrectWrap').classList.toggle('hidden',poll);$('quickAdminMultipleWrap')?.classList.toggle('hidden',!poll)});
  $('quickAdminCreate')?.addEventListener('click',async()=>{
   const status=$('quickAdminStatus'),type=$('quickAdminType').value,question=$('quickAdminQuestion').value.trim(),options=$('quickAdminOptions').value.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
+  if(!$('quickAdminStage').value){status.textContent='اختر المرحلة الدراسية أولاً.';return}
   if(!question||options.length<2||options.length>8){status.textContent='اكتب السؤال وأدخل من خيارين إلى ثمانية خيارات.';return}
   const correct=Number($('quickAdminCorrect').value);if(type==='quiz'&&correct>=options.length){status.textContent='حدد إجابة صحيحة موجودة ضمن الخيارات.';return}
   const user=await quickUser(),raw=$('quickAdminClose').value,close=raw?new Date(raw).toISOString():null;
   const publish=$('quickAdminPublished').checked;
-  const payload={question_text:question,question_type:type,options:options,allow_multiple:type==='poll'&&$('quickAdminMultiple').checked,points:Math.max(1,Math.min(100,Number($('quickAdminPoints').value)||5)),closes_at:close,is_published:type==='quiz'?false:publish,created_by:user?.id||null};
+  const payload={stage:$('quickAdminStage').value,question_text:question,question_type:type,options:options,allow_multiple:type==='poll'&&$('quickAdminMultiple').checked,points:Math.max(1,Math.min(100,Number($('quickAdminPoints').value)||5)),closes_at:close,is_published:type==='quiz'?false:publish,created_by:user?.id||null};
   const btn=$('quickAdminCreate');btn.disabled=true;status.textContent='جارٍ حفظ السؤال...';
   const result=await db.from('quick_questions').insert(payload).select('id').single();
   if(result.error){btn.disabled=false;status.textContent='تعذر الحفظ: '+result.error.message+' — تأكد من تنفيذ ملف SQL.';return}
