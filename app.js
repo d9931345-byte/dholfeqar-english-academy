@@ -1910,22 +1910,38 @@ setupQuickQuestions();
 (async function init(){renderStaticCourses();await loadCourses();await loadResources();const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(window.__academyStudentSession?'account':'home')}
   await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>{
     let updateNotice=null, refreshing=false, hadController=!!navigator.serviceWorker.controller;
+    let updatePending=false, appWasBackgrounded=document.visibilityState==='hidden';
+    const applyUpdate=()=>{
+      if(refreshing||!updatePending)return;
+      refreshing=true;
+      if(updateNotice)updateNotice.querySelector('small').textContent='جارٍ تطبيق التحديث...';
+      window.location.reload();
+    };
     const showUpdateNotice=()=>{
+      updatePending=true;
       if(updateNotice)return;
       updateNotice=document.createElement('div');
       updateNotice.className='academy-update-notice';
       updateNotice.setAttribute('role','status');
       updateNotice.setAttribute('aria-live','polite');
-      updateNotice.innerHTML='<span><b>يتوفر تحديث جديد للأكاديمية</b><small>حدّث الصفحة للحصول على أحدث الميزات.</small></span><button type="button">تحديث الآن</button>';
+      updateNotice.innerHTML='<span><b>تم تجهيز تحديث جديد للأكاديمية</b><small>سيُطبّق تلقائياً عند مغادرة التطبيق والعودة إليه.</small></span><button type="button">تحديث الآن</button>';
       document.body.appendChild(updateNotice);
       updateNotice.querySelector('button').addEventListener('click',()=>{
         if(refreshing)return;
-        refreshing=true;
-        updateNotice.querySelector('button').textContent='جارٍ التحديث...';
         navigator.serviceWorker.controller?.postMessage({type:'SKIP_WAITING'});
-        setTimeout(()=>window.location.reload(),700);
+        applyUpdate();
       });
     };
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='hidden'){
+        if(updatePending)appWasBackgrounded=true;
+      }else if(updatePending&&appWasBackgrounded){
+        applyUpdate();
+      }
+    });
+    window.addEventListener('pageshow',()=>{
+      if(updatePending&&appWasBackgrounded)applyUpdate();
+    });
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(hadController)showUpdateNotice();
       hadController=true;
