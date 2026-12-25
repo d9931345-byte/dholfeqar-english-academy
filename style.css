@@ -1541,3 +1541,19 @@ button:focus-visible,.course:focus-visible{
 @media(max-width:600px){
   .quick-option-text{font-size:17px!important;font-weight:750!important;line-height:1.55!important}
 }
+
+
+/* Soft mauve theme for live-question answer choices */
+.quick-option{
+  background:#F7F0F4!important;
+  border-color:#D9C2D0!important;
+}
+.quick-option-text{color:#704B61!important}
+.quick-option input{accent-color:#A87994!important}
+.quick-option-bar{background:#EBDCE5!important}
+.quick-option.chosen{
+  border-color:#A87994!important;
+  background:#F0E4EB!important;
+}
+.quick-option.correct{border-color:#22945b!important;background:#f0faf4!important}
+.quick-option.correct .quick-option-bar{background:#d8f0e1!important}
