@@ -1556,3 +1556,9 @@ button:focus-visible,.course:focus-visible{
 }
 .quick-option.correct{border-color:#22945b!important;background:#f0faf4!important}
 .quick-option.correct .quick-option-bar{background:#d8f0e1!important}
+
+.student-password-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}
+.student-password-label label{margin:0}
+.forgot-password-link{border:0;background:none;color:#9b742e;font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
+.student-reset-box{margin:14px 0;padding:14px;border:1px solid #e7d8b4;border-radius:12px;background:#fffaf0;text-align:right}
+.student-reset-box .gold{width:100%;margin-top:8px}
