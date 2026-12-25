@@ -390,11 +390,13 @@ function renderStudentApprovals() {
         <button class="outline" data-student-profile="${student.id}">عرض ملف الطالب</button>
         ${student.approval_status !== 'approved' ? `<button class="gold" data-student-approve="${student.id}">قبول</button>` : ''}
         ${student.approval_status !== 'rejected' ? `<button class="outline" data-student-reject="${student.id}">رفض</button>` : ''}
+        <button class="outline student-delete-button" type="button" data-student-delete="${student.id}">حذف نهائي</button>
       </div>
     </article>`).join('');
   box.querySelectorAll('[data-student-profile]').forEach(b=>b.onclick=()=>openStudentProfile(b.dataset.studentProfile));
   box.querySelectorAll('[data-student-approve]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentApprove,'approved'));
   box.querySelectorAll('[data-student-reject]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentReject,'rejected'));
+  box.querySelectorAll('[data-student-delete]').forEach(b=>b.onclick=()=>deleteStudentPermanently(b.dataset.studentDelete));
 }
 $('studentSearch')?.addEventListener('input', renderStudentApprovals);
 $('studentStatusFilter')?.addEventListener('change', renderStudentApprovals);
@@ -580,6 +582,25 @@ async function openStudentProfile(studentId) {
     ${ar.error?loadError(ar):attempts.length?attempts.map(x=>`<div class="student-record"><b>${escapeHtml(xn[x.exam_id]||'اختبار')}</b><strong>${Number(x.score||0)} / ${Number(x.total_points||0)}</strong><small>${dt(x.submitted_at)} • ${x.total_points?Math.round(Number(x.score||0)/Number(x.total_points)*100):0}%</small></div>`).join(''):'<p class="muted">لا توجد محاولات اختبارات مسجلة.</p>'}`;
   $('closeStudentProfile').onclick=()=>panel.classList.add('hidden');
   panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function deleteStudentPermanently(studentId) {
+  if (!window.__isAcademyAdmin || !studentId) return;
+  const student=(window.__academyStudents||[]).find(x=>x.id===studentId);
+  if(!student) return;
+  const name=student.full_name||'هذا الطالب';
+  if(!confirm(`تحذير: سيتم حذف حساب "${name}" نهائياً مع اشتراكاته وطلبات الدفع ونتائج اختباراته. لا يمكن التراجع عن هذه العملية. هل تريد المتابعة؟`)) return;
+  if(prompt('للتأكيد النهائي، اكتب كلمة حذف')!=='حذف') return;
+  const button=document.querySelector(`[data-student-delete="${studentId}"]`);
+  if(button){button.disabled=true;button.textContent='جارٍ الحذف...';}
+  const {error}=await db.rpc('admin_delete_student',{p_student_id:studentId});
+  if(error){
+    alert('تعذر حذف الطالب: '+error.message+'\nتأكد من تنفيذ ملف SQL الخاص بحذف الطلاب في Supabase.');
+    if(button){button.disabled=false;button.textContent='حذف نهائي';}
+    return;
+  }
+  $('studentProfileDetails')?.classList.add('hidden');
+  alert('تم حذف حساب الطالب وبياناته المرتبطة نهائياً.');
+  await loadStudentApprovals();
 }
 async function reviewStudentApproval(studentId, decision) {
   if (!window.__isAcademyAdmin) return;
