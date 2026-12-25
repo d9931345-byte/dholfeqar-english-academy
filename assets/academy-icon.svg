@@ -1,17 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-<title id="title">DHOLFEQAR English Academy emblem</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t d">
+<title id="t">DHOLFEQAR ENGLISH ACADEMY</title><desc id="d">شعار أكاديمية ذو الفقار: حرف D ذهبي مع قبعة تخرج وكتاب مفتوح وساعة بيغ بن وعلم بريطانيا</desc>
 <defs>
- <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102f55"/><stop offset="1" stop-color="#06172f"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b8"/><stop offset=".48" stop-color="#e0b34f"/><stop offset="1" stop-color="#a56d22"/></linearGradient>
- <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5ef"/></linearGradient>
+ <linearGradient id="bg" x2="0.9" y2="1"><stop stop-color="#12345d"/><stop offset=".55" stop-color="#071b39"/><stop offset="1" stop-color="#031126"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4c8"/><stop offset=".22" stop-color="#f6d77d"/><stop offset=".52" stop-color="#c68a22"/><stop offset=".78" stop-color="#ffe9a0"/><stop offset="1" stop-color="#9c6416"/></linearGradient>
+ <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b8c6d8"/></linearGradient>
+ <clipPath id="flag"><path d="M103 235Q168 190 239 222L222 286Q153 257 111 302Z"/></clipPath>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feOffset dy="4"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<rect x="18" y="18" width="476" height="476" rx="86" fill="url(#navy)" stroke="url(#gold)" stroke-width="13"/>
-<path d="M256 48 414 110 395 292Q379 389 256 448 133 389 117 292L98 110Z" fill="none" stroke="url(#gold)" stroke-width="7" opacity=".8"/>
-<path d="M155 106 256 63 357 106 256 143Z" fill="url(#gold)" stroke="#fff0b8" stroke-width="4"/>
-<path d="M256 143V157M349 109v72" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
-<path d="M349 179q-12 13-2 25l2 7 9-7q10-12-2-25Z" fill="url(#gold)"/>
-<text x="256" y="323" text-anchor="middle" font-family="Georgia,serif" font-size="236" font-weight="bold" fill="url(#gold)" stroke="#8e5e1b" stroke-width="2" paint-order="stroke">D</text>
-<path d="M88 354Q168 302 256 354Q344 302 424 354L256 433Z" fill="url(#page)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
-<path d="M256 354V429" stroke="#b17a2d" stroke-width="6"/>
-<path d="M105 363Q177 327 244 366M407 363Q335 327 268 366" fill="none" stroke="#b7c5d5" stroke-width="4" stroke-linecap="round"/>
+<rect width="512" height="512" rx="92" fill="url(#bg)"/>
+<rect x="8" y="8" width="496" height="496" rx="84" fill="none" stroke="url(#gold)" stroke-width="9"/>
+<rect x="18" y="18" width="476" height="476" rx="76" fill="none" stroke="#fff0b5" stroke-opacity=".45" stroke-width="2"/>
+<g filter="url(#shadow)">
+ <path d="M116 126 256 72 397 126 256 174Z" fill="url(#gold)" stroke="#fff1bd" stroke-width="5"/>
+ <path d="M139 126 256 88 374 126 256 157Z" fill="#102b50"/>
+ <path d="M376 127v76" stroke="url(#gold)" stroke-width="7" stroke-linecap="round"/>
+ <circle cx="376" cy="207" r="9" fill="url(#gold)"/><path d="M376 216q-17 27-8 52h16q9-25-8-52Z" fill="url(#gold)"/>
+ <text x="263" y="357" text-anchor="middle" font-family="Georgia,serif" font-size="300" font-weight="bold" fill="url(#gold)" stroke="#7f5318" stroke-width="3" paint-order="stroke">D</text>
+</g>
+<!-- Big Ben detail inside the letter -->
+<g transform="translate(290 186)" stroke="url(#silver)" stroke-width="5" fill="#102747">
+ <path d="M18 183V45h54v138Z"/><path d="M10 45h70L45 8Z"/><path d="M28 45 45 0 62 45Z"/>
+ <rect x="25" y="66" width="40" height="42" rx="3" fill="#132e50" stroke="url(#gold)" stroke-width="4"/>
+ <circle cx="45" cy="87" r="15" fill="#f5e7c2" stroke="url(#gold)" stroke-width="3"/>
+ <path d="M45 87V76M45 87l9 5" stroke="#132e50" stroke-width="3" stroke-linecap="round"/>
+ <path d="M27 111v72m36-72v72" fill="none" stroke="url(#gold)" stroke-width="4"/>
+</g>
+<!-- Union Jack ribbon -->
+<g clip-path="url(#flag)">
+ <rect x="90" y="205" width="170" height="110" fill="#15365f"/>
+ <path d="M82 205 260 315M260 205 82 315" stroke="#fff" stroke-width="23"/>
+ <path d="M82 205 260 315M260 205 82 315" stroke="#c8102e" stroke-width="10"/>
+ <path d="M170 190v145M75 260h190" stroke="#fff" stroke-width="34"/>
+ <path d="M170 190v145M75 260h190" stroke="#c8102e" stroke-width="17"/>
+ <path d="M105 296Q168 267 226 292" fill="none" stroke="url(#gold)" stroke-width="5"/>
+</g>
+<!-- open book -->
+<path d="M74 365Q158 324 256 374Q354 324 438 365L256 443Z" fill="url(#silver)" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round"/>
+<path d="M256 374v67" stroke="#a8792c" stroke-width="5"/>
+<path d="M95 370Q170 344 241 383M417 370Q342 344 271 383" fill="none" stroke="#9eacbf" stroke-width="4" stroke-linecap="round"/>
+<path d="M31 463H481" stroke="url(#gold)" stroke-width="3"/>
 </svg>
