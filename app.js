@@ -64,12 +64,17 @@ function showAdminSection(section) {
 window.showAdminSection = showAdminSection;
 
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
-$('loginTop').onclick=()=>go('account');$('adminLoginTop').onclick=()=>go('adminLogin');
+$('loginTop').onclick=()=>go('account');
+// Keep the administrator entry point hidden from all student and visitor views.
+$('adminLoginTop')?.classList.add('hidden');
+$('loginTop').onclick=()=>go('account');
+
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderStaticCourses(){ $('homeCourses').innerHTML=courses.map(c=>`<article class="course" onclick="showCoursesForStage('${c.name}')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`).join(''); }
 
 function setStudentUI(loggedIn) {
-  $('adminLoginTop')?.classList.toggle('hidden', loggedIn);
+  // Administrator entry point is never shown in the public/student interface.
+  $('adminLoginTop')?.classList.add('hidden');
   $('studentLogout').classList.toggle('hidden', !loggedIn);
   $('studentSignIn').classList.toggle('hidden', loggedIn);
   $('studentSignUp').classList.toggle('hidden', loggedIn);
