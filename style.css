@@ -1188,3 +1188,9 @@ button:focus-visible,.course:focus-visible{
 #admin .admin-subsection{margin-block:0!important;padding-block:0!important}
 #admin .admin-subsection-heading{margin-top:0!important}
 #adminHome.hidden{display:none!important}
+
+
+/* Tighten transition from admin title to the selected workspace */
+#admin>.heading{margin-bottom:4px!important}
+#admin>.admin-subsection{margin-top:0!important}
+#admin>.admin-subsection>.admin-subsection-heading{margin-top:0!important;margin-bottom:12px!important}
