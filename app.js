@@ -190,7 +190,7 @@ $('studentSignUp').onclick = async () => {
   const email = $('studentEmail').value.trim();
   const password = $('studentPassword').value;
 
-  if (!fullName || !phone || !city || !school || !email || !password) {
+  if (!fullName || !city || !school || !email || !password) {
     $('studentStatus').textContent = 'يرجى ملء جميع الحقول.';
     return;
   }
@@ -211,7 +211,7 @@ $('studentSignUp').onclick = async () => {
       options: {
         data: {
           full_name: fullName,
-          phone: phone,
+          phone: phone || null,
           city: city,
           school_name: school
         }
