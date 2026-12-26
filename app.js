@@ -65,16 +65,13 @@ window.showAdminSection = showAdminSection;
 
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 $('loginTop').onclick=()=>go('account');
-// The manager shortcut is remembered only on the owner's installed app.
-// The marker controls visibility only; admin access is still verified by Supabase.
+// Remember this browser/app as an owner device after a verified admin login.
+// This marker only controls the shortcut's visibility; Supabase still verifies admin access.
 const ADMIN_DEVICE_KEY='academy_admin_device_access';
-function isInstalledAcademy(){
-  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-}
 function syncAdminEntry(){
   const button=$('adminLoginTop');
   if(!button)return;
-  const show=isInstalledAcademy() && localStorage.getItem(ADMIN_DEVICE_KEY)==='1';
+  const show=localStorage.getItem(ADMIN_DEVICE_KEY)==='1';
   button.classList.toggle('hidden',!show);
   button.onclick=()=>go('admin');
 }
@@ -774,7 +771,7 @@ db.auth.onAuthStateChange((event, session) => {
   }
   if (data.session) await showPasswordRecovery(data.session);
 })();
-$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;if(isInstalledAcademy())localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications();};
+$('adminSignIn').onclick=async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;$('adminLoginStatus').textContent='جارٍ التحقق...';if(!email||!password){$('adminLoginStatus').textContent='أدخل البريد وكلمة المرور.';return}const {error}=await db.auth.signInWithPassword({email,password});if(error){$('adminLoginStatus').textContent='تعذر تسجيل الدخول: '+error.message;return}const ok=await currentAdmin();if(!ok){await db.auth.signOut();$('adminLoginStatus').textContent='هذا الحساب لا يملك صلاحية المدير.';return}window.__isAcademyAdmin=true;localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();$('adminLoginStatus').textContent='تم تسجيل الدخول.';go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications();};
 $('adminLogout').onclick=async()=>{await db.auth.signOut();window.__isAcademyAdmin=false;syncAdminEntry();go('home');toast('تم تسجيل الخروج')};
 
 let activeCourseStage = null;
@@ -2032,7 +2029,7 @@ setupQuickQuestions();
   button.classList.remove('hidden');
 })();
 
-(async function init(){renderStaticCourses();await loadCourses();await loadResources();const wantsAdminLogin=new URLSearchParams(window.location.search).get('admin')==='1';const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok&&isInstalledAcademy())localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(wantsAdminLogin?'adminLogin':(window.__academyStudentSession?'account':'home'))}
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const wantsAdminLogin=new URLSearchParams(window.location.search).get('admin')==='1';const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok)localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(wantsAdminLogin?'adminLogin':(window.__academyStudentSession?'account':'home'))}
   await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>{
     let updateNotice=null, waitingWorker=null, registration=null, refreshing=false;
     const showUpdateNotice=(worker)=>{
