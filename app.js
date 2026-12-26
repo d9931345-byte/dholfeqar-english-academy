@@ -1934,12 +1934,45 @@ async function loadQuickLeaderboard(){
  box.innerHTML='<div class="quick-champion-card"><span class="quick-champion-crown">👑</span><small>بطل '+stageName+'</small><strong>'+escapeHtml(champion.name)+'</strong><b>'+Number(champion.points||0).toLocaleString('en-US')+' نقطة</b><span class="quick-champion-correct">'+Number(champion.correct_answers||0)+' إجابة صحيحة</span></div>'+
   '<div class="quick-leaderboard-list">'+others.map(x=>'<div class="quick-leader-row"><b>#'+x.rank+'</b><span>'+escapeHtml(x.name)+'</span><strong>'+Number(x.points||0).toLocaleString('en-US')+' نقطة</strong><small>'+Number(x.correct_answers||0)+' إجابة صحيحة</small></div>').join('')+'</div>';
 }
+let quickAdminSelectedStage='sixth';
 async function loadAdminQuickQuestions(){
- const box=$('quickAdminList');if(!box)return;box.textContent='جارٍ تحميل القائمة...';
- const r=await db.from('quick_questions').select('id,question_text,question_type,is_published,created_at,stage').order('created_at',{ascending:false}).limit(100);
- if(r.error){box.textContent='تعذر تحميل القائمة: '+r.error.message;return}
- const rows=r.data||[];box.innerHTML=rows.length?rows.map(q=>'<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+({sixth:'السادس الإعدادي',fifth:'الخامس الإعدادي',third:'الثالث المتوسط'}[q.stage]||'غير مصنف')+' · '+(q.is_published?'منشور':'مسودة')+'</small></div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>').join(''):'<p class="muted">لا توجد أسئلة بعد.</p>';
- box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;const x=await db.rpc('admin_delete_quick_question',{p_question_id:b.dataset.id});if(x.error)toast('تعذر الحذف: '+x.error.message+' — تأكد من تحديث ملف SQL.');else{toast('تم حذف السؤال وتحديث النقاط');loadAdminQuickQuestions()}});
+ const box=$('quickAdminList');if(!box)return;
+ box.textContent='جارٍ تحميل الأسئلة...';
+ const stages=[{id:'sixth',name:'السادس الإعدادي'},{id:'fifth',name:'الخامس الإعدادي'},{id:'third',name:'الثالث المتوسط'}];
+ const [counts,rowsResult]=await Promise.all([
+  Promise.all(stages.map(async stage=>{
+   const [all,published,drafts]=await Promise.all([
+    db.from('quick_questions').select('id',{count:'exact',head:true}).eq('stage',stage.id),
+    db.from('quick_questions').select('id',{count:'exact',head:true}).eq('stage',stage.id).eq('is_published',true),
+    db.from('quick_questions').select('id',{count:'exact',head:true}).eq('stage',stage.id).eq('is_published',false)
+   ]);
+   return {stage:stage.id,total:all.count||0,published:published.count||0,drafts:drafts.count||0,error:all.error||published.error||drafts.error};
+  })),
+  db.from('quick_questions').select('id,question_text,question_type,is_published,created_at,stage').eq('stage',quickAdminSelectedStage).order('created_at',{ascending:false}).limit(200)
+ ]);
+ const tabs=$('quickAdminStageTabs'),summary=$('quickAdminStageSummary');
+ if(tabs)tabs.innerHTML=stages.map(stage=>{
+  const c=counts.find(x=>x.stage===stage.id)||{total:0,published:0,drafts:0};
+  return '<button type="button" class="outline quick-admin-stage-tab '+(quickAdminSelectedStage===stage.id?'selected':'')+'" data-stage="'+stage.id+'"><b>'+stage.name+'</b><strong>'+c.total+'</strong><small>منشورة '+c.published+' · مسودات '+c.drafts+'</small></button>';
+ }).join('');
+ if(summary){
+  const c=counts.find(x=>x.stage===quickAdminSelectedStage)||{total:0,published:0,drafts:0};
+  summary.innerHTML='<span>إجمالي الأسئلة: <b>'+c.total+'</b></span><span>المنشورة: <b>'+c.published+'</b></span><span>المسودات: <b>'+c.drafts+'</b></span>';
+ }
+ tabs?.querySelectorAll('[data-stage]').forEach(button=>button.addEventListener('click',()=>{
+  quickAdminSelectedStage=button.dataset.stage;
+  loadAdminQuickQuestions();
+ }));
+ if(counts.some(x=>x.error)){box.textContent='تعذر حساب أعداد الأسئلة. حاول تحديث القائمة.';return}
+ if(rowsResult.error){box.textContent='تعذر تحميل القائمة: '+rowsResult.error.message;return}
+ const rows=rowsResult.data||[];
+ box.innerHTML=rows.length?rows.map(q=>'<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small></div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>').join(''):'<p class="muted">لا توجد أسئلة لهذه المرحلة حالياً.</p>';
+ box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{
+  if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;
+  const x=await db.rpc('admin_delete_quick_question',{p_question_id:b.dataset.id});
+  if(x.error)toast('تعذر الحذف: '+x.error.message+' — تأكد من تحديث ملف SQL.');
+  else{toast('تم حذف السؤال وتحديث النقاط');loadAdminQuickQuestions()}
+ });
 }
 function setupQuickQuestions(){
  $('quickRefresh')?.addEventListener('click',()=>{loadQuickQuestions();loadQuickLeaderboard()});
