@@ -1904,7 +1904,7 @@ window.selectQuickStage=selectQuickStage;
 async function loadQuickQuestions(){
  const list=$('quickQuestionList'),status=$('quickPublicStatus');if(!list)return;
  status.textContent='جارٍ تحميل الأسئلة...';list.innerHTML='';
- const r=await db.from('quick_questions').select('id,question_text,question_type,options,allow_multiple,points,closes_at,created_at,stage').eq('is_published',true).eq('stage',quickSelectedStage).order('created_at',{ascending:false});
+ const r=await db.from('quick_questions').select('id,question_text,question_type,options,allow_multiple,points,closes_at,created_at,stage,explanation').eq('is_published',true).eq('stage',quickSelectedStage).order('created_at',{ascending:false});
  if(r.error){status.textContent='تعذر تحميل الأسئلة. نفّذ ملف إعداد القسم في Supabase أولاً.';return}
  const qs=r.data||[];if(!qs.length){status.textContent='لا توجد أسئلة منشورة حالياً.';return}
  const u=await quickUser(),token=quickVisitorToken();
@@ -1918,7 +1918,7 @@ async function loadQuickQuestions(){
   html+='</div><div class="quick-card-footer"><span>'+Number(s.total_votes||0)+' مشاركة</span>';
   if(s.has_voted){if(q.question_type==='quiz')html+='<b class="'+(s.is_correct?'quick-correct-msg':'quick-wrong-msg')+'">'+(s.is_correct?'✓ إجابة صحيحة!':'✕ إجابة غير صحيحة')+(s.points_awarded?' +'+s.points_awarded+' نقطة':'')+'</b>';else html+='<b>تم تسجيل تصويتك</b>'}
   else if(expired)html+='<b>انتهى التصويت</b>';else if(q.allow_multiple)html+='<button class="gold quick-vote-btn" type="button">إرسال الإجابة</button>';else html+='<span class="muted">اختر إجابتك ليتم تسجيلها فوراً</span>';
-  html+='</div>'+(s.has_voted&&q.question_type==='quiz'?(s.correct_options||[]).length?'<p class="quick-answer-note">الإجابة الصحيحة محددة باللون الأخضر.</p>':'':'')+'</article>';return html;
+  html+='</div>'+(s.has_voted&&q.question_type==='quiz'?(s.correct_options||[]).length?'<p class="quick-answer-note">الإجابة الصحيحة محددة باللون الأخضر.</p>':'':'')+(s.has_voted&&q.question_type==='quiz'&&q.explanation?'<section class="quick-explanation"><b>💡 توضيح الإجابة</b><p>'+escapeHtml(q.explanation)+'</p></section>':'')+'</article>';return html;
  }).join('');
 
  async function submitQuickVote(card,btn){
