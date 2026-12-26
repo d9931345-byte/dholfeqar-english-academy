@@ -1,7 +1,7 @@
 {
   "name": "منصة أ. ذوالفقار التعليمية | DHOLFEQAR ENGLISH ACADEMY",
   "short_name": "ذوالفقار التعليمية",
-  "start_url": "./index.html",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f6f8",
   "theme_color": "#102746",
@@ -14,5 +14,7 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "/",
+  "scope": "/"
 }
