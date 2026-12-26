@@ -266,7 +266,35 @@ $('studentSignIn').onclick = async () => {
     .eq('id', data.user.id)
     .maybeSingle();
 
-  if (profileError || !profile || profile.role !== 'student') {
+  if (profileError || !profile) {
+    await db.auth.signOut();
+    $('studentStatus').textContent = 'تعذر التحقق من بيانات الحساب.';
+    setStudentUI(false);
+    return;
+  }
+
+  // Allow the owner to activate the manager shortcut from inside a freshly
+  // installed PWA using the normal sign-in screen. Student accounts remain unchanged.
+  if (profile.role === 'admin') {
+    const isAdmin = await currentAdmin();
+    if (!isAdmin) {
+      await db.auth.signOut();
+      $('studentStatus').textContent = 'تعذر التحقق من صلاحية المدير.';
+      setStudentUI(false);
+      return;
+    }
+    window.__isAcademyAdmin = true;
+    localStorage.setItem(ADMIN_DEVICE_KEY, '1');
+    syncAdminEntry();
+    $('studentStatus').textContent = 'تم التحقق من حساب المدير.';
+    go('admin');
+    showAdminSection('home');
+    await loadAdminData();
+    await loadAcademyNotifications();
+    return;
+  }
+
+  if (profile.role !== 'student') {
     await db.auth.signOut();
     $('studentStatus').textContent = 'هذا الحساب ليس حساب طالب صالحاً.';
     setStudentUI(false);
