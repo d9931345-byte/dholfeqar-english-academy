@@ -1684,7 +1684,8 @@ async function loadAdminOverview() {
     ['statActiveEnrollments', db.from('enrollments').select('id', { count: 'exact', head: true }).eq('status', 'active')],
     ['statPendingPayments', db.from('payment_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending')],
     ['statCourses', db.from('courses').select('id', { count: 'exact', head: true })],
-    ['statExams', db.from('exams').select('id', { count: 'exact', head: true })]
+    ['statExams', db.from('exams').select('id', { count: 'exact', head: true })],
+    ['statQuickParticipants', db.rpc('get_quick_question_participant_count')]
   ];
   const results = await Promise.all(checks.map(async ([id, request]) => {
     try { return { id, ...(await request) }; }
@@ -1695,6 +1696,7 @@ async function loadAdminOverview() {
     const target = $(result.id);
     if (!target) return;
     if (result.error) { target.textContent = '—'; failed = true; }
+    else if (result.id === 'statQuickParticipants') target.textContent = Number(result.data || 0).toLocaleString('en-US');
     else target.textContent = Number(result.count || 0).toLocaleString('en-US');
   });
   if (status) {
@@ -1880,7 +1882,7 @@ function quickVisitorToken(){let t=localStorage.getItem('academy_quick_visitor')
 async function quickUser(){const r=await db.auth.getUser();return r.data?.user||null}
 function quickStats(state,index){const x=(state?.counts||[]).find(v=>Number(v.option_index)===index);const n=Number(x?.votes||0),t=Number(state?.total_votes||0);return {votes:n,percent:t?Math.round(n/t*100):0}}
 let quickSelectedStage='sixth';
-function selectQuickStage(stage){quickSelectedStage=stage;document.querySelectorAll('[data-quick-stage]').forEach(b=>b.classList.toggle('selected',b.dataset.quickStage===stage));loadQuickQuestions();}
+function selectQuickStage(stage){quickSelectedStage=stage;document.querySelectorAll('[data-quick-stage]').forEach(b=>b.classList.toggle('selected',b.dataset.quickStage===stage));loadQuickQuestions();loadQuickLeaderboard();}
 window.selectQuickStage=selectQuickStage;
 async function loadQuickQuestions(){
  const list=$('quickQuestionList'),status=$('quickPublicStatus');if(!list)return;
@@ -1920,10 +1922,17 @@ async function loadQuickQuestions(){
 }
 async function loadQuickLeaderboard(){
  const box=$('quickLeaderboardList');if(!box)return;
- const r=await db.rpc('get_quick_question_leaderboard');
+ const stageNames={sixth:'السادس الإعدادي',fifth:'الخامس الإعدادي',third:'الثالث المتوسط'};
+ const stageName=stageNames[quickSelectedStage]||'المرحلة المختارة';
+ box.innerHTML='<p class="muted">جارٍ تحميل متصدري '+stageName+'...</p>';
+ const r=await db.rpc('get_quick_question_leaderboard_by_stage',{p_stage:quickSelectedStage});
  if(r.error){box.textContent='تعذر تحميل لوحة المتصدرين.';return}
- const rows=r.data||[];if(!rows.length){box.innerHTML='<p class="muted">لم تُسجّل نقاط بعد. كن أول المتصدرين!</p>';return}
- box.innerHTML='<div class="quick-leaderboard-list">'+rows.map(x=>'<div class="quick-leader-row"><b>#'+x.rank+'</b><span>'+escapeHtml(x.name)+'</span><strong>'+x.points+' نقطة</strong><small>'+x.correct_answers+' إجابة صحيحة</small></div>').join('')+'</div>';
+ const rows=r.data||[];
+ if(!rows.length){box.innerHTML='<div class="quick-leaderboard-empty"><b>🏆 لا يوجد متصدرون بعد</b><p>ابدأ بالإجابة الصحيحة واجمع أول نقاطك في '+stageName+'.</p></div>';return}
+ const champion=rows[0];
+ const others=rows.slice(1);
+ box.innerHTML='<div class="quick-champion-card"><span class="quick-champion-crown">👑</span><small>بطل '+stageName+'</small><strong>'+escapeHtml(champion.name)+'</strong><b>'+Number(champion.points||0).toLocaleString('en-US')+' نقطة</b><span class="quick-champion-correct">'+Number(champion.correct_answers||0)+' إجابة صحيحة</span></div>'+
+  '<div class="quick-leaderboard-list">'+others.map(x=>'<div class="quick-leader-row"><b>#'+x.rank+'</b><span>'+escapeHtml(x.name)+'</span><strong>'+Number(x.points||0).toLocaleString('en-US')+' نقطة</strong><small>'+Number(x.correct_answers||0)+' إجابة صحيحة</small></div>').join('')+'</div>';
 }
 async function loadAdminQuickQuestions(){
  const box=$('quickAdminList');if(!box)return;box.textContent='جارٍ تحميل القائمة...';
