@@ -187,10 +187,11 @@ $('studentSignUp').onclick = async () => {
   const phone = $('studentPhone').value.trim();
   const city = $('studentCity').value.trim();
   const school = $('studentSchool').value.trim();
+  const gradeLevel = $('studentGradeLevel').value;
   const email = $('studentEmail').value.trim();
   const password = $('studentPassword').value;
 
-  if (!fullName || !phone || !city || !school || !email || !password) {
+  if (!fullName || !phone || !city || !school || !gradeLevel || !email || !password) {
     $('studentStatus').textContent = 'يرجى ملء جميع الحقول.';
     return;
   }
@@ -213,7 +214,8 @@ $('studentSignUp').onclick = async () => {
           full_name: fullName,
           phone: phone,
           city: city,
-          school_name: school
+          school_name: school,
+          grade_level: gradeLevel
         }
       }
     });
@@ -463,7 +465,7 @@ async function loadStudentApprovals() {
   if (!box) return;
   box.textContent = 'جارٍ تحميل حسابات الطلاب...';
   const { data, error } = await db.from('profiles')
-    .select('id, full_name, phone, city, school_name, approval_status, created_at')
+    .select('id, full_name, phone, city, school_name, grade_level, approval_status, created_at')
     .eq('role', 'student').order('created_at', { ascending: false });
   if (error) { box.textContent = 'تعذر تحميل حسابات الطلاب: ' + error.message; return; }
   window.__academyStudents = data || [];
@@ -490,6 +492,7 @@ function renderStudentApprovals() {
       <div class="student-admin-main"><b>${escapeHtml(student.full_name || 'اسم غير مسجل')}</b><span class="tag">${labels[student.approval_status] || escapeHtml(student.approval_status || 'غير محدد')}</span></div>
       <p>📞 ${escapeHtml(student.phone || '—')}　•　${escapeHtml(student.city || '—')}</p>
       <p>المدرسة: ${escapeHtml(student.school_name || '—')}</p>
+      <p>المرحلة الدراسية: ${escapeHtml(student.grade_level || 'غير محددة (حساب قديم)')}</p>
       <div class="student-admin-actions">
         <button class="outline" data-student-profile="${student.id}">عرض ملف الطالب</button>
         ${student.approval_status !== 'approved' ? `<button class="gold" data-student-approve="${student.id}">قبول</button>` : ''}
@@ -672,7 +675,8 @@ async function openStudentProfile(studentId) {
     <div class="student-profile-head"><div><small>ملف الطالب</small><h3>${escapeHtml(student.full_name||'اسم غير مسجل')}</h3></div><button class="outline" type="button" id="closeStudentProfile">إغلاق</button></div>
     <div class="student-profile-facts">
       <p><b>الهاتف:</b> ${escapeHtml(student.phone||'—')}</p><p><b>المدينة:</b> ${escapeHtml(student.city||'—')}</p>
-      <p><b>المدرسة:</b> ${escapeHtml(student.school_name||'—')}</p><p><b>حالة الحساب:</b> ${sl[student.approval_status]||escapeHtml(student.approval_status||'—')}</p>
+      <p><b>المدرسة:</b> ${escapeHtml(student.school_name||'—')}</p>
+      <p><b>الصف أو المرحلة الدراسية:</b> ${escapeHtml(student.grade_level||'غير محددة (حساب قديم)')}</p><p><b>حالة الحساب:</b> ${sl[student.approval_status]||escapeHtml(student.approval_status||'—')}</p>
       <p><b>تاريخ التسجيل:</b> ${dt(student.created_at)}</p>
     </div>
     ${partial?'<p class="student-data-note">بعض السجلات لم تظهر بسبب صلاحيات قاعدة البيانات أو عدم توفر البيانات.</p>':''}
