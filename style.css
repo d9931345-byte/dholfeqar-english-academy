@@ -1595,3 +1595,7 @@ button:focus-visible,.course:focus-visible{
 .quick-explanation{margin-top:14px;padding:14px 16px;border:1px solid #d9e5f1;border-right:4px solid #b18a3f;border-radius:12px;background:#f7f9fc;color:#263b52;line-height:1.9}
 .quick-explanation b{display:block;margin-bottom:5px;color:#183b60;font-size:14px}
 .quick-explanation p{margin:0;font-size:14px;white-space:normal}
+
+
+/* Keep each quick-question prompt in its natural writing direction. English blanks stay at the end of the sentence inside RTL cards. */
+.quick-question-text{direction:auto!important;unicode-bidi:plaintext!important;text-align:start!important;}
