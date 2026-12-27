@@ -439,18 +439,18 @@
   </section>
   <div class="loginbox">
     <h3>حساب الطالب</h3>
-    <p class="muted">لإنشاء حساب جديد، أكمل الحقول الإجبارية فقط. المدينة واسم المدرسة اختياريان.</p>
+    <p class="muted">لإنشاء حساب جديد، يرجى ملء جميع الحقول المطلوبة.</p>
 <label for="studentFullName">الاسم الرباعي مع اللقب <span class="muted">(إجباري)</span></label>
 <input id="studentFullName" type="text" placeholder="اكتب اسمك الرباعي مع اللقب" required autocomplete="name">
 
 <label for="studentPhone">رقم الهاتف <span class="muted">(إجباري للتواصل)</span></label>
 <input id="studentPhone" type="tel" placeholder="07xxxxxxxxx" required autocomplete="tel">
 
-<label for="studentCity">المدينة <span class="muted">(اختياري)</span></label>
-<input id="studentCity" type="text" placeholder="مثال: الديوانية" autocomplete="address-level2">
+<label for="studentCity">المدينة</label>
+<input id="studentCity" type="text" placeholder="مثال: الديوانية" required>
 
-<label for="studentSchool">اسم المدرسة <span class="muted">(اختياري)</span></label>
-<input id="studentSchool" type="text" placeholder="اكتب اسم مدرستك">
+<label for="studentSchool">اسم المدرسة</label>
+<input id="studentSchool" type="text" placeholder="اكتب اسم مدرستك" required>
 
 <label for="studentGradeLevel">الصف أو المرحلة الدراسية <span class="muted">(إجباري)</span></label>
 <select id="studentGradeLevel" required>
@@ -460,10 +460,10 @@
   <option value="الثالث المتوسط">الثالث المتوسط</option>
 </select>
 
-    <label for="studentEmail">البريد الإلكتروني <span class="muted">(إجباري لتسجيل الدخول واستعادة كلمة المرور)</span></label>
-    <input id="studentEmail" type="email" required
-      placeholder="أدخل بريدك الإلكتروني الصحيح"
-      autocomplete="username" inputmode="email">
+    <label for="studentEmail">البريد الإلكتروني</label>
+    <input id="studentEmail" type="email"
+      placeholder="أدخل بريدك الإلكتروني"
+      autocomplete="username">
 
     <div class="student-password-label">
       <label for="studentPassword">كلمة المرور <span class="muted">(8 أحرف على الأقل)</span></label>
@@ -535,6 +535,6 @@
 </div>
 
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="app.js?v=20261228-student-signup-simplified-v1"></script>
+<script defer src="app.js?v=20261228-student-signup-restored-v1"></script>
 </body>
 </html>
