@@ -1901,9 +1901,12 @@ function quickStats(state,index){const x=(state?.counts||[]).find(v=>Number(v.op
 let quickSelectedStage='sixth';
 function selectQuickStage(stage){quickSelectedStage=stage;document.querySelectorAll('[data-quick-stage]').forEach(b=>b.classList.toggle('selected',b.dataset.quickStage===stage));loadQuickQuestions();loadQuickLeaderboard();}
 window.selectQuickStage=selectQuickStage;
-async function loadQuickQuestions(){
+async function loadQuickQuestions(options={}){
+ const preservePosition=!!options.preservePosition;
+ const savedScrollY=window.scrollY;
  const list=$('quickQuestionList'),status=$('quickPublicStatus');if(!list)return;
- status.textContent='جارٍ تحميل الأسئلة...';list.innerHTML='';
+ status.textContent='جارٍ تحميل الأسئلة...';
+ if(!preservePosition)list.innerHTML='';
  const r=await db.from('quick_questions').select('id,question_text,question_type,options,allow_multiple,points,closes_at,created_at,stage,explanation').eq('is_published',true).eq('stage',quickSelectedStage).order('created_at',{ascending:false});
  if(r.error){status.textContent='تعذر تحميل الأسئلة. نفّذ ملف إعداد القسم في Supabase أولاً.';return}
  const qs=r.data||[];if(!qs.length){status.textContent='لا توجد أسئلة منشورة حالياً.';return}
@@ -1920,18 +1923,22 @@ async function loadQuickQuestions(){
   else if(expired)html+='<b>انتهى التصويت</b>';else if(q.allow_multiple)html+='<button class="gold quick-vote-btn" type="button">إرسال الإجابة</button>';else html+='<span class="muted">اختر إجابتك ليتم تسجيلها فوراً</span>';
   html+='</div>'+(s.has_voted&&q.question_type==='quiz'?(s.correct_options||[]).length?'<p class="quick-answer-note">الإجابة الصحيحة محددة باللون الأخضر.</p>':'':'')+(s.has_voted&&q.question_type==='quiz'&&q.explanation?'<section class="quick-explanation"><b>💡 توضيح الإجابة</b><p>'+escapeHtml(q.explanation)+'</p></section>':'')+'</article>';return html;
  }).join('');
+ if(preservePosition){
+  requestAnimationFrame(()=>window.scrollTo(0,savedScrollY));
+ }
 
  async function submitQuickVote(card,btn){
   const selected=Array.from(card.querySelectorAll('input:checked')).map(x=>Number(x.value));
   if(!selected.length){toast('اختر إجابة أولاً');return}
   if(btn){btn.disabled=true;btn.textContent='جارٍ تسجيل الإجابة...'}else{card.querySelectorAll('input').forEach(x=>x.disabled=true)}
   const user=await quickUser(),res=await db.rpc('submit_quick_question_answer',{p_question_id:card.dataset.quickId,p_selected_options:selected,p_visitor_token:user?null:quickVisitorToken()});
-  if(res.error){toast('تعذر تسجيل المشاركة: '+res.error.message);await loadQuickQuestions();return}
+  if(res.error){toast('تعذر تسجيل المشاركة: '+res.error.message);await loadQuickQuestions({preservePosition:true});return}
   if(res.data?.already_voted)toast('سبق أن شاركت في هذا السؤال');
   else if(res.data?.points_awarded>0)toast('أحسنت! حصلت على '+res.data.points_awarded+' نقاط');
   else if(res.data?.is_correct)toast('إجابة صحيحة!');
   else toast('تم تسجيل مشاركتك');
-  await loadQuickQuestions();await loadQuickLeaderboard();
+  await loadQuickQuestions({preservePosition:true});
+  loadQuickLeaderboard();
  }
  list.querySelectorAll('.quick-option input[type="radio"]').forEach(input=>input.addEventListener('change',()=>submitQuickVote(input.closest('[data-quick-id]'))));
  list.querySelectorAll('.quick-vote-btn').forEach(btn=>btn.addEventListener('click',()=>submitQuickVote(btn.closest('[data-quick-id]'),btn)));
