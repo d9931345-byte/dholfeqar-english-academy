@@ -42,20 +42,16 @@ const normalizedUsername = (value: unknown) =>
 const internalEmail = (username: string) => `${username}@users.dholfeqar.invalid`;
 
 async function rateLimit(action: string, identifier: string, max: number) {
-  const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-  const { count, error } = await admin
-    .from("registration_test_attempts")
-    .select("id", { count: "exact", head: true })
-    .eq("action", action)
-    .eq("identifier", identifier)
-    .gte("created_at", cutoff);
-  if (error) throw new Error("Rate limit service unavailable");
-  if ((count ?? 0) >= max) return false;
-  const { error: insertError } = await admin
-    .from("registration_test_attempts")
-    .insert({ action, identifier });
-  if (insertError) throw new Error("Rate limit service unavailable");
-  return true;
+  const { data, error } = await admin.rpc("registration_test_rate_limit", {
+    p_action: action,
+    p_identifier: identifier,
+    p_max: max,
+    p_window_seconds: 900,
+  });
+  if (error || typeof data !== "boolean") {
+    throw new Error("Rate limit service unavailable");
+  }
+  return data;
 }
 
 Deno.serve(async (req: Request) => {
