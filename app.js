@@ -1857,6 +1857,8 @@ async function loadAdminData() {
   await refreshQuestionExamChoices();
 }
 
+$('refreshAdminContentLists')?.addEventListener('click', () => loadAdminData());
+
 async function loadAdminMaterials(){
  if(!window.__isAcademyAdmin)return;
  const box=$('adminMaterialsList');if(!box)return;
