@@ -1627,3 +1627,15 @@ button:focus-visible,.course:focus-visible{
 .academy-exam-history-row{gap:10px;flex-wrap:wrap}
 .academy-exam-history-row>button{margin-inline-start:auto}
 @media(max-width:600px){.academy-exam-review-summary{padding:17px 13px}.academy-exam-review-summary>strong{font-size:26px}.academy-exam-review-question{padding:12px}}
+
+
+/* Clear Arabic schedule hierarchy on independent exam cards */
+.academy-exam-schedule{margin:14px 0 10px;padding:13px 14px;border:1px solid #e7dfcb;border-radius:13px;background:linear-gradient(135deg,#fffdf8,#f8f5ed);color:#172f50}
+.academy-exam-date-line{display:flex;align-items:flex-start;gap:10px;padding-bottom:11px;border-bottom:1px solid #e9e2d3}
+.academy-exam-schedule-icon{font-size:20px;line-height:1.5}
+.academy-exam-date-line small,.academy-exam-schedule-times small{display:block;margin-bottom:4px;color:#8a713d;font-size:11px;font-weight:800}
+.academy-exam-date-line strong{display:block;font-size:14px;line-height:1.8;color:#142b4d}
+.academy-exam-schedule-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding-top:11px}
+.academy-exam-schedule-times>div{min-width:0}
+.academy-exam-schedule-times strong{display:block;color:#183657;font-size:13px;line-height:1.7;font-weight:800}
+@media(max-width:600px){.academy-exam-schedule{padding:12px}.academy-exam-schedule-times{grid-template-columns:1fr 1fr}.academy-exam-schedule-times>div:last-child{grid-column:1/-1}}
