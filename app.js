@@ -496,10 +496,10 @@ function renderStudentApprovals() {
   const query = ($('studentSearch')?.value || '').trim().toLowerCase();
   const statusFilter = $('studentStatusFilter')?.value || 'all';
   const counts = {all:all.length,pending:0,approved:0,rejected:0};
-  const normalizeStudentKey = value => String(value || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase();
+  const normalizeStudentKey = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
   const studentIdentityKey = student => [
     normalizeStudentKey(student.full_name),
-    String(student.phone || '').replace(/\\D/g, ''),
+    String(student.phone || '').replace(/\D/g, ''),
     normalizeStudentKey(student.school_name),
     String(student.grade_level || '')
   ].join('|');
