@@ -1750,9 +1750,11 @@ async function loadAdminData() {
   }
   if (courseListBox) courseListBox.textContent = 'جارٍ تحميل الدورات من قاعدة البيانات...';
   if (lessonListBox) lessonListBox.textContent = 'جارٍ تحميل الدروس والمحاضرات...';
-  try { await loadAdminOverview(); } catch (overviewError) {
+  // The overview contains several independent count/RPC requests.
+  // Do not block the course and lesson review lists while it refreshes.
+  Promise.resolve().then(() => loadAdminOverview()).catch(overviewError => {
     console.warn('Admin overview could not refresh:', overviewError);
-  }
+  });
 
   const { data, error } = await db
     .from('courses')
