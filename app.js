@@ -664,7 +664,7 @@ async function openStudentProfile(studentId) {
   const [er,pr,ar]=await Promise.all([
     db.from('enrollments').select('id,course_id,status,starts_at,ends_at,created_at').eq('student_id',studentId).order('created_at',{ascending:false}),
     db.from('payment_requests').select('id,course_id,amount_iqd,status,created_at').eq('student_id',studentId).order('created_at',{ascending:false}),
-    db.from('exam_attempts').select('id,exam_id,score,total_points,submitted_at').eq('student_id',studentId).order('submitted_at',{ascending:false})
+    db.from('academy_exam_attempts').select('id,exam_id,stage,status,final_score,total_points,submitted_at').eq('student_id',studentId).not('submitted_at','is',null).order('submitted_at',{ascending:false})
   ]);
   const enrollments=er.data||[],payments=pr.data||[],attempts=ar.data||[];
   const courseIds=[...new Set([...enrollments.map(x=>x.course_id),...payments.map(x=>x.course_id)].filter(Boolean))];
@@ -672,7 +672,7 @@ async function openStudentProfile(studentId) {
   const activeCourseIds=[...new Set(enrollments.filter(x=>x.status==='active').map(x=>x.course_id).filter(Boolean))];
   const [cr, xr, progressResult, lessonResult]=await Promise.all([
     courseIds.length?db.from('courses').select('id,title').in('id',courseIds):Promise.resolve({data:[],error:null}),
-    examIds.length?db.from('exams').select('id,title').in('id',examIds):Promise.resolve({data:[],error:null}),
+    examIds.length?db.from('academy_exams').select('id,title').in('id',examIds):Promise.resolve({data:[],error:null}),
     activeCourseIds.length?db.from('student_lesson_progress').select('course_id,lesson_id,completed_at').eq('student_id',studentId).in('course_id',activeCourseIds):Promise.resolve({data:[],error:null}),
     activeCourseIds.length?db.from('lessons').select('id,course_id').in('course_id',activeCourseIds).or('published.eq.true,is_published.eq.true'):Promise.resolve({data:[],error:null})
   ]);
@@ -714,7 +714,7 @@ async function openStudentProfile(studentId) {
     <h4>تقدم الطالب في الدورات</h4>
     ${progressResult.error||lessonResult.error?loadError(progressResult.error?progressResult:lessonResult):progressCards||'<p class="muted">لا توجد دورات باشتراك نشط لعرض التقدم.</p>'}
     <h4>نتائج الاختبارات</h4>
-    ${ar.error?loadError(ar):attempts.length?attempts.map(x=>`<div class="student-record"><b>${escapeHtml(xn[x.exam_id]||'اختبار')}</b><strong>${Number(x.score||0)} / ${Number(x.total_points||0)}</strong><small>${dt(x.submitted_at)} • ${x.total_points?Math.round(Number(x.score||0)/Number(x.total_points)*100):0}%</small></div>`).join(''):'<p class="muted">لا توجد محاولات اختبارات مسجلة.</p>'}`;
+    ${ar.error?loadError(ar):attempts.length?attempts.map(x=>`<div class="student-record"><b>${escapeHtml(xn[x.exam_id]||'اختبار')}</b><strong>${x.final_score===null?'بانتظار التصحيح':Number(x.final_score).toFixed(2)+' / 100'}</strong><small>${dt(x.submitted_at)} • ${x.final_score===null?'النتيجة قيد التصحيح':Math.round(Number(x.final_score))+'%'}</small></div>`).join(''):'<p class="muted">لا توجد محاولات اختبارات مسجلة.</p>'}`;
   $('closeStudentProfile').onclick=()=>panel.classList.add('hidden');
   scrollToAcademyTarget(panel);
 }
@@ -1589,8 +1589,8 @@ async function loadStudentExamResults(){
   if(profileError||profile?.role!=='student'||profile?.approval_status!=='approved'){
     status.textContent='هذه الصفحة متاحة لحسابات الطلاب المقبولة فقط.';return;
   }
-  const {data:attempts,error}=await db.from('exam_attempts')
-    .select('id,exam_id,score,total_points,submitted_at')
+  const {data:attempts,error}=await db.from('academy_exam_attempts')
+    .select('id,exam_id,stage,status,final_score,total_points,submitted_at')
     .eq('student_id',user.id).not('submitted_at','is',null)
     .order('submitted_at',{ascending:false}).limit(100);
   if(error){status.textContent='تفاصيل الخطأ: '+error.message+' (Code: '+error.code+')';return;}
@@ -1602,15 +1602,15 @@ async function loadStudentExamResults(){
   }
   const examIds=[...new Set(rows.map(x=>x.exam_id).filter(Boolean))];
   const {data:exams,error:examError}=examIds.length
-    ?await db.from('exams').select('id,title,stage,pass_mark').in('id',examIds)
+    ?await db.from('academy_exams').select('id,title,stage').in('id',examIds)
     :{data:[],error:null};
   if(examError){status.textContent='تعذر تحميل أسماء الاختبارات؛ أعد المحاولة لاحقاً.';return;}
   const examMap=Object.fromEntries((exams||[]).map(x=>[x.id,x]));
   const results=rows.map(a=>{
     const exam=examMap[a.exam_id]||{};
-    const score=Number(a.score||0),total=Number(a.total_points||0);
-    const percent=total>0?Math.round(score/total*100):0;
-    const passMark=Number(exam.pass_mark??50);
+    const score=Number(a.final_score??0),total=100;
+    const percent=Math.max(0,Math.min(100,Math.round(score)));
+    const passMark=50;
     return {...a,title:exam.title||'اختبار',stage:exam.stage||'',score,total,percent,passed:percent>=passMark,passMark};
   });
   const passed=results.filter(x=>x.passed).length;
