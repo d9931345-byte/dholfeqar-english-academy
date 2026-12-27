@@ -1789,6 +1789,7 @@ async function loadAdminData() {
       <article class="admin-content-row">
         <div class="admin-content-main"><b>${escapeHtml(c.title)}</b><small>${escapeHtml(c.stage || 'مرحلة غير محددة')}</small></div>
         <span class="tag">${c.published || c.is_published ? 'منشورة' : 'غير منشورة'}</span>
+        <button class="outline" data-toggle-course-publish="${c.id}" type="button">${c.published || c.is_published ? 'إلغاء النشر' : 'إعادة النشر'}</button>
         <button class="outline admin-danger-action" data-delete-course="${c.id}" type="button">حذف</button>
       </article>
     `).join('')
@@ -1831,6 +1832,32 @@ async function loadAdminData() {
         alert('تم حذف الدرس بنجاح.');
         await loadAdminData();
         await loadResources();
+      };
+    });
+
+  $('adminCourseList').querySelectorAll('[data-toggle-course-publish]')
+    .forEach(button => {
+      button.onclick = async () => {
+        if (!window.__isAcademyAdmin) return;
+        const id = button.dataset.toggleCoursePublish;
+        const course = rows.find(item => item.id === id);
+        if (!course) return;
+        const currentlyPublished = Boolean(course.published || course.is_published);
+        const nextState = !currentlyPublished;
+        const actionLabel = nextState ? 'إعادة نشر' : 'إلغاء نشر';
+        if (!confirm('هل تريد ' + actionLabel + ' الدورة «' + course.title + '»؟ لن يتم حذف الدورة أو الدروس أو سجلات الطلاب والمدفوعات.')) return;
+        button.disabled = true;
+        const { error: updateError } = await db.from('courses')
+          .update({ published: nextState, is_published: nextState })
+          .eq('id', id);
+        if (updateError) {
+          button.disabled = false;
+          alert('تعذر تحديث حالة النشر: ' + updateError.message);
+          return;
+        }
+        alert(nextState ? 'تمت إعادة نشر الدورة.' : 'تم إلغاء نشر الدورة، وبقيت جميع بياناتها محفوظة.');
+        await loadAdminData();
+        await loadCourses();
       };
     });
 
