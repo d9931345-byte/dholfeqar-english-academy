@@ -1742,7 +1742,9 @@ $('refreshAdminOverview')?.addEventListener('click', loadAdminOverview);
 
 async function loadAdminData() {
   if (!window.__isAcademyAdmin) return;
-  await loadAdminOverview();
+  try { await loadAdminOverview(); } catch (overviewError) {
+    console.warn('Admin overview could not refresh:', overviewError);
+  }
 
   const { data, error } = await db
     .from('courses')
@@ -1762,9 +1764,8 @@ async function loadAdminData() {
     `<option value="${c.id}">${escapeHtml(c.title)}</option>`
   ).join('');
   $('unitCourse').innerHTML = $('lessonCourse').innerHTML;
-  await refreshUnitChoices($('lessonCourse').value);
-  await loadAdminUnits();
 
+  // Render the course list immediately; optional unit controls must not block it.
   $('adminCourseList').innerHTML = rows.length
     ? rows.map(c => `
       <article class="admin-content-row">
@@ -1790,6 +1791,16 @@ async function loadAdminData() {
         <button class="outline admin-danger-action" data-delete-lesson="${lesson.id}" type="button">حذف</button>
       </article>
     `).join('') : '<p class="muted">لا توجد دروس أو محاضرات بعد.</p>';
+  }
+
+  // Load unit selectors after the review lists are already visible.
+  try { await refreshUnitChoices($('lessonCourse').value); }
+  catch (unitChoiceError) { console.warn('Unit choices could not refresh:', unitChoiceError); }
+  try { await loadAdminUnits(); }
+  catch (unitsError) {
+    const unitsBox = $('adminUnits');
+    if (unitsBox) unitsBox.textContent = 'تعذر تحميل الوحدات حالياً؛ قوائم الدورات والدروس متاحة أعلاه.';
+    console.warn('Admin units could not load:', unitsError);
   }
 
   $('adminLessonList').querySelectorAll('[data-delete-lesson]')
