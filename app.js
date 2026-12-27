@@ -1741,7 +1741,15 @@ async function loadAdminOverview() {
 $('refreshAdminOverview')?.addEventListener('click', loadAdminOverview);
 
 async function loadAdminData() {
-  if (!window.__isAcademyAdmin) return;
+  const courseListBox = $('adminCourseList');
+  const lessonListBox = $('adminLessonList');
+  if (!window.__isAcademyAdmin) {
+    if (courseListBox) courseListBox.textContent = 'انتهت جلسة المدير أو لم يتم التحقق منها. سجّل الدخول مجدداً ثم حدّث القائمة.';
+    if (lessonListBox) lessonListBox.textContent = 'يلزم تسجيل الدخول بحساب المدير لعرض المحتويات.';
+    return;
+  }
+  if (courseListBox) courseListBox.textContent = 'جارٍ تحميل الدورات من قاعدة البيانات...';
+  if (lessonListBox) lessonListBox.textContent = 'جارٍ تحميل الدروس والمحاضرات...';
   try { await loadAdminOverview(); } catch (overviewError) {
     console.warn('Admin overview could not refresh:', overviewError);
   }
@@ -1752,8 +1760,9 @@ async function loadAdminData() {
     .order('created_at', { ascending: false });
 
   if (error) {
-    $('adminCourseList').textContent =
-      'تعذر تحميل البيانات: ' + error.message;
+    if (courseListBox) courseListBox.textContent = 'تعذر تحميل الدورات: ' + error.message;
+    if (lessonListBox) lessonListBox.textContent = 'لم تُحمّل الدروس لأن استعلام الدورات فشل.';
+    console.error('Admin courses query failed:', error);
     return;
   }
 
