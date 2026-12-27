@@ -179,8 +179,8 @@ $('studentSignUp').onclick = async () => {
   const email = $('studentEmail').value.trim();
   const password = $('studentPassword').value;
 
-  if (!fullName || !phone || !city || !school || !gradeLevel || !email || !password) {
-    $('studentStatus').textContent = 'يرجى ملء جميع الحقول.';
+  if (!fullName || !phone || !gradeLevel || !email || !password) {
+    $('studentStatus').textContent = 'أكمل الحقول الأساسية: الاسم الرباعي، رقم الهاتف، المرحلة، البريد الإلكتروني، وكلمة المرور.';
     return;
   }
 
