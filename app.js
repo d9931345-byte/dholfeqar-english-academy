@@ -25,6 +25,7 @@ function go(id) {
   const target = $(id);
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('hidden', x.id !== id));
   document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('selected', x.dataset.page === id));
+  if (id === 'courses') { activeCourseStage = null; loadCourses(); }
   if (id === 'quickQuestions') { loadQuickQuestions(); loadQuickLeaderboard(); }
   if (id === 'materials') loadResources();
   if (id === 'examCenter' && typeof loadExamCenter === 'function') loadExamCenter();
