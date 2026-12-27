@@ -210,7 +210,10 @@ $('studentSignUp').onclick = async () => {
     if (error) {
       const message = String(error.message || '').toLowerCase();
       const details = String(error.details || '').toLowerCase();
-      if (message.includes('already registered') || message.includes('user already exists')) {
+      if (message.includes('duplicate_student_profile')) {
+        $('studentStatus').textContent =
+          'هذا الطالب لديه حساب مسجل مسبقاً بالبيانات نفسها. سجّل الدخول بالحساب السابق أو تواصل مع الإدارة إذا تعذّر الوصول إليه.';
+      } else if (message.includes('already registered') || message.includes('user already exists')) {
         $('studentStatus').textContent =
           'هذا البريد الإلكتروني مسجّل مسبقاً. استخدم تسجيل الدخول أو «نسيت كلمة المرور؟».';
       } else {
@@ -493,7 +496,19 @@ function renderStudentApprovals() {
   const query = ($('studentSearch')?.value || '').trim().toLowerCase();
   const statusFilter = $('studentStatusFilter')?.value || 'all';
   const counts = {all:all.length,pending:0,approved:0,rejected:0};
-  all.forEach(student => { if (Object.prototype.hasOwnProperty.call(counts, student.approval_status)) counts[student.approval_status]++; });
+  const normalizeStudentKey = value => String(value || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase();
+  const studentIdentityKey = student => [
+    normalizeStudentKey(student.full_name),
+    String(student.phone || '').replace(/\\D/g, ''),
+    normalizeStudentKey(student.school_name),
+    String(student.grade_level || '')
+  ].join('|');
+  const identityCounts = new Map();
+  all.forEach(student => {
+    const key = studentIdentityKey(student);
+    identityCounts.set(key, (identityCounts.get(key) || 0) + 1);
+    if (Object.prototype.hasOwnProperty.call(counts, student.approval_status)) counts[student.approval_status]++;
+  });
   const countBox = $('studentAdminCounts');
   if (countBox) countBox.innerHTML = `<span>كل الطلاب <b>${counts.all}</b></span><span>بانتظار الموافقة <b>${counts.pending}</b></span><span>مقبولون <b>${counts.approved}</b></span><span>مرفوضون <b>${counts.rejected}</b></span>`;
   const filtered = all.filter(student =>
@@ -504,7 +519,7 @@ function renderStudentApprovals() {
   const labels = {pending:'بانتظار الموافقة',approved:'مقبول',rejected:'مرفوض'};
   box.innerHTML = filtered.map(student => `
     <article class="student-admin-card">
-      <div class="student-admin-main"><b>${escapeHtml(student.full_name || 'اسم غير مسجل')}</b><span class="tag">${labels[student.approval_status] || escapeHtml(student.approval_status || 'غير محدد')}</span></div>
+      <div class="student-admin-main"><b>${escapeHtml(student.full_name || 'اسم غير مسجل')}</b><span class="tag">${labels[student.approval_status] || escapeHtml(student.approval_status || 'غير محدد')}</span>${identityCounts.get(studentIdentityKey(student)) > 1 ? '<span class="tag" style="background:#fff1d6;color:#805b16">تكرار محتمل — راجع الحساب</span>' : ''}</div>
       <p>📞 ${escapeHtml(student.phone || '—')}　•　${escapeHtml(student.city || '—')}</p>
       <p>المدرسة: ${escapeHtml(student.school_name || '—')}</p>
       <p>المرحلة الدراسية: ${escapeHtml(student.grade_level || 'غير محددة (حساب قديم)')}</p>
