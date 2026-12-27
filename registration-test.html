@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معاينة التسجيل الجديد | منصة أ. ذوالفقار التعليمية</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#172033;font-family:Tahoma,Arial,sans-serif;padding:24px}
+main{max-width:560px;margin:28px auto;background:white;border:1px solid #e4e8f0;border-radius:20px;padding:24px;box-shadow:0 12px 40px #1b2b4410}
+h1{font-size:23px;margin:0 0 8px}p{color:#657087;line-height:1.8}.tabs{display:flex;gap:8px;margin:20px 0}.tabs button{flex:1}
+button{border:0;border-radius:10px;padding:12px 16px;background:#173c73;color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#edf1f7;color:#25334b}label{display:block;font-size:14px;font-weight:bold;margin:14px 0 7px}
+input,select{width:100%;padding:13px;border:1px solid #d9dfeb;border-radius:10px;font:inherit;background:white}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none}.hint{font-size:12px;color:#718096;margin-top:6px}
+#message{margin-top:16px;padding:12px;border-radius:10px;line-height:1.7;display:none}#message.ok{display:block;background:#e9f7ef;color:#17613b}#message.err{display:block;background:#fff0ef;color:#9b2922}
+small{display:block;margin-top:20px;color:#778196;line-height:1.7}
+</style></head>
+<body><main>
+<h1>منصة أ. ذوالفقار التعليمية</h1>
+<p>معاينة تجريبية مستقلة لنظام تسجيل الطلاب باسم المستخدم. هذه الصفحة لا تتصل بالمنصة الأصلية.</p>
+<div class="tabs"><button id="showRegister">إنشاء حساب جديد</button><button class="secondary" id="showLogin">دخول طالب</button></div>
+<form id="registerForm">
+<label>الاسم الرباعي واللقب</label><input name="full_name" required minlength="5" maxlength="120" autocomplete="name">
+<label>اسم المستخدم</label><input name="username" required minlength="4" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username"><div class="hint" id="availability">4–24 حرفاً إنجليزياً أو رقماً أو _</div>
+<div class="row"><div><label>رقم الهاتف</label><input name="phone" required maxlength="24" autocomplete="tel"></div><div><label>المدينة</label><input name="city" required maxlength="80"></div></div>
+<label>اسم المدرسة</label><input name="school_name" required maxlength="120">
+<label>المرحلة الدراسية</label><select name="grade_level" required><option value="">اختر المرحلة</option><option>السادس الإعدادي</option><option>الخامس الإعدادي</option><option>الثالث المتوسط</option></select>
+<div class="row"><div><label>كلمة المرور</label><input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div><div><label>تأكيد كلمة المرور</label><input name="confirm_password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div></div>
+<p class="hint">بعد إنشاء الحساب يبقى الطلب بانتظار موافقة الإدارة.</p><button type="submit" style="width:100%;margin-top:12px">إرسال طلب التسجيل</button>
+</form>
+<form id="loginForm" class="hidden">
+<label>اسم المستخدم</label><input name="username" required autocomplete="username">
+<label>كلمة المرور</label><input name="password" type="password" required autocomplete="current-password">
+<button type="submit" style="width:100%;margin-top:18px">تسجيل الدخول</button>
+</form>
+<div id="message" role="status" aria-live="polite"></div>
+<small>بيئة اختبار فقط. لا تستخدم كلمة مرورك الحقيقية هنا. لم يتم ربط هذه الصفحة بموقع الأكاديمية.</small>
+</main>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const URL = "https://ugvqkeaupjggpllfzupp.supabase.co";
+const KEY = "sb_publishable_wGuN81jH8mZqCflnbcgmLg_8AW2Po5q";
+const API = URL + "/functions/v1/student-auth";
+const supabase = createClient(URL,KEY);
+const $ = s => document.querySelector(s);
+const register = $("#registerForm"), login = $("#loginForm"), msg=$("#message");
+function message(text,ok=false){msg.textContent=text;msg.className=ok?"ok":"err"}
+function switchTab(isRegister){register.classList.toggle("hidden",!isRegister);login.classList.toggle("hidden",isRegister);$("#showRegister").classList.toggle("secondary",!isRegister);$("#showLogin").classList.toggle("secondary",isRegister);msg.style.display="none"}
+$("#showRegister").onclick=()=>switchTab(true);$("#showLogin").onclick=()=>switchTab(false);
+async function call(payload){const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({error:"استجابة غير مفهومة"}));if(!res.ok)throw new Error(data.error||"تعذر إكمال الطلب");return data}
+let checkTimer;
+register.username.addEventListener("input",()=>{clearTimeout(checkTimer);const u=register.username.value.trim().toLowerCase();$("#availability").textContent="جارٍ التحقق عند اكتمال الكتابة…";if(!/^[a-z0-9_]{4,24}$/.test(u)){ $("#availability").textContent="4–24 حرفاً إنجليزياً أو رقماً أو _";return;}checkTimer=setTimeout(async()=>{try{const r=await call({action:"check_username",username:u});$("#availability").textContent=r.available?"اسم المستخدم متاح":"اسم المستخدم محجوز، اختر غيره";}catch(e){$("#availability").textContent=e.message}},500)});
+register.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(register),p=Object.fromEntries(f.entries());if(p.password!==p.confirm_password)return message("كلمتا المرور غير متطابقتين");delete p.confirm_password;const b=register.querySelector('button[type="submit"]');b.disabled=true;b.textContent="جارٍ الإرسال…";try{const r=await call({action:"register",...p});message(r.message||"تم إرسال الطلب",true);register.reset();$("#availability").textContent="4–24 حرفاً إنجليزياً أو رقماً أو _";}catch(err){message(err.message)}finally{b.disabled=false;b.textContent="إرسال طلب التسجيل"}});
+login.addEventListener("submit",async e=>{e.preventDefault();const p=Object.fromEntries(new FormData(login).entries());const b=login.querySelector('button[type="submit"]');b.disabled=true;b.textContent="جارٍ الدخول…";try{const r=await call({action:"login",...p});await supabase.auth.setSession({access_token:r.access_token,refresh_token:r.refresh_token});message("تم تسجيل الدخول بنجاح في بيئة الاختبار.",true);}catch(err){message(err.message)}finally{b.disabled=false;b.textContent="تسجيل الدخول"}});
+</script></body></html>
