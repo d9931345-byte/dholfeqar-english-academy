@@ -1770,11 +1770,18 @@ async function loadAdminData() {
 
   const rows = data || [];
 
-  $('examCourse').innerHTML = '<option value="">اختر الدورة المرتبط بها الاختبار</option>' + rows.map(c => '<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join('');
-  $('lessonCourse').innerHTML = rows.map(c =>
-    `<option value="${c.id}">${escapeHtml(c.title)}</option>`
-  ).join('');
-  $('unitCourse').innerHTML = $('lessonCourse').innerHTML;
+  // Some admin forms are intentionally absent in the current layout.
+  // Populate optional selectors only when they exist so a missing form
+  // cannot abort rendering the course/lesson review lists.
+  if ($('examCourse')) {
+    $('examCourse').innerHTML = '<option value="">اختر الدورة المرتبط بها الاختبار</option>' + rows.map(c => '<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join('');
+  }
+  if ($('lessonCourse')) {
+    $('lessonCourse').innerHTML = rows.map(c =>
+      `<option value="${c.id}">${escapeHtml(c.title)}</option>`
+    ).join('');
+  }
+  if ($('unitCourse')) $('unitCourse').innerHTML = $('lessonCourse')?.innerHTML || '';
 
   // Render the course list immediately; optional unit controls must not block it.
   $('adminCourseList').innerHTML = rows.length
@@ -1805,7 +1812,7 @@ async function loadAdminData() {
   }
 
   // Load unit selectors after the review lists are already visible.
-  try { await refreshUnitChoices($('lessonCourse').value); }
+  try { if ($('lessonCourse')) await refreshUnitChoices($('lessonCourse').value); }
   catch (unitChoiceError) { console.warn('Unit choices could not refresh:', unitChoiceError); }
   try { await loadAdminUnits(); }
   catch (unitsError) {
