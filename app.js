@@ -1904,6 +1904,14 @@ window.selectQuickStage=selectQuickStage;
 async function loadQuickQuestions(options={}){
  const preservePosition=!!options.preservePosition;
  const savedScrollY=window.scrollY;
+ const visibleCards=Array.from(document.querySelectorAll('#quickQuestionList .quick-question-card'));
+ const anchorCard=options.anchorId
+  ? visibleCards.find(card=>card.dataset.quickId===options.anchorId)
+  : visibleCards.find(card=>card.getBoundingClientRect().bottom>0);
+ const anchorId=options.anchorId||(anchorCard?.dataset.quickId||null);
+ const anchorOffset=Number.isFinite(options.anchorOffset)
+  ? options.anchorOffset
+  : (anchorCard?.getBoundingClientRect().top??null);
  const list=$('quickQuestionList'),status=$('quickPublicStatus');if(!list)return;
  status.textContent='جارٍ تحميل الأسئلة...';
  if(!preservePosition)list.innerHTML='';
@@ -1924,20 +1932,39 @@ async function loadQuickQuestions(options={}){
   html+='</div>'+(s.has_voted&&q.question_type==='quiz'?(s.correct_options||[]).length?'<p class="quick-answer-note">الإجابة الصحيحة محددة باللون الأخضر.</p>':'':'')+(s.has_voted&&q.question_type==='quiz'&&q.explanation?'<section class="quick-explanation"><b>💡 توضيح الإجابة</b><p>'+escapeHtml(q.explanation)+'</p></section>':'')+'</article>';return html;
  }).join('');
  if(preservePosition){
-  requestAnimationFrame(()=>window.scrollTo(0,savedScrollY));
+  // Restore the same question to the same viewport position after the cards re-render.
+  // Force an immediate scroll here; the site's global smooth scrolling causes iOS
+  // Safari/PWA to animate from the old position and can make the page jump upward.
+  const restorePosition=()=>{
+   const currentCard=anchorId
+    ? Array.from(list.querySelectorAll('.quick-question-card')).find(card=>card.dataset.quickId===anchorId)
+    : null;
+   const root=document.documentElement,previousBehavior=root.style.scrollBehavior;
+   root.style.scrollBehavior='auto';
+   if(currentCard&&anchorOffset!==null){
+    const targetY=window.scrollY+currentCard.getBoundingClientRect().top-anchorOffset;
+    window.scrollTo(0,Math.max(0,targetY));
+   }else{
+    window.scrollTo(0,Math.max(0,savedScrollY));
+   }
+   requestAnimationFrame(()=>{root.style.scrollBehavior=previousBehavior;});
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
  }
 
  async function submitQuickVote(card,btn){
   const selected=Array.from(card.querySelectorAll('input:checked')).map(x=>Number(x.value));
   if(!selected.length){toast('اختر إجابة أولاً');return}
+  const anchorId=card.dataset.quickId;
+  const anchorOffset=card.getBoundingClientRect().top;
   if(btn){btn.disabled=true;btn.textContent='جارٍ تسجيل الإجابة...'}else{card.querySelectorAll('input').forEach(x=>x.disabled=true)}
   const user=await quickUser(),res=await db.rpc('submit_quick_question_answer',{p_question_id:card.dataset.quickId,p_selected_options:selected,p_visitor_token:user?null:quickVisitorToken()});
-  if(res.error){toast('تعذر تسجيل المشاركة: '+res.error.message);await loadQuickQuestions({preservePosition:true});return}
+  if(res.error){toast('تعذر تسجيل المشاركة: '+res.error.message);await loadQuickQuestions({preservePosition:true,anchorId,anchorOffset});return}
   if(res.data?.already_voted)toast('سبق أن شاركت في هذا السؤال');
   else if(res.data?.points_awarded>0)toast('أحسنت! حصلت على '+res.data.points_awarded+' نقاط');
   else if(res.data?.is_correct)toast('إجابة صحيحة!');
   else toast('تم تسجيل مشاركتك');
-  await loadQuickQuestions({preservePosition:true});
+  await loadQuickQuestions({preservePosition:true,anchorId,anchorOffset});
   loadQuickLeaderboard();
  }
  list.querySelectorAll('.quick-option input[type="radio"]').forEach(input=>input.addEventListener('change',()=>submitQuickVote(input.closest('[data-quick-id]'))));
