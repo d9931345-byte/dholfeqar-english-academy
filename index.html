@@ -178,7 +178,7 @@
         <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('students')" aria-label="فتح ملفات الطلاب والاشتراكات"><span>🎓</span><small>اشتراكات نشطة · ملفات الطلاب</small><strong id="statActiveEnrollments">—</strong></button>
         <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('payments')" aria-label="فتح طلبات الدفع"><span>💳</span><small>طلبات دفع معلّقة · مراجعة الطلبات</small><strong id="statPendingPayments">—</strong></button>
         <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('courses')" aria-label="فتح إدارة الدورات"><span>📚</span><small>الدورات · إدارة المحتوى</small><strong id="statCourses">—</strong></button>
-        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('exams')" aria-label="فتح إدارة الاختبارات"><span>📝</span><small>الاختبارات · إدارة الاختبارات</small><strong id="statExams">—</strong></button><div class="admin-stat"><span>⚡</span><small>إجمالي المشاركين في الأسئلة المباشرة</small><strong id="statQuickParticipants">—</strong></div><button class="admin-section-card" type="button" onclick="showAdminSection('quickQuestions')"><span class="admin-section-icon">⚡</span><strong>الأسئلة المباشرة والاستفتاءات</strong><small>إنشاء أسئلة عامة ومتابعة التصويت والنقاط</small></button>
+        <button class="admin-stat admin-stat-link" type="button" onclick="showAdminSection('academyExams')" aria-label="فتح إدارة الامتحانات الإلكترونية"><span>📝</span><small>الاختبارات · إدارة الاختبارات</small><strong id="statExams">—</strong></button><div class="admin-stat"><span>⚡</span><small>إجمالي المشاركين في الأسئلة المباشرة</small><strong id="statQuickParticipants">—</strong></div><button class="admin-section-card" type="button" onclick="showAdminSection('quickQuestions')"><span class="admin-section-icon">⚡</span><strong>الأسئلة المباشرة والاستفتاءات</strong><small>إنشاء أسئلة عامة ومتابعة التصويت والنقاط</small></button>
       </div>
     </section>
     <p class="muted">اختر القسم الذي تريد إدارته.</p>
@@ -209,11 +209,7 @@
         <strong>سجل نشاط المنصة</strong>
         <small>متابعة التسجيلات والموافقات والاشتراكات ونشر المحتوى</small>
       </button>
-      <button class="admin-section-card" type="button" onclick="showAdminSection('exams')">
-        <span class="admin-section-icon">📝</span>
-        <strong>إدارة الاختبارات والأسئلة</strong>
-        <small>إنشاء الاختبارات والاختيارات والأسئلة والنتائج</small>
-      </button>
+      <button class="admin-section-card" type="button" 
     </div>
   </div>
   <div id="adminCoursesSection" class="admin-subsection hidden">
@@ -311,64 +307,6 @@
     <div class="panel"><h3>الملزمات المضافة</h3><div id="adminMaterialsList">جارٍ تحميل الملزمات...</div></div>
   </div>
 
-  <div id="adminExamsSection" class="admin-subsection hidden">
-    <div class="admin-subsection-heading">
-      <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
-      <h3>إدارة الاختبارات والأسئلة</h3>
-    </div>
-  <div class="panel">
-    <h3>📝 إنشاء اختبار إلكتروني</h3>
-    <label>الدورة المرتبطة بالاختبار (إلزامي)</label>
-    <select id="examCourse"><option value="">اختر الدورة</option></select>
-    <label>الوحدة (اختياري)</label>
-    <select id="examUnit"><option value="">بدون وحدة</option></select>
-    <label>عنوان الاختبار</label>
-    <input id="examTitle" placeholder="مثال: Unit 1 - Grammar Test">
-    <label>مرحلة مركز الاختبارات</label>
-    <select id="examStage">
-      <option value="">اختر المرحلة</option>
-      <option value="السادس الإعدادي">السادس الإعدادي</option>
-      <option value="الخامس الإعدادي">الخامس الإعدادي</option>
-      <option value="الثالث المتوسط">الثالث المتوسط</option>
-      <option value="دورة التأسيس">دورة التأسيس</option>
-    </select>
-    <label>تعليمات الاختبار (اختياري)</label>
-    <textarea id="examInstructions" rows="3" placeholder="اقرأ السؤال واختر الإجابة الصحيحة."></textarea>
-    <label>مدة الاختبار بالدقائق</label>
-    <input id="examDuration" type="number" min="1" max="240" value="20">
-    <label>درجة النجاح (%)</label>
-    <input id="examPassMark" type="number" min="0" max="100" value="50">
-    <button class="gold" id="saveExam" type="button">إنشاء الاختبار</button>
-    <p id="examAdminStatus" class="muted"></p>
-  </div>
-  <div class="panel">
-    <h3>➕ إضافة سؤال للاختبار</h3>
-    <label>الاختبار</label>
-    <select id="questionExam"><option value="">أنشئ اختباراً أولاً</option></select>
-    <label>نص السؤال</label>
-    <textarea id="questionText" rows="3" placeholder="اكتب السؤال باللغة الإنكليزية أو العربية"></textarea>
-    <label>الخيار A</label><input id="option0" placeholder="الخيار الأول">
-    <label>الخيار B</label><input id="option1" placeholder="الخيار الثاني">
-    <label>الخيار C</label><input id="option2" placeholder="الخيار الثالث">
-    <label>الخيار D</label><input id="option3" placeholder="الخيار الرابع">
-    <label>الإجابة الصحيحة</label>
-    <select id="correctOption">
-      <option value="0">A</option><option value="1">B</option>
-      <option value="2">C</option><option value="3">D</option>
-    </select>
-    <label>درجة السؤال</label>
-    <input id="questionPoints" type="number" min="1" value="1">
-    <label>توضيح الإجابة (يظهر بعد تسليم الاختبار)</label>
-    <textarea id="questionExplanation" rows="3" placeholder="اشرح سبب صحة الإجابة"></textarea>
-    <button class="gold" id="saveQuestion" type="button">حفظ السؤال</button>
-    <p id="questionAdminStatus" class="muted"></p>
-  </div>
-  <div class="panel">
-    <h3>إدارة الاختبارات</h3>
-    <button class="outline" id="refreshExams" type="button">تحديث الاختبارات</button>
-    <div id="adminExamsList">اختر دورة لعرض اختباراتها.</div>
-  </div>
-  </div>
   <div id="adminActivitySection" class="admin-subsection hidden">
     <div class="admin-subsection-heading">
       <button class="outline" type="button" onclick="showAdminSection('home')">← لوحة الأستاذ</button>
@@ -596,6 +534,6 @@
 </div>
 
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="app.js?v=20261227-remove-legacy-exam-center-v1"></script>
+<script defer src="app.js?v=20261227-admin-exam-route-v2"></script>
 </body>
 </html>
