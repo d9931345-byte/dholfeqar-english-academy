@@ -224,10 +224,9 @@ $('studentSignUp').onclick = async () => {
     }
 
     if (data.session) {
-      await db.auth.signOut();
       setStudentUI(false);
       $('studentStatus').textContent =
-        'تم إنشاء الحساب بنجاح. طلبك الآن بانتظار موافقة الإدارة، وبعد الموافقة يمكنك تسجيل الدخول.';
+        'تم إنشاء الحساب بنجاح، وبقي تسجيل دخولك محفوظاً. طلبك بانتظار موافقة الإدارة؛ ستُفتح لك خدمات الطلاب بعد قبول الحساب.';
     } else {
       $('studentStatus').textContent =
         'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد التسجيل. بعد التأكيد سيبقى الحساب بانتظار موافقة الإدارة.';
@@ -307,11 +306,10 @@ $('studentSignIn').onclick = async () => {
   }
 
   if (profile.approval_status !== 'approved') {
-    await db.auth.signOut();
     setStudentUI(false);
     $('studentStatus').textContent = profile.approval_status === 'rejected'
-      ? 'عذراً، تم رفض طلب إنشاء الحساب. يرجى التواصل مع الإدارة.'
-      : 'حسابك بانتظار موافقة الإدارة. حاول تسجيل الدخول بعد الموافقة.';
+      ? 'طلب حسابك مرفوض. بقي تسجيل دخولك محفوظاً، لكن الوصول إلى خدمات الطلاب متوقف. يرجى التواصل مع الإدارة.'
+      : 'حسابك بانتظار موافقة الإدارة. بقي تسجيل دخولك محفوظاً، وستُفتح خدمات الطلاب بعد الموافقة.';
     return;
   }
 
@@ -468,11 +466,10 @@ async function enforceStudentApproval() {
     .select('role, approval_status').eq('id', user.id).maybeSingle();
   if (error || !profile || profile.role !== 'student') return;
   if (profile.approval_status !== 'approved') {
-    await db.auth.signOut();
     setStudentUI(false);
     $('studentStatus').textContent = profile.approval_status === 'rejected'
-      ? 'تم رفض طلب الحساب. يرجى التواصل مع الإدارة.'
-      : 'حسابك بانتظار موافقة الإدارة.';
+      ? 'طلب حسابك مرفوض. الوصول إلى خدمات الطلاب متوقف؛ يرجى التواصل مع الإدارة.'
+      : 'حسابك بانتظار موافقة الإدارة. بقي تسجيل دخولك محفوظاً، وستُفتح خدمات الطلاب بعد الموافقة.';
   }
 }
 
