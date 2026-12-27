@@ -43,7 +43,6 @@ function showAdminSection(section) {
     students: $('adminStudentsSection'),
     reports: $('adminProgressReportsSection'),
     activity: $('adminActivitySection'),
-    exams: $('adminExamsSection'),
     examCenter: $('adminExamCenterSection'),
     quickQuestions: $('adminQuickQuestionsSection'),
     academyExams: $('adminAcademyExamsSection'),
@@ -58,7 +57,7 @@ function showAdminSection(section) {
   if (section === 'activity') loadAdminActivity();
   if (section === 'reports') loadStudentProgressReports();
   if (section === 'courses') loadAdminData();
-  if (section === 'exams') { loadAdminData(); loadAdminExams(); }
+  if (section === 'exams') return showAdminSection('academyExams');
   if (section === 'quickQuestions') loadAdminQuickQuestions();
   if (section === 'academyExams') loadAdminAcademyExams();
   if (section === 'materials') loadAdminMaterials();
@@ -1704,7 +1703,7 @@ async function loadAdminOverview() {
     ['statActiveEnrollments', db.from('enrollments').select('id', { count: 'exact', head: true }).eq('status', 'active')],
     ['statPendingPayments', db.from('payment_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending')],
     ['statCourses', db.from('courses').select('id', { count: 'exact', head: true })],
-    ['statExams', db.from('exams').select('id', { count: 'exact', head: true })],
+    ['statExams', db.from('academy_exams').select('id', { count: 'exact', head: true })],
     ['statQuickParticipants', db.rpc('get_quick_question_participant_count')]
   ];
   const results = await Promise.all(checks.map(async ([id, request]) => {
