@@ -1606,3 +1606,24 @@ button:focus-visible,.course:focus-visible{
 .academy-exam-live-head{padding:20px;border-radius:16px;background:#102746;color:#fff;text-align:center}.academy-exam-live-head h3{color:#fff}.academy-exam-live-head p{color:#dce6f0}.academy-exam-countdown{display:inline-block;margin:8px auto;padding:8px 20px;border:1px solid #d8b66d;border-radius:12px;color:#f3d88f;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;direction:ltr}.academy-exam-question{min-width:0;margin:15px 0;padding:17px;border:1px solid #e1e7ef;border-radius:15px;text-align:right}.academy-exam-question legend{max-width:100%;padding:0 7px;color:#172f50;font-size:17px;line-height:1.9;white-space:normal}.academy-exam-choice{display:flex;align-items:center;gap:11px;margin:9px 0;padding:12px;border:1px solid #e2e8f0;border-radius:11px;background:#f8fafc;font-size:16px;line-height:1.7}.academy-exam-choice input{width:19px;height:19px;flex:0 0 auto;accent-color:#b18a3f}.academy-exam-short,.academy-exam-essay{width:100%;margin:10px 0;padding:13px;border:1px solid #cfd8e3;border-radius:11px;font:inherit;font-size:16px;line-height:1.8;direction:auto;text-align:start}.academy-exam-essay{min-height:150px;resize:vertical}.academy-exam-submit{width:100%;margin:14px 0;padding:15px;font-size:17px}.academy-exam-pending,.academy-exam-complete{padding:15px;border-radius:12px;background:#eef6f0;color:#245c3a;line-height:1.8}.academy-exam-pending{background:#fff7e5;color:#795b1f}
 .academy-exam-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid #e9edf2}.academy-exam-history-row small{display:block;margin-top:5px;color:#788598;font-size:12px}.academy-exam-history-row strong{color:#98752b;text-align:left}.academy-exam-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.academy-admin-exam-panel h3{color:#142b4d;margin-top:0}.academy-exam-admin-actions{display:flex;gap:8px;flex-wrap:wrap}.academy-essay-review{margin:12px 0;padding:16px;border:1px solid #e5dfce;border-radius:15px;background:#fffdf8}.academy-essay-review>small{color:#98752b;font-weight:700}.academy-essay-answer{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;padding:14px;border-radius:11px;background:#f3f5f8;color:#25364d;line-height:1.9;min-height:55px}
 @media(max-width:600px){.academy-exam-hero{padding:23px 18px}.academy-exam-hero h2{font-size:23px}.academy-exam-date-grid{grid-template-columns:1fr}.academy-exam-panel,.academy-admin-exam-panel{padding:14px}.academy-exam-question{padding:13px}.academy-exam-question legend{font-size:15px}.academy-exam-choice{font-size:15px}.academy-exam-history-row{align-items:flex-start}}
+
+
+/* Student-facing independent exam result and answer review */
+.academy-exam-review-wrap{margin-top:18px;text-align:right}
+.academy-exam-review-summary{background:linear-gradient(135deg,#102746,#1d4269);color:#fff;border:1px solid #d8b66d;border-radius:16px;padding:20px;margin:12px 0;text-align:center}
+.academy-exam-review-summary h3{margin:8px 0;color:#fff}
+.academy-exam-review-summary>strong{display:block;color:#e7c77c;font-size:30px;font-weight:900;margin:8px 0}
+.academy-exam-review-summary p{color:#e1e9f2;line-height:1.8;margin:6px 0}
+.academy-exam-review-question{background:#fff;border:1px solid #e3e8ef;border-radius:13px;padding:15px;margin:10px 0;text-align:right}
+.academy-exam-review-question-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.academy-exam-review-question-head b{color:#142b4d;line-height:1.8;flex:1;min-width:180px}
+.academy-exam-review-question-head span{font-size:12px;font-weight:800;padding:5px 9px;border-radius:20px;white-space:nowrap}
+.academy-exam-review-question-head .correct{background:#e7f6ec;color:#17643a}
+.academy-exam-review-question-head .incorrect{background:#fff0ef;color:#a3332b}
+.academy-exam-review-question-head .pending{background:#fff5df;color:#805d19}
+.academy-exam-review-question p{font-size:13px;line-height:1.8;color:#536174;margin:9px 0 0}
+.academy-exam-review-question p b{color:#142b4d}
+.academy-exam-review-points{font-weight:800;color:#142b4d!important}
+.academy-exam-history-row{gap:10px;flex-wrap:wrap}
+.academy-exam-history-row>button{margin-inline-start:auto}
+@media(max-width:600px){.academy-exam-review-summary{padding:17px 13px}.academy-exam-review-summary>strong{font-size:26px}.academy-exam-review-question{padding:12px}}
