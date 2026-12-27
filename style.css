@@ -1639,3 +1639,11 @@ button:focus-visible,.course:focus-visible{
 .academy-exam-schedule-times>div{min-width:0}
 .academy-exam-schedule-times strong{display:block;color:#183657;font-size:13px;line-height:1.7;font-weight:800}
 @media(max-width:600px){.academy-exam-schedule{padding:12px}.academy-exam-schedule-times{grid-template-columns:1fr 1fr}.academy-exam-schedule-times>div:last-child{grid-column:1/-1}}
+
+/* Live countdown for upcoming and currently open independent exams */
+.academy-exam-countdown-note{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0;padding:13px 15px;border-radius:13px;border:1px solid #e6d9b8;background:linear-gradient(120deg,#fff9e9,#fffdf8);color:#74551b;line-height:1.7}
+.academy-exam-countdown-note b{font-size:13px}
+.academy-exam-countdown-note strong{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+.academy-exam-countdown-note.live{background:linear-gradient(120deg,#edf8f0,#f8fcf9);border-color:#cce6d3;color:#21643b}
+.academy-exam-countdown-note.closed{background:#f1f3f6;border-color:#e0e5eb;color:#667386}
+@media(max-width:600px){.academy-exam-countdown-note{align-items:flex-start;flex-direction:column;gap:3px}.academy-exam-countdown-note strong{font-size:14px}}
