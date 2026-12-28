@@ -459,7 +459,7 @@ function renderStudentApprovals() {
         <button class="outline" data-student-profile="${student.id}">عرض ملف الطالب</button>
         ${student.username ? `<button class="outline" type="button" data-student-reset="${student.id}">إعادة تعيين كلمة المرور</button>` : ''}
         ${student.approval_status !== 'approved' ? `<button class="gold" data-student-approve="${student.id}">قبول</button>` : ''}
-        ${student.approval_status !== 'rejected' ? `<button class="outline" data-student-reject="${student.id}">رفض</button>` : ''}
+        ${student.approval_status !== 'rejected' ? `<button class="outline" data-student-reject="${student.id}">رفض</button>` : `<button class="outline" type="button" data-student-edit-reason="${student.id}">تعديل سبب الرفض</button>`}
         <button class="outline student-delete-button" type="button" data-student-delete="${student.id}">حذف نهائي</button>
       </div>
     </article>`).join('');
@@ -467,7 +467,26 @@ function renderStudentApprovals() {
   box.querySelectorAll('[data-student-reset]').forEach(b=>b.onclick=()=>adminResetStudentPassword(b.dataset.studentReset));
   box.querySelectorAll('[data-student-approve]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentApprove,'approved'));
   box.querySelectorAll('[data-student-reject]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentReject,'rejected'));
+  box.querySelectorAll('[data-student-edit-reason]').forEach(b=>b.onclick=()=>editStudentRejectionReason(b.dataset.studentEditReason));
   box.querySelectorAll('[data-student-delete]').forEach(b=>b.onclick=()=>deleteStudentPermanently(b.dataset.studentDelete));
+}
+async function editStudentRejectionReason(studentId) {
+  if (!window.__isAcademyAdmin) return;
+  const student = (window.__academyStudents || []).find(item => item.id === studentId && item.approval_status === 'rejected');
+  if (!student) { toast('تعذر العثور على حساب مرفوض. حدّث قائمة الطلاب وحاول مجدداً.'); return; }
+  const entered = window.prompt('اكتب سبب رفض حساب ' + (student.full_name || 'الطالب') + ':', student.rejection_reason || '');
+  if (entered === null) return;
+  const reason = entered.trim();
+  if (!reason) { toast('اكتب سبب الرفض قبل الحفظ.'); return; }
+  if (reason.length > 1000) { toast('سبب الرفض يجب ألا يتجاوز 1000 حرف.'); return; }
+  const { data, error } = await db.from('profiles')
+    .update({ rejection_reason: reason })
+    .eq('id', studentId).eq('role', 'student').eq('approval_status', 'rejected')
+    .select('id').maybeSingle();
+  if (error || !data) { toast('تعذر حفظ سبب الرفض. حاول تحديث الصفحة.'); console.error('rejection reason update failed', error); return; }
+  student.rejection_reason = reason;
+  renderStudentApprovals();
+  toast('تم تحديث سبب الرفض بنجاح.');
 }
 $('studentSearch')?.addEventListener('input', renderStudentApprovals);
 $('studentStatusFilter')?.addEventListener('change', renderStudentApprovals);
