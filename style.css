@@ -1722,3 +1722,6 @@ button:focus-visible,.course:focus-visible{
 .registration-method-card small{display:block;width:100%;font-size:13px;line-height:1.8;color:#5e6d7e}
 .registration-intro .registration-approval-note{padding:10px 12px;border-radius:10px;background:#f8f2e6;color:#765b26;font-weight:700;font-size:13px}
 @media(max-width:560px){.registration-method-card{gap:7px;padding:14px}.registration-method-card small{font-size:13px}}
+
+/* Admin-visible reason attached to a rejected student registration */
+.student-rejection-reason{padding:10px 12px!important;margin:10px 0!important;background:#fff4f1;border:1px solid #f0c9bd;border-radius:10px;color:#8a3525!important;line-height:1.8!important;white-space:pre-wrap}
