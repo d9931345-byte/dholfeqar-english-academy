@@ -29,4 +29,10 @@ create policy "Students remove own push subscriptions"
   on public.academy_push_subscriptions for delete to authenticated
   using ((select auth.uid()) = user_id);
 
-grant select, insert, delete on public.academy_push_subscriptions to authenticated;
+drop policy if exists "Students update own push subscriptions" on public.academy_push_subscriptions;
+create policy "Students update own push subscriptions"
+  on public.academy_push_subscriptions for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on public.academy_push_subscriptions to authenticated;
