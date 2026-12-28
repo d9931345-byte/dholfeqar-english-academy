@@ -50,7 +50,8 @@ Deno.serve(async (req: Request) => {
     if (target === "grade") profilesQuery = profilesQuery.eq("grade_level", gradeLevel);
     const { data: profiles, error: profilesError } = await profilesQuery;
     if (profilesError) throw profilesError;
-    const userIds = (profiles || []).map((p: { id: string }) => p.id);
+    // Include the authenticated administrator's own device so the sender can verify delivery.
+    const userIds = [...new Set([...(profiles || []).map((p: { id: string }) => p.id), userData.user.id])];
     if (!userIds.length) return Response.json({ success: true, sent: 0, failed: 0, message: "No eligible students" }, { headers });
 
     const { data: subscriptions, error: subsError } = await admin.from("academy_push_subscriptions")
