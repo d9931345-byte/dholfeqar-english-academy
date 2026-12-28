@@ -1,0 +1,124 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const adminDb = createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
+const publicDb = createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+const allowedOrigins = new Set([
+  "https://dholfeqaracademy.com",
+  "https://www.dholfeqaracademy.com",
+  "https://d9931345-byte.github.io"
+]);
+const headers = (origin: string | null) => ({
+  "Content-Type": "application/json",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin" } : {})
+});
+const reply = (status: number, body: Record<string, unknown>, origin: string | null) =>
+  new Response(JSON.stringify(body), { status, headers: headers(origin) });
+const normalizeUsername = (v: unknown) => String(v ?? "").trim().toLowerCase();
+const validUsername = (v: string) => /^[a-z0-9_]{4,24}$/.test(v);
+const validPassword = (v: unknown) => typeof v === "string" && v.length >= 8 && v.length <= 128;
+const getBearer = (req: Request) => req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") || "";
+const makeTempPassword = () => {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  return Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
+};
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
+  if (req.method !== "POST") return reply(405, { error: "Method not allowed" }, origin);
+  if (origin && !allowedOrigins.has(origin)) return reply(403, { error: "Origin not allowed" }, origin);
+  try {
+    const body = await req.json();
+    const action = String(body?.action || "");
+    if (action === "register") {
+      const username = normalizeUsername(body.username);
+      const fullName = String(body.full_name || "").trim();
+      const phone = String(body.phone || "").trim();
+      const city = String(body.city || "").trim();
+      const school = String(body.school_name || "").trim();
+      const grade = String(body.grade_level || "");
+      const password = body.password;
+      if (!validUsername(username)) return reply(400, { error: "اسم المستخدم يجب أن يكون 4–24 حرفاً إنجليزياً أو رقماً أو _." }, origin);
+      if (!fullName || !phone || !city || !school || !["السادس الإعدادي", "الخامس الإعدادي", "الثالث المتوسط"].includes(grade) || !validPassword(password))
+        return reply(400, { error: "يرجى إكمال البيانات المطلوبة والتأكد من كلمة المرور (8 أحرف على الأقل)." }, origin);
+      const { data: exists } = await adminDb.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (exists) return reply(409, { error: "اسم المستخدم مستخدم مسبقاً. اختر اسماً آخر." }, origin);
+      const email = username + "@users.dholfeqar.invalid";
+      const { data, error } = await adminDb.auth.admin.createUser({
+        email, password, email_confirm: true,
+        user_metadata: { full_name: fullName, phone, city, school_name: school, grade_level: grade }
+      });
+      if (error || !data.user) {
+        const message = String(error?.message || "");
+        if (/duplicate_student_profile/i.test(message)) return reply(409, { error: "توجد بيانات طالب مسجلة مسبقاً. تواصل مع الإدارة لاستعادة حسابك." }, origin);
+        if (/already|duplicate/i.test(message)) return reply(409, { error: "اسم المستخدم مستخدم مسبقاً. اختر اسماً آخر." }, origin);
+        console.error("registration createUser failed", error);
+        return reply(400, { error: "تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً." }, origin);
+      }
+      const { error: profileError } = await adminDb.from("profiles").update({ username }).eq("id", data.user.id);
+      if (profileError) {
+        await adminDb.auth.admin.deleteUser(data.user.id);
+        console.error("registration profile update failed", profileError);
+        return reply(500, { error: "تعذر إكمال ملف الحساب. لم يتم إنشاء حساب جزئي." }, origin);
+      }
+      return reply(200, { success: true, message: "تم إنشاء الحساب وهو بانتظار موافقة الإدارة." }, origin);
+    }
+
+    if (action === "login") {
+      const username = normalizeUsername(body.username);
+      const password = body.password;
+      if (!validUsername(username) || !validPassword(password)) return reply(400, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
+      const { data: profile } = await adminDb.from("profiles").select("id").eq("username", username).eq("role", "student").maybeSingle();
+      if (!profile) return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
+      const { data: authData, error: userError } = await adminDb.auth.admin.getUserById(profile.id);
+      const email = authData?.user?.email;
+      if (userError || !email) return reply(401, { error: "تعذر تسجيل الدخول بهذا الحساب. تواصل مع الإدارة." }, origin);
+      const { data, error } = await publicDb.auth.signInWithPassword({ email, password });
+      if (error || !data.session) return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
+      return reply(200, { session: data.session, user: data.user }, origin);
+    }
+
+    const token = getBearer(req);
+    if (!token) return reply(401, { error: "يلزم تسجيل الدخول." }, origin);
+    const { data: callerData, error: callerError } = await adminDb.auth.getUser(token);
+    if (callerError || !callerData.user) return reply(401, { error: "جلسة الدخول غير صالحة." }, origin);
+    const callerId = callerData.user.id;
+    const { data: callerProfile } = await adminDb.from("profiles").select("role").eq("id", callerId).maybeSingle();
+
+    if (action === "change_temp_password") {
+      const password = body.password;
+      if (!validPassword(password)) return reply(400, { error: "كلمة المرور يجب أن تكون 8 أحرف على الأقل." }, origin);
+      const { data: profile } = await adminDb.from("profiles").select("role,must_change_password").eq("id", callerId).maybeSingle();
+      if (profile?.role !== "student" || profile.must_change_password !== true) return reply(403, { error: "لا توجد مطالبة بتغيير كلمة المرور لهذا الحساب." }, origin);
+      const { error } = await adminDb.auth.admin.updateUserById(callerId, { password });
+      if (error) return reply(400, { error: "تعذر تحديث كلمة المرور. حاول مجدداً." }, origin);
+      const { error: flagError } = await adminDb.from("profiles").update({ must_change_password: false }).eq("id", callerId);
+      if (flagError) return reply(500, { error: "تم تحديث كلمة المرور لكن تعذر إكمال حالة الحساب. تواصل مع الإدارة." }, origin);
+      return reply(200, { success: true }, origin);
+    }
+
+    if (action === "admin_reset_password") {
+      if (callerProfile?.role !== "admin") return reply(403, { error: "هذه العملية متاحة للمدير فقط." }, origin);
+      const studentId = String(body.student_id || "");
+      const { data: student } = await adminDb.from("profiles").select("id,role").eq("id", studentId).maybeSingle();
+      if (!student || student.role !== "student") return reply(404, { error: "لم يتم العثور على حساب الطالب." }, origin);
+      const tempPassword = makeTempPassword();
+      const { error } = await adminDb.auth.admin.updateUserById(studentId, { password: tempPassword });
+      if (error) return reply(400, { error: "تعذر إعادة تعيين كلمة المرور." }, origin);
+      const { error: flagError } = await adminDb.from("profiles").update({ must_change_password: true }).eq("id", studentId);
+      if (flagError) return reply(500, { error: "تم تحديث كلمة المرور لكن تعذر تفعيل التغيير الإجباري. راجع الإدارة فوراً." }, origin);
+      return reply(200, { success: true, temporary_password: tempPassword }, origin);
+    }
+
+    return reply(400, { error: "طلب غير معروف." }, origin);
+  } catch (error) {
+    console.error("student-auth unexpected error", error);
+    return reply(500, { error: "حدث خطأ غير متوقع. حاول لاحقاً." }, origin);
+  }
+});
