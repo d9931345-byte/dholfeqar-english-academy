@@ -1,4 +1,4 @@
-const CACHE = 'dholfeqar-pwa-v103';
+const CACHE = 'dholfeqar-pwa-v104';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './push-notifications.js', './manifest.webmanifest', './assets/academy-icon.svg', './assets/app-icon.svg', './assets/academy-banner.svg', './assets/academy-logo.svg'];
 
 self.addEventListener('push', event => {
