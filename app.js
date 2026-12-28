@@ -1338,7 +1338,7 @@ async function loadAdminExams() {
   if (!list) return;
   list.textContent = 'جارٍ تحميل الاختبارات...';
   let query = db.from('exams')
-    .select('id,title,course_id,unit_id,published,duration_minutes,pass_mark,units(title),courses(title)')
+    .select('id,title,course_id,unit_id,published,duration_minutes,pass_mark,units(title),courses(title,stage)')
     .order('created_at',{ascending:false});
   if (courseId) query = query.eq('course_id',courseId);
   const {data,error}=await query;
@@ -1350,8 +1350,12 @@ async function loadAdminExams() {
     (exam.published?'إلغاء النشر':'نشر الاختبار')+'</button> '+
     '<button class="outline" type="button" data-delete-exam="'+exam.id+'">حذف</button></article>').join(''):'<p class="muted">لا توجد اختبارات لهذه الدورة.</p>';
   list.querySelectorAll('[data-toggle-exam]').forEach(btn=>btn.onclick=async()=>{
-    const {error}=await db.from('exams').update({published:btn.dataset.published!=='true'}).eq('id',btn.dataset.toggleExam);
-    if(error){alert('تعذر تغيير حالة النشر: '+error.message);return;} await loadAdminExams();
+    const exam= data.find(item=>item.id===btn.dataset.toggleExam);
+    const nextPublished=btn.dataset.published!=='true';
+    const {error}=await db.from('exams').update({published:nextPublished}).eq('id',btn.dataset.toggleExam);
+    if(error){alert('تعذر تغيير حالة النشر: '+error.message);return;}
+    if(nextPublished&&exam?.courses?.stage) await window.academySendContentPush?.({type:'course_exam',id:exam.id,stage:exam.courses.stage,title:'اختبار جديد: '+exam.title,body:'تم نشر اختبار جديد في إحدى دورات مرحلتك.'});
+    await loadAdminExams();
   });
   list.querySelectorAll('[data-delete-exam]').forEach(btn=>btn.onclick=async()=>{
     if(!confirm('حذف الاختبار وجميع أسئلته؟'))return;
@@ -1365,7 +1369,7 @@ async function loadAdminExams() {
 async function refreshQuestionExamChoices(){
   const courseId=$('examCourse')?.value || '';
   const select=$('questionExam'); if(!select)return;
-  let query=db.from('exams').select('id,title,course_id,courses(title)').order('created_at',{ascending:false});
+  let query=db.from('exams').select('id,title,course_id,courses(title,stage)').order('created_at',{ascending:false});
   if(courseId) query=query.eq('course_id',courseId);
   const {data,error}=await query;
   select.innerHTML=error?'<option value="">تعذر التحميل</option>':
@@ -1896,8 +1900,9 @@ $('saveMaterial')?.addEventListener('click',async()=>{
   filePath='library/'+stageKey+'/'+crypto.randomUUID()+'-'+safeName;
   const {error:uploadError}=await db.storage.from('academy-files').upload(filePath,file,{contentType:file.type,upsert:false});
   if(uploadError)throw uploadError;
-  const {error:insertError}=await db.from('academy_materials').insert({title,stage,subject:subject||null,file_path:filePath,file_type:file.type});
+  const {data:materialRow,error:insertError}=await db.from('academy_materials').insert({title,stage,subject:subject||null,file_path:filePath,file_type:file.type}).select('id').single();
   if(insertError){await db.storage.from('academy-files').remove([filePath]);throw insertError}
+  await window.academySendContentPush?.({type:'material',id:materialRow.id,stage,title:'ملزمة جديدة: '+title,body:'تمت إضافة ملزمة جديدة إلى مكتبة مرحلتك الدراسية.'});
   status.textContent='تمت إضافة الملزمة بنجاح إلى قسم الملازم.';
   $('materialTitle').value='';$('materialSubject').value='';$('materialFile').value='';
   await loadAdminMaterials();if($('materialsStage')?.value===stage)await loadResources();
@@ -1921,8 +1926,11 @@ $('saveLesson').onclick=async()=>{
   const saveButton=$('saveLesson'); saveButton.disabled=true;
   try{
     const payload={course_id,unit_id,title,lesson_type:type,live_url:link||null,file_path:null,video_id:videoId,published:true,is_published:true,sort_order:0};
-    const {error}=await db.from('lessons').insert(payload);
+    const {data:lessonRow,error}=await db.from('lessons').insert(payload).select('id').single();
     if(error) throw error;
+    const {data:courseInfo}=await db.from('courses').select('stage').eq('id',course_id).maybeSingle();
+    const contentLabel=type==='pdf'?'ملزمة جديدة':(type==='recorded'||type==='live'?'محاضرة جديدة':'محتوى تعليمي جديد');
+    await window.academySendContentPush?.({type:'lesson',id:lessonRow.id,stage:courseInfo?.stage,title:contentLabel+': '+title,body:'تم نشر محتوى جديد في دورتك التعليمية.'});
     $('adminStatus').textContent='تم نشر المحتوى بنجاح.';
     $('lessonTitle').value='';$('lessonLink').value='';
     await loadAdminData();await loadResources();
@@ -2095,6 +2103,7 @@ function setupQuickQuestions(){
    if(answer.error){await db.from('quick_questions').delete().eq('id',result.data.id);btn.disabled=false;status.textContent='تعذر حفظ مفتاح الإجابة: '+answer.error.message;return}
    if(publish){const publishResult=await db.from('quick_questions').update({is_published:true}).eq('id',result.data.id);if(publishResult.error){btn.disabled=false;status.textContent='تم حفظ السؤال لكن تعذر نشره: '+publishResult.error.message;return}}
   }
+  if(publish) await window.academySendContentPush?.({type:'quick_question',id:result.data.id,stage:$('quickAdminStage').value,title:'سؤال مباشر جديد',body:'تم نشر سؤال جديد في قسم الأسئلة المباشرة لمرحلتك.'});
   btn.disabled=false;status.textContent='تم إنشاء السؤال بنجاح.';$('quickAdminQuestion').value='';$('quickAdminOptions').value='';$('quickAdminClose').value='';loadAdminQuickQuestions();
  });
 }
@@ -2159,7 +2168,7 @@ async function loadAcademyExamGradeArchive(){
  box.innerHTML='<div class="academy-exam-history-list">'+data.map(r=>'<article class="academy-exam-history-row"><div><b>'+escapeHtml(r.student_name)+'</b><small>'+escapeHtml(r.stage)+' · '+escapeHtml(r.exam_title)+'</small><small>تاريخ التسليم: '+(r.submitted_at?academyExamDate(r.submitted_at):'—')+'</small></div><strong>'+Number(r.final_score).toFixed(2)+' / 100</strong></article>').join('')+'</div>';
 }
 
-async function loadAdminAcademyExams(){const box=$('academyAdminExamList');if(!box||!window.__isAcademyAdmin)return;box.textContent='جارٍ تحميل الامتحانات...';const {data,error}=await db.from('academy_exams').select('*').order('created_at',{ascending:false});if(error){box.textContent='تعذر تحميل الامتحانات: '+error.message;return;}const sel=$('academyQuestionExam');if(sel)sel.innerHTML='<option value="">اختر الامتحان</option>'+(data||[]).map(e=>'<option value="'+e.id+'">'+escapeHtml(e.title)+' — '+escapeHtml(e.stage)+'</option>').join('');if(!data?.length){box.innerHTML='<p>لم تنشئ امتحانات بعد.</p>';await loadAcademyExamGradeArchive();await loadAcademyEssayReviews();return;}const [q,a]=await Promise.all([db.from('academy_exam_questions').select('id,exam_id'),db.from('academy_exam_attempts').select('id,exam_id')]);box.innerHTML=data.map(e=>'<article class="academy-admin-exam-row"><div class="academy-exam-card-top"><div><small>'+escapeHtml(e.stage)+'</small><h4>'+escapeHtml(e.title)+'</h4></div><span class="academy-exam-state '+(e.is_published?'live':'draft')+'">'+(e.is_published?'منشور':'مسودة')+'</span></div><p>الأسئلة: '+(q.data||[]).filter(x=>x.exam_id===e.id).length+' · المحاولات: '+(a.data||[]).filter(x=>x.exam_id===e.id).length+'</p><p>'+academyExamDate(e.starts_at)+' — '+academyExamDate(e.ends_at)+' · '+e.duration_minutes+' دقيقة</p><div class="academy-exam-admin-actions"><button class="outline" data-ae-toggle="'+e.id+'" data-pub="'+e.is_published+'">'+(e.is_published?'إيقاف النشر':'نشر الامتحان')+'</button><button class="outline" data-ae-preview="'+e.id+'">معاينة الامتحان</button><button class="outline" data-ae-attempts="'+e.id+'">عرض النتائج</button><button class="outline academy-exam-delete" type="button" data-ae-delete="'+e.id+'">حذف الامتحان</button></div></article>').join('');box.querySelectorAll('[data-ae-toggle]').forEach(b=>b.onclick=async()=>{const id=b.dataset.aeToggle,pub=b.dataset.pub!=='true',{count}=await db.from('academy_exam_questions').select('id',{count:'exact',head:true}).eq('exam_id',id);if(pub&&(!count||count<1)){alert('أضف سؤالاً واحداً على الأقل قبل النشر.');return;}const {error}=await db.from('academy_exams').update({is_published:pub,updated_at:new Date().toISOString()}).eq('id',id);if(error)alert(error.message);else await loadAdminAcademyExams();});box.querySelectorAll('[data-ae-questions]').forEach(b=>b.onclick=()=>loadAdminAcademyQuestions(b.dataset.aeQuestions));box.querySelectorAll('[data-ae-preview]').forEach(b=>b.onclick=()=>previewAcademyExam(b.dataset.aePreview));box.querySelectorAll('[data-ae-attempts]').forEach(b=>b.onclick=()=>loadAdminAcademyAttempts(b.dataset.aeAttempts));box.querySelectorAll('[data-ae-delete]').forEach(b=>b.onclick=()=>deleteAcademyExam(b.dataset.aeDelete,b));await loadAcademyExamGradeArchive();await loadAcademyEssayReviews();}
+async function loadAdminAcademyExams(){const box=$('academyAdminExamList');if(!box||!window.__isAcademyAdmin)return;box.textContent='جارٍ تحميل الامتحانات...';const {data,error}=await db.from('academy_exams').select('*').order('created_at',{ascending:false});if(error){box.textContent='تعذر تحميل الامتحانات: '+error.message;return;}const sel=$('academyQuestionExam');if(sel)sel.innerHTML='<option value="">اختر الامتحان</option>'+(data||[]).map(e=>'<option value="'+e.id+'">'+escapeHtml(e.title)+' — '+escapeHtml(e.stage)+'</option>').join('');if(!data?.length){box.innerHTML='<p>لم تنشئ امتحانات بعد.</p>';await loadAcademyExamGradeArchive();await loadAcademyEssayReviews();return;}const [q,a]=await Promise.all([db.from('academy_exam_questions').select('id,exam_id'),db.from('academy_exam_attempts').select('id,exam_id')]);box.innerHTML=data.map(e=>'<article class="academy-admin-exam-row"><div class="academy-exam-card-top"><div><small>'+escapeHtml(e.stage)+'</small><h4>'+escapeHtml(e.title)+'</h4></div><span class="academy-exam-state '+(e.is_published?'live':'draft')+'">'+(e.is_published?'منشور':'مسودة')+'</span></div><p>الأسئلة: '+(q.data||[]).filter(x=>x.exam_id===e.id).length+' · المحاولات: '+(a.data||[]).filter(x=>x.exam_id===e.id).length+'</p><p>'+academyExamDate(e.starts_at)+' — '+academyExamDate(e.ends_at)+' · '+e.duration_minutes+' دقيقة</p><div class="academy-exam-admin-actions"><button class="outline" data-ae-toggle="'+e.id+'" data-pub="'+e.is_published+'">'+(e.is_published?'إيقاف النشر':'نشر الامتحان')+'</button><button class="outline" data-ae-preview="'+e.id+'">معاينة الامتحان</button><button class="outline" data-ae-attempts="'+e.id+'">عرض النتائج</button><button class="outline academy-exam-delete" type="button" data-ae-delete="'+e.id+'">حذف الامتحان</button></div></article>').join('');box.querySelectorAll('[data-ae-toggle]').forEach(b=>b.onclick=async()=>{const id=b.dataset.aeToggle,pub=b.dataset.pub!=='true',{count}=await db.from('academy_exam_questions').select('id',{count:'exact',head:true}).eq('exam_id',id);if(pub&&(!count||count<1)){alert('أضف سؤالاً واحداً على الأقل قبل النشر.');return;}const {error}=await db.from('academy_exams').update({is_published:pub,updated_at:new Date().toISOString()}).eq('id',id);if(error)alert(error.message);else{if(pub){const exam=(data||[]).find(x=>x.id===id);if(exam)await window.academySendContentPush?.({type:'academy_exam',id,stage:exam.stage,title:'امتحان إلكتروني جديد: '+exam.title,body:'تم نشر امتحان إلكتروني جديد مخصص لمرحلتك.'});}await loadAdminAcademyExams();}});box.querySelectorAll('[data-ae-questions]').forEach(b=>b.onclick=()=>loadAdminAcademyQuestions(b.dataset.aeQuestions));box.querySelectorAll('[data-ae-preview]').forEach(b=>b.onclick=()=>previewAcademyExam(b.dataset.aePreview));box.querySelectorAll('[data-ae-attempts]').forEach(b=>b.onclick=()=>loadAdminAcademyAttempts(b.dataset.aeAttempts));box.querySelectorAll('[data-ae-delete]').forEach(b=>b.onclick=()=>deleteAcademyExam(b.dataset.aeDelete,b));await loadAcademyExamGradeArchive();await loadAcademyEssayReviews();}
 
 
 async function deleteAcademyExam(examId, button) {

@@ -177,6 +177,36 @@
     } finally { button.disabled = false; }
   }
 
+
+  // Send a stage-targeted push after a successful first publication.
+  // Failures are deliberately isolated: published content is never rolled back.
+  window.academySendContentPush = async function ({type,id,stage,title,body} = {}) {
+    if (!db || !window.__isAcademyAdmin || !id || !stage) return {sent:false,reason:'missing_context'};
+    const gradeMap = {
+      'السادس الإعدادي':'السادس الإعدادي',
+      'الخامس الإعدادي':'الخامس الإعدادي',
+      'الثالث المتوسط':'الثالث المتوسط',
+      sixth:'السادس الإعدادي', fifth:'الخامس الإعدادي', third:'الثالث المتوسط'
+    };
+    const grade_level = gradeMap[String(stage).trim()];
+    const allowedTypes = ['lesson','material','quick_question','academy_exam','course_exam'];
+    if (!grade_level || !allowedTypes.includes(type)) {
+      console.warn('Automatic push skipped: unsupported stage or content type.', {type,stage});
+      return {sent:false,reason:'unsupported_target'};
+    }
+    try {
+      const {data,error} = await db.functions.invoke(FUNCTION_NAME, {
+        body:{title:String(title||'محتوى جديد').slice(0,80),body:String(body||'تم نشر محتوى جديد في الأكاديمية.').slice(0,220),target:'grade',grade_level,content_type:type,content_id:id}
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Push notification failed');
+      return {sent:true,data};
+    } catch (error) {
+      console.warn('Automatic content push failed; publication remains successful:', error);
+      return {sent:false,reason:'delivery_failed'};
+    }
+  };
+
   function init() {
     if (!db) return;
     db.auth.onAuthStateChange((_event, session) => {
