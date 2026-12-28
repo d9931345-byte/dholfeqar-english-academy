@@ -21,6 +21,7 @@ function scrollToAcademyTarget(element, behavior='smooth') {
   });
 }
 function go(id) {
+  if (window.__mustChangeTempPassword && id !== 'account') { id = 'account'; toast('غيّر كلمة المرور المؤقتة أولاً.'); }
   if (id === 'admin' && !window.__isAcademyAdmin) id = 'adminLogin';
   const target = $(id);
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('hidden', x.id !== id));
@@ -288,7 +289,7 @@ async function enforceStudentApproval() {
   const { data: { user } } = await db.auth.getUser();
   if (!user) return;
   const { data: profile, error } = await db.from('profiles')
-    .select('role, approval_status').eq('id', user.id).maybeSingle();
+    .select('role, approval_status, must_change_password').eq('id', user.id).maybeSingle();
   if (error || !profile || profile.role !== 'student') return;
   if (profile.must_change_password) { window.__mustChangeTempPassword=true; setStudentUI(false); $('studentResetBox').classList.remove('hidden'); $('studentStatus').textContent='يجب تغيير كلمة المرور المؤقتة.'; return; }
   if (profile.approval_status !== 'approved') {
