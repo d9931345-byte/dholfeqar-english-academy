@@ -167,192 +167,16 @@ async function loadStudentDashboard() {
 $('dashboardRefresh')?.addEventListener('click', loadStudentDashboard);
 
 
-$('studentSignUp').onclick = async () => {
-  const button = $('studentSignUp');
-  if (button.disabled) return;
+$$('studentShowSignup').onclick=()=>{$('studentRegistrationFields').classList.toggle('hidden');};
+$('studentSignUp').onclick=async()=>{const b=$('studentSignUp'),p={action:'register',username:$('studentUsername').value.trim().toLowerCase(),full_name:$('studentFullName').value.trim(),phone:$('studentPhone').value.trim(),city:$('studentCity').value.trim(),school_name:$('studentSchool').value.trim(),grade_level:$('studentGradeLevel').value,password:$('studentPassword').value};if(Object.entries(p).some(([k,v])=>k!=='action'&&!v)){$('studentStatus').textContent='يرجى إكمال جميع بيانات التسجيل.';return;}if(!/^[a-zA-Z0-9_]{4,24}$/.test(p.username)||p.password.length<8){$('studentStatus').textContent='تحقق من اسم المستخدم (4–24 رمزاً) وكلمة المرور (8 أحرف على الأقل).';return;}b.disabled=true;b.textContent='جارٍ إنشاء الحساب...';try{const {data,error}=await db.functions.invoke('student-auth',{body:p});if(error||!data?.success){$('studentStatus').textContent=data?.error||'تعذر إنشاء الحساب.';return;}$('studentRegistrationFields').classList.add('hidden');$('studentEmail').value=p.username;$('studentPassword').value='';$('studentStatus').textContent='تم إنشاء الحساب. احفظ اسم المستخدم، وحسابك بانتظار موافقة الإدارة.';}finally{b.disabled=false;b.textContent='إنشاء حساب طالب';}};
 
-  const fullName = $('studentFullName').value.trim();
-  const phone = $('studentPhone').value.trim();
-  const city = $('studentCity').value.trim();
-  const school = $('studentSchool').value.trim();
-  const gradeLevel = $('studentGradeLevel').value;
-  const email = $('studentEmail').value.trim();
-  const password = $('studentPassword').value;
+$('studentSignIn').onclick=async()=>{const id=$('studentEmail').value.trim(),password=$('studentPassword').value;if(!id||!password){$('studentStatus').textContent='أدخل اسم المستخدم أو البريد الإلكتروني وكلمة المرور.';return;}let data,error;if(id.includes('@'))({data,error}=await db.auth.signInWithPassword({email:id,password}));else{const r=await db.functions.invoke('student-auth',{body:{action:'login',username:id,password}});data=r.data;error=r.error;if(!error&&data?.session){const s=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});error=s.error;data={user:s.data?.user||data.user};}}if(error){$('studentStatus').textContent=data?.error||'اسم المستخدم/البريد أو كلمة المرور غير صحيحة.';return;}const {data:p,error:pe}=await db.from('profiles').select('role,full_name,approval_status,must_change_password').eq('id',data.user.id).maybeSingle();if(pe||!p){await db.auth.signOut();$('studentStatus').textContent='تعذر التحقق من الحساب.';return;}if(p.role==='admin'){if(!await currentAdmin()){await db.auth.signOut();$('studentStatus').textContent='تعذر التحقق من صلاحية المدير.';return;}window.__isAcademyAdmin=true;localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications();return;}if(p.must_change_password){window.__mustChangeTempPassword=true;setStudentUI(false);$('studentResetBox').classList.remove('hidden');$('studentStatus').textContent='يجب تغيير كلمة المرور المؤقتة قبل استخدام المنصة.';return;}if(p.approval_status!=='approved'){setStudentUI(false);$('studentStatus').textContent=p.approval_status==='rejected'?'طلبك مرفوض. تواصل مع الإدارة.':'حسابك بانتظار موافقة الإدارة.';return;}window.__mustChangeTempPassword=false;$('studentStatus').textContent='أهلاً بك '+p.full_name;setStudentUI(true);await loadAcademyNotifications();await loadExamCenter();};
 
-  if (!fullName || !phone || !city || !school || !gradeLevel || !email || !password) {
-    $('studentStatus').textContent = 'يرجى ملء جميع الحقول.';
-    return;
-  }
+$('studentForgotPassword').onclick=async()=>{const id=$('studentEmail').value.trim();if(!id.includes('@')){$('studentStatus').textContent='لإعادة تعيين كلمة مرور حساب المستخدم، تواصل مع الإدارة عبر واتساب.';return;}const {error}=await db.auth.resetPasswordForEmail(id,{redirectTo:'https://dholfeqaracademy.com/'});$('studentStatus').textContent=error?'تعذر إرسال رابط الاستعادة.':'تم إرسال رابط الاستعادة إلى بريدك.';};
 
-  if (password.length < 8) {
-    $('studentStatus').textContent = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
-    return;
-  }
+$('studentSaveNewPassword').onclick=async()=>{const password=$('studentNewPassword').value;if(password.length<8){$('studentStatus').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';return;}let error;if(window.__mustChangeTempPassword){const r=await db.functions.invoke('student-auth',{body:{action:'change_temp_password',password}});error=r.error||(r.data?.success?null:new Error(r.data?.error||'تعذر تحديث كلمة المرور.'));}else({error}=await db.auth.updateUser({password}));if(error){$('studentStatus').textContent='تعذر تحديث كلمة المرور.';return;}window.__mustChangeTempPassword=false;$('studentResetBox').classList.add('hidden');$('studentNewPassword').value='';$('studentStatus').textContent='تم تحديث كلمة المرور بنجاح.';};
 
-  button.disabled = true;
-  button.textContent = 'جارٍ إنشاء الحساب...';
-  $('studentStatus').textContent = 'جارٍ إنشاء الحساب...';
-
-  try {
-    const { data, error } = await db.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          phone: phone,
-          city: city,
-          school_name: school,
-          grade_level: gradeLevel
-        }
-      }
-    });
-
-    if (error) {
-      const message = String(error.message || '').toLowerCase();
-      const details = String(error.details || '').toLowerCase();
-      if (message.includes('duplicate_student_profile')) {
-        $('studentStatus').textContent =
-          'هذا الطالب لديه حساب مسجل مسبقاً بالبيانات نفسها. سجّل الدخول بالحساب السابق أو تواصل مع الإدارة إذا تعذّر الوصول إليه.';
-      } else if (message.includes('already registered') || message.includes('user already exists')) {
-        $('studentStatus').textContent =
-          'هذا البريد الإلكتروني مسجّل مسبقاً. استخدم تسجيل الدخول أو «نسيت كلمة المرور؟».';
-      } else {
-        $('studentStatus').textContent = 'تعذر إنشاء الحساب حالياً. تحقق من البيانات والاتصال، ثم حاول مجدداً. إذا تكرر الخطأ تواصل مع الإدارة.';
-        console.error('Student signup error:', error);
-      }
-      return;
-    }
-
-    if (data.session) {
-      setStudentUI(false);
-      $('studentStatus').textContent =
-        'تم إنشاء الحساب بنجاح، وبقي تسجيل دخولك محفوظاً. طلبك بانتظار موافقة الإدارة؛ ستُفتح لك خدمات الطلاب بعد قبول الحساب.';
-    } else {
-      $('studentStatus').textContent =
-        'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد التسجيل. بعد التأكيد سيبقى الحساب بانتظار موافقة الإدارة.';
-    }
-  } catch (error) {
-    console.error('Student signup request failed:', error);
-    $('studentStatus').textContent =
-      'تعذر الاتصال بخدمة التسجيل. تحقق من الإنترنت وحاول مجدداً بعد قليل.';
-  } finally {
-    button.disabled = false;
-    button.textContent = 'إنشاء حساب طالب';
-  }
-};
-
-  
-
-$('studentSignIn').onclick = async () => {
-  const email = $('studentEmail').value.trim();
-  const password = $('studentPassword').value;
-
-  if (!email || !password) {
-    $('studentStatus').textContent = 'أدخل البريد الإلكتروني وكلمة المرور.';
-    return;
-  }
-
-  $('studentStatus').textContent = 'جارٍ تسجيل الدخول...';
-
-  const { data, error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if (error) {
-    $('studentStatus').textContent = 'تعذر تسجيل الدخول: ' + error.message;
-    return;
-  }
-
-  const { data: profile, error: profileError } = await db
-    .from('profiles')
-    .select('role, full_name, approval_status')
-    .eq('id', data.user.id)
-    .maybeSingle();
-
-  if (profileError || !profile) {
-    await db.auth.signOut();
-    $('studentStatus').textContent = 'تعذر التحقق من بيانات الحساب.';
-    setStudentUI(false);
-    return;
-  }
-
-  // Allow the owner to activate the manager shortcut from inside a freshly
-  // installed PWA using the normal sign-in screen. Student accounts remain unchanged.
-  if (profile.role === 'admin') {
-    const isAdmin = await currentAdmin();
-    if (!isAdmin) {
-      await db.auth.signOut();
-      $('studentStatus').textContent = 'تعذر التحقق من صلاحية المدير.';
-      setStudentUI(false);
-      return;
-    }
-    window.__isAcademyAdmin = true;
-    localStorage.setItem(ADMIN_DEVICE_KEY, '1');
-    syncAdminEntry();
-    $('studentStatus').textContent = 'تم التحقق من حساب المدير.';
-    go('admin');
-    showAdminSection('home');
-    await loadAdminData();
-    await loadAcademyNotifications();
-    return;
-  }
-
-  if (profile.role !== 'student') {
-    await db.auth.signOut();
-    $('studentStatus').textContent = 'هذا الحساب ليس حساب طالب صالحاً.';
-    setStudentUI(false);
-    return;
-  }
-
-  if (profile.approval_status !== 'approved') {
-    setStudentUI(false);
-    $('studentStatus').textContent = profile.approval_status === 'rejected'
-      ? 'طلب حسابك مرفوض. بقي تسجيل دخولك محفوظاً، لكن الوصول إلى خدمات الطلاب متوقف. يرجى التواصل مع الإدارة.'
-      : 'حسابك بانتظار موافقة الإدارة. بقي تسجيل دخولك محفوظاً، وستُفتح خدمات الطلاب بعد الموافقة.';
-    return;
-  }
-
-  $('studentStatus').textContent = 'أهلاً بك ' + profile.full_name;
-  setStudentUI(true);
-  await loadAcademyNotifications();
-  await loadExamCenter();
-};
-
-$('studentForgotPassword').onclick = async () => {
-  const email = $('studentEmail').value.trim();
-  if (!email) {
-    $('studentStatus').textContent = 'اكتب بريدك الإلكتروني أولاً، ثم اضغط نسيت كلمة المرور.';
-    $('studentEmail').focus();
-    return;
-  }
-  $('studentStatus').textContent = 'جارٍ إرسال رابط استعادة كلمة المرور...';
-  const { error } = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: 'https://d9931345-byte.github.io/dholfeqar-english-academy/'
-  });
-  $('studentStatus').textContent = error
-    ? 'تعذر إرسال رابط الاستعادة: ' + error.message
-    : 'إذا كان البريد مسجلاً، فسيصلك رابط استعادة كلمة المرور. افحص الوارد والرسائل غير المرغوب بها.';
-};
-
-$('studentSaveNewPassword').onclick = async () => {
-  const password = $('studentNewPassword').value;
-  if (password.length < 8) {
-    $('studentStatus').textContent = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
-    return;
-  }
-  const { error } = await db.auth.updateUser({ password });
-  if (error) {
-    $('studentStatus').textContent = 'تعذر تحديث كلمة المرور: ' + error.message;
-    return;
-  }
-  $('studentNewPassword').value = '';
-  $('studentResetBox').classList.add('hidden');
-  $('studentStatus').textContent = 'تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.';
-};
-
-$('studentLogout').onclick = async () => {
+('studentLogout').onclick = async () => {
   const { error } = await db.auth.signOut();
 
   if (error) {
@@ -466,6 +290,7 @@ async function enforceStudentApproval() {
   const { data: profile, error } = await db.from('profiles')
     .select('role, approval_status').eq('id', user.id).maybeSingle();
   if (error || !profile || profile.role !== 'student') return;
+  if (profile.must_change_password) { window.__mustChangeTempPassword=true; setStudentUI(false); $('studentResetBox').classList.remove('hidden'); $('studentStatus').textContent='يجب تغيير كلمة المرور المؤقتة.'; return; }
   if (profile.approval_status !== 'approved') {
     setStudentUI(false);
     $('studentStatus').textContent = profile.approval_status === 'rejected'
@@ -481,7 +306,7 @@ async function loadStudentApprovals() {
   if (!box) return;
   box.textContent = 'جارٍ تحميل حسابات الطلاب...';
   const { data, error } = await db.from('profiles')
-    .select('id, full_name, phone, city, school_name, grade_level, approval_status, created_at')
+    .select('id, full_name, username, phone, city, school_name, grade_level, approval_status, created_at, must_change_password')
     .eq('role', 'student').order('created_at', { ascending: false });
   if (error) { box.textContent = 'تعذر تحميل حسابات الطلاب: ' + error.message; return; }
   window.__academyStudents = data || [];
@@ -511,24 +336,27 @@ function renderStudentApprovals() {
   if (countBox) countBox.innerHTML = `<span>كل الطلاب <b>${counts.all}</b></span><span>بانتظار الموافقة <b>${counts.pending}</b></span><span>مقبولون <b>${counts.approved}</b></span><span>مرفوضون <b>${counts.rejected}</b></span>`;
   const filtered = all.filter(student =>
     (statusFilter === 'all' || student.approval_status === statusFilter) &&
-    [student.full_name,student.phone,student.school_name,student.city].some(value => String(value || '').toLowerCase().includes(query))
+    [student.full_name,student.username,student.phone,student.school_name,student.city].some(value => String(value || '').toLowerCase().includes(query))
   );
   if (!filtered.length) { box.innerHTML = all.length ? '<p class="muted">لا توجد نتائج مطابقة للبحث.</p>' : '<p class="muted">لا توجد حسابات طلاب حالياً.</p>'; return; }
   const labels = {pending:'بانتظار الموافقة',approved:'مقبول',rejected:'مرفوض'};
   box.innerHTML = filtered.map(student => `
     <article class="student-admin-card">
       <div class="student-admin-main"><b>${escapeHtml(student.full_name || 'اسم غير مسجل')}</b><span class="tag">${labels[student.approval_status] || escapeHtml(student.approval_status || 'غير محدد')}</span>${identityCounts.get(studentIdentityKey(student)) > 1 ? '<span class="tag" style="background:#fff1d6;color:#805b16">تكرار محتمل — راجع الحساب</span>' : ''}</div>
+      <p>اسم المستخدم: ${escapeHtml(student.username || 'حساب قديم بالبريد الإلكتروني')}</p>
       <p>📞 ${escapeHtml(student.phone || '—')}　•　${escapeHtml(student.city || '—')}</p>
       <p>المدرسة: ${escapeHtml(student.school_name || '—')}</p>
       <p>المرحلة الدراسية: ${escapeHtml(student.grade_level || 'غير محددة (حساب قديم)')}</p>
       <div class="student-admin-actions">
         <button class="outline" data-student-profile="${student.id}">عرض ملف الطالب</button>
+        <button class="outline" type="button" data-student-reset="${student.id}">إعادة تعيين كلمة المرور</button>
         ${student.approval_status !== 'approved' ? `<button class="gold" data-student-approve="${student.id}">قبول</button>` : ''}
         ${student.approval_status !== 'rejected' ? `<button class="outline" data-student-reject="${student.id}">رفض</button>` : ''}
         <button class="outline student-delete-button" type="button" data-student-delete="${student.id}">حذف نهائي</button>
       </div>
     </article>`).join('');
   box.querySelectorAll('[data-student-profile]').forEach(b=>b.onclick=()=>openStudentProfile(b.dataset.studentProfile));
+  box.querySelectorAll('[data-student-reset]').forEach(b=>b.onclick=()=>adminResetStudentPassword(b.dataset.studentReset));
   box.querySelectorAll('[data-student-approve]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentApprove,'approved'));
   box.querySelectorAll('[data-student-reject]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentReject,'rejected'));
   box.querySelectorAll('[data-student-delete]').forEach(b=>b.onclick=()=>deleteStudentPermanently(b.dataset.studentDelete));
@@ -719,6 +547,8 @@ async function openStudentProfile(studentId) {
   $('closeStudentProfile').onclick=()=>panel.classList.add('hidden');
   scrollToAcademyTarget(panel);
 }
+async function adminResetStudentPassword(id){if(!window.__isAcademyAdmin||!id)return;const st=(window.__academyStudents||[]).find(x=>x.id===id);if(!st||!confirm('سيتم إلغاء كلمة الطالب الحالية وإنشاء كلمة مؤقتة جديدة. هل تريد المتابعة؟'))return;const {data,error}=await db.functions.invoke('student-auth',{body:{action:'admin_reset_password',student_id:id}});if(error||!data?.success){alert(data?.error||'تعذر إعادة التعيين.');return;}alert('كلمة المرور المؤقتة: '+data.temporary_password+'\nأرسلها للطالب عبر واتساب. سيُطلب منه تغييرها عند أول دخول. تظهر مرة واحدة فقط.');}
+
 async function deleteStudentPermanently(studentId) {
   if (!window.__isAcademyAdmin || !studentId) return;
   const student=(window.__academyStudents||[]).find(x=>x.id===studentId);
@@ -2296,7 +2126,7 @@ setupAcademyExams();
   button.classList.remove('hidden');
 })();
 
-(async function init(){renderStaticCourses();await loadCourses();await loadResources();const wantsAdminLogin=new URLSearchParams(window.location.search).get('admin')==='1';const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok)localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(wantsAdminLogin?'adminLogin':(window.__academyStudentSession?'account':'home'))}
+(async function init(){renderStaticCourses();await loadCourses();await loadResources();const wantsAdminLogin=new URLSearchParams(window.location.search).get('admin')==='1';const ok=await currentAdmin();window.__isAcademyAdmin=ok;if(ok)localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();if(ok){go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications()}else{await enforceStudentApproval();const {data:{user}}=await db.auth.getUser();if(user){const {data:profile}=await db.from('profiles').select('role,full_name,approval_status,must_change_password').eq('id',user.id).maybeSingle();if(profile?.role==='student'&&profile.must_change_password){window.__mustChangeTempPassword=true;setStudentUI(false);$('studentResetBox').classList.remove('hidden');$('studentStatus').textContent='يجب تغيير كلمة المرور المؤقتة.';go('account')}else if(profile?.role==='student'&&profile.approval_status==='approved'){window.__academyStudentSession=true;setStudentUI(true);$('studentStatus').textContent='أهلاً بعودتك '+(profile.full_name||'');await loadAcademyNotifications()}else{setStudentUI(false)}}else{setStudentUI(false)}go(wantsAdminLogin?'adminLogin':(window.__academyStudentSession?'account':'home'))}
   await loadExamCenter();if('serviceWorker'in navigator)window.addEventListener('load',()=>{
     let updateNotice=null, waitingWorker=null, registration=null, refreshing=false;
     const showUpdateNotice=(worker)=>{
