@@ -2,6 +2,7 @@
 const SUPABASE_URL = 'https://zgaedqrrbneesvlsuylp.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+window.academyDb = db;
 const courses = [
  {id:'six',name:'السادس الإعدادي',en:'Sixth Preparatory',desc:'المنهج والقواعد والأدب والإنشاء.',ico:'🎓'},
  {id:'five',name:'الخامس الإعدادي',en:'Fifth Preparatory',desc:'شرح الوحدات والتمارين والواجبات.',ico:'📘'},
