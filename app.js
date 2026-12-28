@@ -219,7 +219,69 @@ $('studentSignIn').onclick=async()=>{const id=$('studentEmail').value.trim(),pas
 
 $('studentForgotPassword').onclick=async()=>{const id=$('studentEmail').value.trim();if(!id){$('studentStatus').textContent='أدخل بريدك الإلكتروني أو اسم المستخدم أولاً.';return;}if(!id.includes('@')){$('studentStatus').textContent='حساب اسم المستخدم: لإعادة تعيين كلمة المرور، تواصل مع الإدارة عبر واتساب.';return;}const {error}=await db.auth.resetPasswordForEmail(id,{redirectTo:'https://dholfeqaracademy.com/'});$('studentStatus').textContent=error?'تعذر إرسال رابط الاستعادة. تحقق من البريد وحاول مجدداً.':'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.';};
 
-$('studentSaveNewPassword').onclick=async()=>{const password=$('studentNewPassword').value;if(password.length<8){$('studentStatus').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';return;}let error;if(window.__mustChangeTempPassword){const r=await db.functions.invoke('student-auth',{body:{action:'change_temp_password',password}});error=r.error||(r.data?.success?null:new Error(r.data?.error||'تعذر تحديث كلمة المرور.'));}else({error}=await db.auth.updateUser({password}));if(error){$('studentStatus').textContent='تعذر تحديث كلمة المرور.';return;}window.__mustChangeTempPassword=false;$('studentResetBox').classList.add('hidden');$('studentNewPassword').value='';$('studentStatus').textContent='تم تحديث كلمة المرور بنجاح.';};
+$('studentSaveNewPassword').onclick=async()=>{
+  const button=$('studentSaveNewPassword');
+  const password=$('studentNewPassword').value;
+  if(password.length<8){$('studentStatus').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';return;}
+  button.disabled=true;
+  button.textContent='جارٍ تحديث كلمة المرور...';
+  try{
+    let error;
+    if(window.__mustChangeTempPassword){
+      const result=await db.functions.invoke('student-auth',{body:{action:'change_temp_password',password}});
+      error=result.error||(result.data?.success?null:new Error(result.data?.error||'تعذر تحديث كلمة المرور.'));
+    }else{
+      ({error}=await db.auth.updateUser({password}));
+    }
+    if(error){$('studentStatus').textContent=error.message||'تعذر تحديث كلمة المرور. حاول مجدداً.';return;}
+    window.__mustChangeTempPassword=false;
+    $('studentResetBox').classList.add('hidden');
+    $('studentNewPassword').value='';
+    const {data:{user}}=await db.auth.getUser();
+    if(!user){
+      $('studentStatus').textContent='تم تحديث كلمة المرور. سجّل الدخول الآن باستخدام كلمة المرور الجديدة.';
+      setStudentUI(false);
+      return;
+    }
+    const {data:profile,error:profileError}=await db.from('profiles')
+      .select('role,full_name,approval_status,must_change_password')
+      .eq('id',user.id).maybeSingle();
+    if(profileError||!profile){
+      setStudentUI(false);
+      $('studentStatus').textContent='تم تحديث كلمة المرور، لكن تعذر التحقق من حالة الحساب. أعد تحميل الصفحة أو تواصل مع الإدارة.';
+      return;
+    }
+    if(profile.role!=='student'){
+      setStudentUI(false);
+      $('studentStatus').textContent='تم تحديث كلمة المرور. سجّل الدخول من حسابك لمتابعة الاستخدام.';
+      return;
+    }
+    if(profile.must_change_password){
+      window.__mustChangeTempPassword=true;
+      $('studentResetBox').classList.remove('hidden');
+      setStudentUI(false);
+      $('studentStatus').textContent='يجب إكمال تغيير كلمة المرور قبل المتابعة.';
+      return;
+    }
+    if(profile.approval_status!=='approved'){
+      setStudentUI(false);
+      $('studentStatus').textContent=profile.approval_status==='rejected'
+        ?'تم تحديث كلمة المرور، لكن طلب حسابك مرفوض. تواصل مع الإدارة.'
+        :'تم تحديث كلمة المرور بنجاح. حسابك بانتظار موافقة الإدارة، وستُفتح خدمات الطلاب بعد الموافقة.';
+      return;
+    }
+    $('studentStatus').textContent='تم تحديث كلمة المرور بنجاح. أهلاً بك '+(profile.full_name||'في المنصة')+'.';
+    setStudentUI(true);
+    await loadAcademyNotifications();
+    await loadExamCenter();
+  }catch(error){
+    console.error('student password update failed',error);
+    $('studentStatus').textContent='حدث خطأ أثناء تحديث كلمة المرور. حاول مجدداً.';
+  }finally{
+    button.disabled=false;
+    button.textContent='حفظ كلمة المرور الجديدة';
+  }
+};
 
 $('studentLogout').onclick = async () => {
   const { error } = await db.auth.signOut();
