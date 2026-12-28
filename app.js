@@ -1338,7 +1338,7 @@ async function loadAdminExams() {
   if (!list) return;
   list.textContent = 'جارٍ تحميل الاختبارات...';
   let query = db.from('exams')
-    .select('id,title,course_id,unit_id,published,duration_minutes,pass_mark,units(title),courses(title)')
+    .select('id,title,course_id,unit_id,published,duration_minutes,pass_mark,units(title),courses(title,stage)')
     .order('created_at',{ascending:false});
   if (courseId) query = query.eq('course_id',courseId);
   const {data,error}=await query;
