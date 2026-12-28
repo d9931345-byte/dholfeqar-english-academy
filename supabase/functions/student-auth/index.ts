@@ -22,6 +22,23 @@ const normalizeUsername = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const validUsername = (v: string) => /^[a-z0-9_]{4,24}$/.test(v);
 const validPassword = (v: unknown) => typeof v === "string" && v.length >= 8 && v.length <= 128;
 const getBearer = (req: Request) => req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") || "";
+const hashText = async (value: string) => {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+};
+const rateLimited = async (req: Request, action: string, limit: number) => {
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ipHash = await hashText(ip);
+  const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const { count, error } = await adminDb.from("student_auth_rate_limits").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).eq("action", action).gte("created_at", cutoff);
+  if (error) { console.error("rate limit lookup failed", error); return true; }
+  if ((count || 0) >= limit) return true;
+  const { error: insertError } = await adminDb.from("student_auth_rate_limits").insert({ ip_hash: ipHash, action });
+  if (insertError) { console.error("rate limit record failed", insertError); return true; }
+  return false;
+};
+
 const makeTempPassword = () => {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
   const bytes = crypto.getRandomValues(new Uint8Array(18));
@@ -35,8 +52,10 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowedOrigins.has(origin)) return reply(403, { error: "Origin not allowed" }, origin);
   try {
     const body = await req.json();
+    await adminDb.from("student_auth_rate_limits").delete().lt("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
     const action = String(body?.action || "");
     if (action === "register") {
+      if (await rateLimited(req, "register", 5)) return reply(429, { error: "محاولات التسجيل كثيرة من هذا الاتصال. حاول بعد عشر دقائق." }, origin);
       const username = normalizeUsername(body.username);
       const fullName = String(body.full_name || "").trim();
       const phone = String(body.phone || "").trim();
@@ -71,6 +90,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "login") {
+      if (await rateLimited(req, "login", 15)) return reply(429, { error: "محاولات الدخول كثيرة. حاول بعد عشر دقائق." }, origin);
       const username = normalizeUsername(body.username);
       const password = body.password;
       if (!validUsername(username) || !validPassword(password)) return reply(400, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
