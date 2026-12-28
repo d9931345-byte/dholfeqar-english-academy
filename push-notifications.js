@@ -21,6 +21,7 @@
     .academy-push-card button{cursor:pointer}.academy-push-status{display:block;margin-top:10px;font-size:.92rem}
     .academy-push-form{display:grid;gap:10px;margin-top:12px}.academy-push-form input,.academy-push-form textarea,.academy-push-form select{width:100%;padding:11px;border:1px solid #cbd4df;border-radius:9px;font:inherit;background:#fff;color:#17304d}
     .academy-push-form textarea{min-height:86px;resize:vertical}.academy-push-muted{font-size:.86rem;color:#64748b}
+    .quick-admin-row .quick-push-retry{margin-top:8px}.quick-push-retry-status{display:block;margin-top:5px;font-size:.85rem}
   `;
   document.head.appendChild(style);
 
@@ -132,6 +133,7 @@
     const { data: profile } = await db.from('profiles').select('role,approval_status').eq('id', user.id).maybeSingle();
     if (profile?.role === 'admin') {
       ensureAdminPanel();
+      installQuickQuestionRetry();
       try {
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
@@ -177,9 +179,6 @@
     } finally { button.disabled = false; }
   }
 
-
-  // Send a stage-targeted push after a successful first publication.
-  // Failures are deliberately isolated: published content is never rolled back.
   window.academySendContentPush = async function ({type,id,stage,title,body} = {}) {
     if (!db || !window.__isAcademyAdmin || !id || !stage) return {sent:false,reason:'missing_context'};
     const gradeMap = {
@@ -206,6 +205,53 @@
       return {sent:false,reason:'delivery_failed'};
     }
   };
+
+  // Adds a one-time recovery action only to already-published quick questions.
+  // It uses the normal authenticated content-push path and never republishes or edits a question.
+  function installQuickQuestionRetry() {
+    const box = $('quickAdminList');
+    if (!box || box.dataset.pushRetryObserver === '1') return;
+    box.dataset.pushRetryObserver = '1';
+    const decorate = () => {
+      if (!window.__isAcademyAdmin) return;
+      box.querySelectorAll('.quick-admin-row').forEach(row => {
+        const deleteButton = row.querySelector('.quick-delete[data-id]');
+        if (!deleteButton || row.querySelector('.quick-push-retry')) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'outline quick-push-retry';
+        button.textContent = 'إرسال إشعار لهذا السؤال';
+        const status = document.createElement('small');
+        status.className = 'quick-push-retry-status';
+        status.setAttribute('role','status');
+        button.addEventListener('click', async () => {
+          if (!confirm('إرسال إشعار نشر السؤال إلى طلاب المرحلة المرتبط بها؟')) return;
+          button.disabled = true;
+          status.textContent = 'جارٍ إرسال الإشعار...';
+          try {
+            const id = deleteButton.dataset.id;
+            const {data:question,error} = await db.from('quick_questions').select('id,stage,is_published,question_type').eq('id',id).maybeSingle();
+            if (error || !question) throw new Error('تعذر قراءة السؤال.');
+            if (!question.is_published || question.question_type !== 'quiz') throw new Error('هذا الإجراء متاح للأسئلة التعليمية المنشورة فقط.');
+            const stageNames = {sixth:'السادس الإعدادي',fifth:'الخامس الإعدادي',third:'الثالث المتوسط'};
+            const stageName = stageNames[question.stage];
+            if (!stageName) throw new Error('مرحلة السؤال غير معروفة.');
+            const result = await window.academySendContentPush({type:'quick_question',id:question.id,stage:question.stage,title:'سؤال مباشر جديد',body:'تم نشر سؤال جديد في قسم الأسئلة المباشرة لمرحلتك.'});
+            if (!result?.sent) throw new Error(result?.reason === 'duplicate' ? 'سبق إرسال إشعار لهذا السؤال.' : 'تعذر إرسال الإشعار. تحقق من سجل الخدمة.');
+            status.textContent = 'تم تنفيذ طلب الإرسال. وصل إلى ' + Number(result.data?.sent || 0) + ' جهاز، وتعذر الوصول إلى ' + Number(result.data?.failed || 0) + ' جهاز.';
+            button.textContent = 'تم إرسال طلب الإشعار';
+          } catch (error) {
+            status.textContent = error.message || 'تعذر إرسال الإشعار.';
+            button.disabled = false;
+          }
+        });
+        deleteButton.insertAdjacentElement('beforebegin',button);
+        button.insertAdjacentElement('afterend',status);
+      });
+    };
+    new MutationObserver(decorate).observe(box,{childList:true,subtree:true});
+    decorate();
+  }
 
   function init() {
     if (!db) return;
