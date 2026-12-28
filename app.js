@@ -2037,7 +2037,7 @@ async function loadAdminQuickQuestions(){
    ]);
    return {stage:stage.id,total:all.count||0,published:published.count||0,drafts:drafts.count||0,error:all.error||published.error||drafts.error};
   })),
-  db.from('quick_questions').select('id,question_text,question_type,is_published,created_at,stage').eq('stage',quickAdminSelectedStage).order('created_at',{ascending:false}).limit(200)
+  db.from('quick_questions').select('id,question_text,question_type,options,is_published,created_at,stage').eq('stage',quickAdminSelectedStage).order('created_at',{ascending:false}).limit(200)
  ]);
  const tabs=$('quickAdminStageTabs'),summary=$('quickAdminStageSummary');
  if(tabs)tabs.innerHTML=stages.map(stage=>{
