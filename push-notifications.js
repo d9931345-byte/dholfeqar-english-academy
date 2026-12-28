@@ -43,11 +43,13 @@
     const panel = document.createElement('section');
     panel.id = 'academyPushAdminPanel';
     panel.className = 'academy-push-card';
-    panel.innerHTML = '<h3>📣 إرسال إشعار إلى هواتف الطلاب</h3><p>أرسل إعلاناً فورياً للطلاب الذين فعّلوا إشعارات الهاتف.</p><div class="academy-push-form"><label>المستلمون<select id="academyPushTarget"><option value="all">جميع الطلاب المقبولين</option><option value="grade">مرحلة دراسية محددة</option></select></label><label id="academyPushGradeWrap" class="hidden">المرحلة<select id="academyPushGrade"><option value="السادس الإعدادي">السادس الإعدادي</option><option value="الخامس الإعدادي">الخامس الإعدادي</option><option value="الثالث المتوسط">الثالث المتوسط</option></select></label><label>عنوان الإشعار<input id="academyPushTitle" maxlength="80" value="إعلان من الأكاديمية"></label><label>نص الإشعار<textarea id="academyPushBody" maxlength="220" placeholder="اكتب الإعلان الذي سيظهر على هاتف الطالب"></textarea></label><div class="academy-push-actions"><button class="gold" id="academyPushSend" type="button">إرسال الإشعار</button></div><small class="academy-push-muted">سيصل الإشعار إلى الأجهزة التي وافق أصحابها على التفعيل فقط.</small><small id="academyPushAdminStatus" class="academy-push-status" role="status" aria-live="polite"></small></div>';
+    panel.innerHTML = '<h3>🔔 إشعارات هاتف المدير</h3><p>فعّل هذا الجهاز حتى تصلك نسخة من الإشعارات التي ترسلها للطلاب.</p><div class="academy-push-actions"><button class="gold" id="academyPushAdminEnable" type="button">تفعيل إشعارات هاتفي</button><button class="outline hidden" id="academyPushAdminDisable" type="button">إيقاف الإشعارات على هذا الجهاز</button></div><small id="academyPushAdminDeviceStatus" class="academy-push-status" role="status" aria-live="polite"></small><hr style="border:0;border-top:1px solid rgba(190,153,83,.3);margin:16px 0"><h3>📣 إرسال إشعار إلى هواتف الطلاب</h3><p>أرسل إعلاناً فورياً للطلاب الذين فعّلوا إشعارات الهاتف.</p><div class="academy-push-form"><label>المستلمون<select id="academyPushTarget"><option value="all">جميع الطلاب المقبولين</option><option value="grade">مرحلة دراسية محددة</option></select></label><label id="academyPushGradeWrap" class="hidden">المرحلة<select id="academyPushGrade"><option value="السادس الإعدادي">السادس الإعدادي</option><option value="الخامس الإعدادي">الخامس الإعدادي</option><option value="الثالث المتوسط">الثالث المتوسط</option></select></label><label>عنوان الإشعار<input id="academyPushTitle" maxlength="80" value="إعلان من الأكاديمية"></label><label>نص الإشعار<textarea id="academyPushBody" maxlength="220" placeholder="اكتب الإعلان الذي سيظهر على هاتف الطالب"></textarea></label><div class="academy-push-actions"><button class="gold" id="academyPushSend" type="button">إرسال الإشعار</button></div><small class="academy-push-muted">سيصل الإشعار إلى الأجهزة التي وافق أصحابها على التفعيل فقط.</small><small id="academyPushAdminStatus" class="academy-push-status" role="status" aria-live="polite"></small></div>';
     const overview = home.querySelector('.admin-overview');
     if (overview) overview.insertAdjacentElement('afterend', panel); else home.prepend(panel);
     $('academyPushTarget').addEventListener('change', () => $('academyPushGradeWrap').classList.toggle('hidden', $('academyPushTarget').value !== 'grade'));
     $('academyPushSend').addEventListener('click', sendPush);
+    $('academyPushAdminEnable').addEventListener('click', enablePush);
+    $('academyPushAdminDisable').addEventListener('click', disablePush);
   }
 
   async function getRegistration() {
@@ -65,15 +67,15 @@
   }
 
   async function enablePush() {
-    const status = $('academyPushStudentStatus');
-    const button = $('academyPushEnable');
-    if (!db) return;
+    const status = $('academyPushStudentStatus') || $('academyPushAdminDeviceStatus');
+    const button = $('academyPushEnable') || $('academyPushAdminEnable');
+    if (!db || !status || !button) return;
     button.disabled = true; status.textContent = 'جارٍ تفعيل الإشعارات...';
     try {
       const { data: { user } } = await db.auth.getUser();
       if (!user) throw new Error('سجّل الدخول أولاً.');
       const { data: profile, error: profileError } = await db.from('profiles').select('role,approval_status').eq('id', user.id).maybeSingle();
-      if (profileError || profile?.role !== 'student' || profile?.approval_status !== 'approved') throw new Error('هذه الخدمة متاحة للطلاب المقبولين فقط.');
+      if (profileError || !(profile?.role === 'admin' || (profile?.role === 'student' && profile?.approval_status === 'approved'))) throw new Error('هذه الخدمة متاحة للمدير والطلاب المقبولين فقط.');
       const sub = await getRegistration();
       const json = sub.toJSON();
       const { error } = await db.from('academy_push_subscriptions').upsert({
@@ -83,7 +85,8 @@
       }, { onConflict: 'endpoint' });
       if (error) throw error;
       status.textContent = 'تم تفعيل إشعارات الهاتف على هذا الجهاز بنجاح. 🔔';
-      $('academyPushDisable').classList.remove('hidden');
+      const disableButton = $('academyPushDisable') || $('academyPushAdminDisable');
+      disableButton?.classList.remove('hidden');
       button.classList.add('hidden');
     } catch (error) {
       console.error('Push subscription failed', error);
@@ -92,7 +95,7 @@
   }
 
   async function disablePush() {
-    const status = $('academyPushStudentStatus');
+    const status = $('academyPushStudentStatus') || $('academyPushAdminDeviceStatus');
     try {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
@@ -100,9 +103,11 @@
         await db.from('academy_push_subscriptions').delete().eq('endpoint', sub.endpoint);
         await sub.unsubscribe();
       }
-      $('academyPushDisable').classList.add('hidden');
-      $('academyPushEnable').classList.remove('hidden');
-      status.textContent = 'تم إيقاف الإشعارات على هذا الجهاز.';
+      $('academyPushDisable')?.classList.add('hidden');
+      $('academyPushEnable')?.classList.remove('hidden');
+      $('academyPushAdminDisable')?.classList.add('hidden');
+      $('academyPushAdminEnable')?.classList.remove('hidden');
+      if (status) status.textContent = 'تم إيقاف الإشعارات على هذا الجهاز.';
     } catch (error) { status.textContent = error.message || 'تعذر إيقاف الإشعارات.'; }
   }
 
@@ -111,7 +116,19 @@
     const { data: { user } } = await db.auth.getUser();
     if (!user) return;
     const { data: profile } = await db.from('profiles').select('role,approval_status').eq('id', user.id).maybeSingle();
-    if (profile?.role === 'admin') ensureAdminPanel();
+    if (profile?.role === 'admin') {
+      ensureAdminPanel();
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          $('academyPushAdminEnable')?.classList.add('hidden');
+          $('academyPushAdminDisable')?.classList.remove('hidden');
+          const status = $('academyPushAdminDeviceStatus');
+          if (status) status.textContent = 'إشعارات الهاتف مفعّلة على جهاز المدير.';
+        }
+      } catch (_) {}
+    }
     if (profile?.role === 'student' && profile.approval_status === 'approved') {
       ensureStudentCard();
       try {
