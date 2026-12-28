@@ -168,8 +168,52 @@ async function loadStudentDashboard() {
 $('dashboardRefresh')?.addEventListener('click', loadStudentDashboard);
 
 
-$('studentShowSignup').onclick=()=>{$('studentRegistrationFields').classList.toggle('hidden');};
-$('studentSignUp').onclick=async()=>{const b=$('studentSignUp'),p={action:'register',username:$('studentUsername').value.trim().toLowerCase(),full_name:$('studentFullName').value.trim(),phone:$('studentPhone').value.trim(),city:$('studentCity').value.trim(),school_name:$('studentSchool').value.trim(),grade_level:$('studentGradeLevel').value,password:$('studentPassword').value};if(Object.entries(p).some(([k,v])=>k!=='action'&&!v)){$('studentStatus').textContent='يرجى إكمال جميع بيانات التسجيل.';return;}if(!/^[a-zA-Z0-9_]{4,24}$/.test(p.username)||p.password.length<8){$('studentStatus').textContent='تحقق من اسم المستخدم (4–24 رمزاً) وكلمة المرور (8 أحرف على الأقل).';return;}b.disabled=true;b.textContent='جارٍ إنشاء الحساب...';try{const {data,error}=await db.functions.invoke('student-auth',{body:p});if(error||!data?.success){$('studentStatus').textContent=data?.error||'تعذر إنشاء الحساب.';return;}$('studentRegistrationFields').classList.add('hidden');$('studentEmail').value=p.username;$('studentPassword').value='';$('studentStatus').textContent='تم إنشاء الحساب. احفظ اسم المستخدم، وحسابك بانتظار موافقة الإدارة.';}finally{b.disabled=false;b.textContent='إنشاء حساب طالب';}};
+let studentSignupMethod=null;
+$('studentShowSignup').onclick=()=>{const panel=$('studentRegistrationFields');panel.classList.toggle('hidden');$('studentSignupDetails').classList.add('hidden');studentSignupMethod=null;};
+function chooseStudentSignupMethod(method){
+  studentSignupMethod=method;
+  $('studentSignupDetails').classList.remove('hidden');
+  $('studentUsernameField').classList.toggle('hidden',method!=='username');
+  $('studentEmailField').classList.toggle('hidden',method!=='email');
+  $('studentSignupMethodLabel').textContent=method==='email'?'✉ التسجيل بالبريد الإلكتروني':'＠ التسجيل باسم المستخدم';
+  $('studentStatus').textContent='';
+}
+$('studentChooseEmail').onclick=()=>chooseStudentSignupMethod('email');
+$('studentChooseUsername').onclick=()=>chooseStudentSignupMethod('username');
+$('studentBackToMethods').onclick=()=>{$('studentSignupDetails').classList.add('hidden');studentSignupMethod=null;};
+$('studentSignUp').onclick=async()=>{
+  const b=$('studentSignUp');
+  const p={full_name:$('studentFullName').value.trim(),phone:$('studentPhone').value.trim(),city:$('studentCity').value.trim(),school_name:$('studentSchool').value.trim(),grade_level:$('studentGradeLevel').value,password:$('studentSignupPassword').value};
+  if(!studentSignupMethod){$('studentStatus').textContent='اختر طريقة التسجيل أولاً.';return;}
+  if(Object.values(p).some(v=>!v)){$('studentStatus').textContent='يرجى إكمال جميع بيانات التسجيل.';return;}
+  if(p.password.length<8){$('studentStatus').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';return;}
+  if(studentSignupMethod==='username'){
+    p.action='register';p.username=$('studentUsername').value.trim().toLowerCase();
+    if(!/^[a-zA-Z0-9_]{4,24}$/.test(p.username)){$('studentStatus').textContent='اسم المستخدم يجب أن يكون 4–24 حرفاً إنجليزياً أو رقماً أو _.';return;}
+  }else{
+    p.email=$('studentSignupEmail').value.trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)){$('studentStatus').textContent='أدخل بريداً إلكترونياً صحيحاً.';return;}
+  }
+  b.disabled=true;b.textContent='جارٍ إنشاء الحساب...';
+  try{
+    if(studentSignupMethod==='username'){
+      const {data,error}=await db.functions.invoke('student-auth',{body:p});
+      if(error||!data?.success){$('studentStatus').textContent=data?.error||'تعذر إنشاء الحساب.';return;}
+      $('studentStatus').textContent='تم إنشاء الحساب بنجاح. احفظ اسم المستخدم: '+p.username+'، وحسابك الآن بانتظار موافقة الإدارة.';
+    }else{
+      const {data,error}=await db.auth.signUp({email:p.email,password:p.password,options:{data:{full_name:p.full_name,phone:p.phone,city:p.city,school_name:p.school_name,grade_level:p.grade_level},emailRedirectTo:'https://dholfeqaracademy.com/'}});
+      if(error||!data?.user){$('studentStatus').textContent=error?.message||'تعذر إنشاء الحساب بالبريد الإلكتروني.';return;}
+      if(data.session) await db.auth.signOut();
+      $('studentStatus').textContent=data.session?'تم إنشاء الحساب. طلبك بانتظار موافقة الإدارة، ويمكنك تسجيل الدخول بعد تفعيل الحساب.':'تم إنشاء الحساب. أرسلنا رسالة تأكيد إلى بريدك؛ أكّد البريد أولاً، ثم انتظر موافقة الإدارة قبل الدخول.';
+    }
+    $('studentSignupDetails').classList.add('hidden');
+    $('studentRegistrationFields').classList.add('hidden');
+    $('studentPassword').value='';$('studentSignupPassword').value='';
+  }catch(error){
+    console.error('student signup failed',error);
+    $('studentStatus').textContent='تعذر إنشاء الحساب حالياً. تحقق من البيانات وحاول مجدداً.';
+  }finally{b.disabled=false;b.textContent='إنشاء حساب طالب';}
+};
 
 $('studentSignIn').onclick=async()=>{const id=$('studentEmail').value.trim(),password=$('studentPassword').value;if(!id||!password){$('studentStatus').textContent='أدخل اسم المستخدم أو البريد الإلكتروني وكلمة المرور.';return;}let data,error;if(id.includes('@'))({data,error}=await db.auth.signInWithPassword({email:id,password}));else{const r=await db.functions.invoke('student-auth',{body:{action:'login',username:id,password}});data=r.data;error=r.error;if(!error&&data?.session){const s=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});error=s.error;data={user:s.data?.user||data.user};}}if(error){$('studentStatus').textContent=data?.error||'اسم المستخدم/البريد أو كلمة المرور غير صحيحة.';return;}const {data:p,error:pe}=await db.from('profiles').select('role,full_name,approval_status,must_change_password').eq('id',data.user.id).maybeSingle();if(pe||!p){await db.auth.signOut();$('studentStatus').textContent='تعذر التحقق من الحساب.';return;}if(p.role==='admin'){if(!await currentAdmin()){await db.auth.signOut();$('studentStatus').textContent='تعذر التحقق من صلاحية المدير.';return;}window.__isAcademyAdmin=true;localStorage.setItem(ADMIN_DEVICE_KEY,'1');syncAdminEntry();go('admin');showAdminSection('home');await loadAdminData();await loadAcademyNotifications();return;}if(p.must_change_password){window.__mustChangeTempPassword=true;setStudentUI(false);$('studentResetBox').classList.remove('hidden');$('studentStatus').textContent='يجب تغيير كلمة المرور المؤقتة قبل استخدام المنصة.';return;}if(p.approval_status!=='approved'){setStudentUI(false);$('studentStatus').textContent=p.approval_status==='rejected'?'طلبك مرفوض. تواصل مع الإدارة.':'حسابك بانتظار موافقة الإدارة.';return;}window.__mustChangeTempPassword=false;$('studentStatus').textContent='أهلاً بك '+p.full_name;setStudentUI(true);await loadAcademyNotifications();await loadExamCenter();};
 
