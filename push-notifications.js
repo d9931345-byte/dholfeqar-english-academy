@@ -1,0 +1,160 @@
+/* Isolated Web Push layer for DHOLFEQAR ACADEMY.
+   Existing in-app notifications remain unchanged. */
+(() => {
+  'use strict';
+  const db = window.academyDb;
+  const VAPID_PUBLIC_KEY = 'BEbg7Zm5d7fXuOXfwj7Gojgbp-hIERtRdyVmA2Yi_0z7HTxFRjrZEcjIR-99h-3hCOP_6RuIfcO-KbDMFzmQ_UI';
+  const FUNCTION_NAME = 'send-push-notification';
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const b64ToBytes = value => {
+    const padded = value + '='.repeat((4 - value.length % 4) % 4);
+    const raw = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, c => c.charCodeAt(0));
+  };
+  const bytesToB64 = value => btoa(String.fromCharCode(...new Uint8Array(value))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const style = document.createElement('style');
+  style.textContent = `
+    .academy-push-card{margin:18px 0;padding:18px;border:1px solid rgba(190,153,83,.35);border-radius:16px;background:linear-gradient(135deg,#fffdf8,#f5f7fa);color:#17304d}
+    .academy-push-card h3{margin:0 0 8px}.academy-push-card p{margin:6px 0 12px;line-height:1.7}
+    .academy-push-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .academy-push-card button{cursor:pointer}.academy-push-status{display:block;margin-top:10px;font-size:.92rem}
+    .academy-push-form{display:grid;gap:10px;margin-top:12px}.academy-push-form input,.academy-push-form textarea,.academy-push-form select{width:100%;padding:11px;border:1px solid #cbd4df;border-radius:9px;font:inherit;background:#fff;color:#17304d}
+    .academy-push-form textarea{min-height:86px;resize:vertical}.academy-push-muted{font-size:.86rem;color:#64748b}
+  `;
+  document.head.appendChild(style);
+
+  function ensureStudentCard() {
+    const dashboard = $('studentDashboard');
+    if (!dashboard || $('academyPushStudentCard')) return;
+    const card = document.createElement('section');
+    card.id = 'academyPushStudentCard';
+    card.className = 'academy-push-card';
+    card.innerHTML = '<h3>🔔 إشعارات الهاتف</h3><p>فعّل الإشعارات لتصلك إعلانات الأكاديمية والمحاضرات الجديدة حتى عندما لا تكون المنصة مفتوحة.</p><div class="academy-push-actions"><button class="gold" id="academyPushEnable" type="button">تفعيل إشعارات الهاتف</button><button class="outline hidden" id="academyPushDisable" type="button">إيقاف الإشعارات على هذا الجهاز</button></div><small id="academyPushStudentStatus" class="academy-push-status" role="status" aria-live="polite"></small><p class="academy-push-muted">إذا كان الهاتف مطفأً تماماً، يظهر التنبيه بعد تشغيله واتصاله بالإنترنت، بحسب نظام الهاتف.</p>';
+    const stats = dashboard.querySelector('.student-dashboard-stats');
+    dashboard.insertBefore(card, stats || dashboard.firstChild);
+    $('academyPushEnable').addEventListener('click', enablePush);
+    $('academyPushDisable').addEventListener('click', disablePush);
+  }
+
+  function ensureAdminPanel() {
+    const home = $('adminHome');
+    if (!home || $('academyPushAdminPanel')) return;
+    const panel = document.createElement('section');
+    panel.id = 'academyPushAdminPanel';
+    panel.className = 'academy-push-card';
+    panel.innerHTML = '<h3>📣 إرسال إشعار إلى هواتف الطلاب</h3><p>أرسل إعلاناً فورياً للطلاب الذين فعّلوا إشعارات الهاتف.</p><div class="academy-push-form"><label>المستلمون<select id="academyPushTarget"><option value="all">جميع الطلاب المقبولين</option><option value="grade">مرحلة دراسية محددة</option></select></label><label id="academyPushGradeWrap" class="hidden">المرحلة<select id="academyPushGrade"><option value="السادس الإعدادي">السادس الإعدادي</option><option value="الخامس الإعدادي">الخامس الإعدادي</option><option value="الثالث المتوسط">الثالث المتوسط</option></select></label><label>عنوان الإشعار<input id="academyPushTitle" maxlength="80" value="إعلان من الأكاديمية"></label><label>نص الإشعار<textarea id="academyPushBody" maxlength="220" placeholder="اكتب الإعلان الذي سيظهر على هاتف الطالب"></textarea></label><div class="academy-push-actions"><button class="gold" id="academyPushSend" type="button">إرسال الإشعار</button></div><small class="academy-push-muted">سيصل الإشعار إلى الأجهزة التي وافق أصحابها على التفعيل فقط.</small><small id="academyPushAdminStatus" class="academy-push-status" role="status" aria-live="polite"></small></div>';
+    const overview = home.querySelector('.admin-overview');
+    if (overview) overview.insertAdjacentElement('afterend', panel); else home.prepend(panel);
+    $('academyPushTarget').addEventListener('change', () => $('academyPushGradeWrap').classList.toggle('hidden', $('academyPushTarget').value !== 'grade'));
+    $('academyPushSend').addEventListener('click', sendPush);
+  }
+
+  async function getRegistration() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error('هذا المتصفح لا يدعم إشعارات الهاتف.');
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone && !matchMedia('(display-mode: standalone)').matches) {
+      throw new Error('على iPhone أضف المنصة إلى الشاشة الرئيسية أولاً، ثم افتحها من الأيقونة وفعّل الإشعارات.');
+    }
+    if (Notification.permission === 'denied') throw new Error('إذن الإشعارات مرفوض من إعدادات الهاتف. فعّله من إعدادات المتصفح أو التطبيق.');
+    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (permission !== 'granted') throw new Error('لم تتم الموافقة على إذن الإشعارات.');
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
+    return subscription;
+  }
+
+  async function enablePush() {
+    const status = $('academyPushStudentStatus');
+    const button = $('academyPushEnable');
+    if (!db) return;
+    button.disabled = true; status.textContent = 'جارٍ تفعيل الإشعارات...';
+    try {
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) throw new Error('سجّل الدخول أولاً.');
+      const { data: profile, error: profileError } = await db.from('profiles').select('role,approval_status').eq('id', user.id).maybeSingle();
+      if (profileError || profile?.role !== 'student' || profile?.approval_status !== 'approved') throw new Error('هذه الخدمة متاحة للطلاب المقبولين فقط.');
+      const sub = await getRegistration();
+      const json = sub.toJSON();
+      const { error } = await db.from('academy_push_subscriptions').upsert({
+        user_id: user.id, endpoint: json.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth,
+        platform: /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'ios' : /android/i.test(navigator.userAgent) ? 'android' : 'web',
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'endpoint' });
+      if (error) throw error;
+      status.textContent = 'تم تفعيل إشعارات الهاتف على هذا الجهاز بنجاح. 🔔';
+      $('academyPushDisable').classList.remove('hidden');
+      button.classList.add('hidden');
+    } catch (error) {
+      console.error('Push subscription failed', error);
+      status.textContent = error.message || 'تعذر تفعيل الإشعارات. حاول مرة أخرى.';
+    } finally { button.disabled = false; }
+  }
+
+  async function disablePush() {
+    const status = $('academyPushStudentStatus');
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await db.from('academy_push_subscriptions').delete().eq('endpoint', sub.endpoint);
+        await sub.unsubscribe();
+      }
+      $('academyPushDisable').classList.add('hidden');
+      $('academyPushEnable').classList.remove('hidden');
+      status.textContent = 'تم إيقاف الإشعارات على هذا الجهاز.';
+    } catch (error) { status.textContent = error.message || 'تعذر إيقاف الإشعارات.'; }
+  }
+
+  async function refreshPushUI() {
+    if (!db) return;
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return;
+    const { data: profile } = await db.from('profiles').select('role,approval_status').eq('id', user.id).maybeSingle();
+    if (profile?.role === 'admin') ensureAdminPanel();
+    if (profile?.role === 'student' && profile.approval_status === 'approved') {
+      ensureStudentCard();
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          $('academyPushEnable')?.classList.add('hidden');
+          $('academyPushDisable')?.classList.remove('hidden');
+          $('academyPushStudentStatus').textContent = 'إشعارات الهاتف مفعّلة على هذا الجهاز.';
+        }
+      } catch (_) {}
+    }
+  }
+
+  async function sendPush() {
+    const button = $('academyPushSend'), status = $('academyPushAdminStatus');
+    const title = $('academyPushTitle').value.trim(), body = $('academyPushBody').value.trim();
+    const target = $('academyPushTarget').value, grade_level = $('academyPushGrade').value;
+    if (!title || !body) { status.textContent = 'اكتب عنوان الإشعار ونصه أولاً.'; return; }
+    if (target === 'grade' && !grade_level) { status.textContent = 'اختر المرحلة الدراسية.'; return; }
+    if (!confirm('هل تريد إرسال هذا الإشعار الآن؟')) return;
+    button.disabled = true; status.textContent = 'جارٍ إرسال الإشعار...';
+    try {
+      const { data, error } = await db.functions.invoke(FUNCTION_NAME, { body: { title, body, target, grade_level } });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'تعذر إرسال الإشعار.');
+      status.textContent = 'تم الإرسال. وصل إلى ' + data.sent + ' جهازاً، وتعذر الوصول إلى ' + data.failed + ' جهاز.';
+      $('academyPushBody').value = '';
+    } catch (error) {
+      console.error('Push send failed', error);
+      status.textContent = error.message || 'تعذر إرسال الإشعار. تحقق من إعداد الخدمة.';
+    } finally { button.disabled = false; }
+  }
+
+  function init() {
+    if (!db) return;
+    db.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) return;
+      setTimeout(refreshPushUI, 0);
+    });
+    refreshPushUI().catch(console.error);
+    setTimeout(refreshPushUI, 1200);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();
