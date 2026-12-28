@@ -46,6 +46,31 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+    // Content events are claimed once in the database so duplicate client requests
+    // cannot send the same publication notification twice. Manual announcements
+    // remain unchanged because they do not include content_type/content_id.
+    const contentType = input.content_type == null ? "" : String(input.content_type);
+    const contentId = input.content_id == null ? "" : String(input.content_id);
+    if (contentType || contentId) {
+      const allowedTypes = ["lesson", "material", "quick_question", "academy_exam", "course_exam"];
+      if (!allowedTypes.includes(contentType) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(contentId)) {
+        return Response.json({ error: "Invalid content event" }, { status: 400, headers });
+      }
+      const eventKey = `${contentType}:${contentId}`;
+      const { error: claimError } = await admin.from("academy_content_push_events").insert({
+        event_key: eventKey,
+        content_type: contentType,
+        entity_id: contentId,
+        target_grade: gradeLevel,
+        created_by: userData.user.id
+      });
+      if (claimError?.code === "23505") {
+        return Response.json({ success: true, duplicate: true, sent: 0, failed: 0, message: "This publication notification was already processed." }, { headers });
+      }
+      if (claimError) throw claimError;
+    }
+
     let profilesQuery = admin.from("profiles").select("id").eq("role", "student").eq("approval_status", "approved");
     if (target === "grade") profilesQuery = profilesQuery.eq("grade_level", gradeLevel);
     const { data: profiles, error: profilesError } = await profilesQuery;
