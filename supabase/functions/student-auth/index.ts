@@ -106,8 +106,8 @@ Deno.serve(async (req: Request) => {
     if (action === "admin_reset_password") {
       if (callerProfile?.role !== "admin") return reply(403, { error: "هذه العملية متاحة للمدير فقط." }, origin);
       const studentId = String(body.student_id || "");
-      const { data: student } = await adminDb.from("profiles").select("id,role").eq("id", studentId).maybeSingle();
-      if (!student || student.role !== "student") return reply(404, { error: "لم يتم العثور على حساب الطالب." }, origin);
+      const { data: student } = await adminDb.from("profiles").select("id,role,username").eq("id", studentId).maybeSingle();
+      if (!student || student.role !== "student" || !student.username) return reply(404, { error: "إعادة التعيين من المدير متاحة لحسابات اسم المستخدم فقط." }, origin);
       const tempPassword = makeTempPassword();
       const { error } = await adminDb.auth.admin.updateUserById(studentId, { password: tempPassword });
       if (error) return reply(400, { error: "تعذر إعادة تعيين كلمة المرور." }, origin);
