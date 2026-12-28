@@ -52,17 +52,31 @@
     $('academyPushAdminDisable').addEventListener('click', disablePush);
   }
 
-  async function getRegistration() {
+  const withTimeout = (promise, ms, message) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))
+  ]);
+
+  async function getRegistration(status) {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error('هذا المتصفح لا يدعم إشعارات الهاتف.');
+    if (!window.isSecureContext) throw new Error('يلزم فتح المنصة عبر اتصال HTTPS لتفعيل الإشعارات.');
     if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone && !matchMedia('(display-mode: standalone)').matches) {
       throw new Error('على iPhone أضف المنصة إلى الشاشة الرئيسية أولاً، ثم افتحها من الأيقونة وفعّل الإشعارات.');
     }
-    if (Notification.permission === 'denied') throw new Error('إذن الإشعارات مرفوض من إعدادات الهاتف. فعّله من إعدادات المتصفح أو التطبيق.');
-    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (Notification.permission === 'denied') throw new Error('إذن الإشعارات مرفوض من إعدادات الهاتف. فعّله من إعدادات التطبيق.');
+    status.textContent = 'جارٍ التحقق من إذن الإشعارات...';
+    const permission = Notification.permission === 'granted' ? 'granted' : await withTimeout(Notification.requestPermission(), 20000, 'انتهت مهلة طلب إذن الإشعارات. أعد فتح المنصة وحاول مجدداً.');
     if (permission !== 'granted') throw new Error('لم تتم الموافقة على إذن الإشعارات.');
-    const registration = await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
+    status.textContent = 'جارٍ تجهيز خدمة الإشعارات...';
+    let registration = await navigator.serviceWorker.getRegistration('./');
+    if (!registration) registration = await withTimeout(navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }), 15000, 'تعذر تسجيل خدمة الهاتف. أغلق المنصة وافتحها مجدداً.');
+    if (!registration.active) {
+      registration = await withTimeout(navigator.serviceWorker.ready, 15000, 'خدمة الهاتف لم تبدأ. حدّث المنصة ثم حاول مجدداً.');
+    }
+    if (!registration?.pushManager) throw new Error('خدمة الإشعارات غير جاهزة على هذا الجهاز. حدّث المنصة ثم أعد المحاولة.');
+    status.textContent = 'جارٍ إنشاء اشتراك هذا الهاتف...';
+    let subscription = await withTimeout(registration.pushManager.getSubscription(), 10000, 'تعذر فحص اشتراك الهاتف. أعد المحاولة.');
+    if (!subscription) subscription = await withTimeout(registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }), 20000, 'تعذر إنشاء اشتراك الإشعارات. تأكد من تثبيت المنصة وتحديثها.');
     return subscription;
   }
 
@@ -76,7 +90,7 @@
       if (!user) throw new Error('سجّل الدخول أولاً.');
       const { data: profile, error: profileError } = await db.from('profiles').select('role,approval_status').eq('id', user.id).maybeSingle();
       if (profileError || !(profile?.role === 'admin' || (profile?.role === 'student' && profile?.approval_status === 'approved'))) throw new Error('هذه الخدمة متاحة للمدير والطلاب المقبولين فقط.');
-      const sub = await getRegistration();
+      const sub = await getRegistration(status);
       const json = sub.toJSON();
       const { error } = await db.from('academy_push_subscriptions').upsert({
         user_id: user.id, endpoint: json.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth,
