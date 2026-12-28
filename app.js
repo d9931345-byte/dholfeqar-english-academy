@@ -1963,8 +1963,8 @@ async function loadQuickQuestions(options={}){
  list.innerHTML=qs.map(q=>{
   const s=map.get(q.id)||{},expired=(q.closes_at&&new Date(q.closes_at)<=new Date())||s.closed,opts=Array.isArray(q.options)?q.options:[];
   let html='<article class="quick-question-card" data-quick-id="'+q.id+'"><div class="quick-card-meta"><span class="quick-type-pill '+q.question_type+'">'+(q.question_type==='poll'?'📊 استفتاء':'⚡ سؤال تعليمي')+'</span><span>'+(q.question_type==='quiz'?'⭐ '+q.points+' نقاط للطالب':'تصويت عام')+'</span></div><h3 class="quick-question-text" dir="auto">'+escapeHtml(q.question_text)+'</h3><div class="quick-options">';
-  opts.forEach((o,i)=>{const selected=(s.selected_options||[]).includes(i),st=quickStats(s,i),correct=(s.correct_options||[]).includes(i);html+='<label class="quick-option '+(s.has_voted?'locked ':'')+(selected?'chosen ':'')+(s.has_voted&&correct?'correct':'')+'"><input type="'+(q.allow_multiple?'checkbox':'radio')+'" name="quick-'+q.id+'" value="'+i+'" '+(selected?'checked ':'')+(s.has_voted||expired?'disabled':'')+'><span class="quick-option-text">'+escapeHtml(String(o))+'</span>'+(s.has_voted?'<span class="quick-option-result">'+st.votes+' · '+st.percent+'%</span>':'')+'<span class="quick-option-bar" style="width:'+(s.has_voted?st.percent:0)+'%"></span></label>'});
-  html+='</div><div class="quick-card-footer"><span>'+Number(s.total_votes||0)+' مشاركة</span>';
+  opts.forEach((o,i)=>{const selected=(s.selected_options||[]).includes(i),st=quickStats(s,i),correct=(s.correct_options||[]).includes(i);html+='<label class="quick-option '+(s.has_voted?'locked ':'')+(selected?'chosen ':'')+(s.has_voted&&correct?'correct':'')+'"><input type="'+(q.allow_multiple?'checkbox':'radio')+'" name="quick-'+q.id+'" value="'+i+'" '+(selected?'checked ':'')+(s.has_voted||expired?'disabled':'')+'><span class="quick-option-text">'+escapeHtml(String(o))+'</span>'+(s.has_voted&&q.question_type!=='poll'?'<span class="quick-option-result">'+st.votes+' · '+st.percent+'%</span>':'')+'<span class="quick-option-bar" style="width:'+(s.has_voted?st.percent:0)+'%"></span></label>'});
+  html+='</div><div class="quick-card-footer"><span>'+(q.question_type==='poll'?'استطلاع رأي':'مجموع المشاركات: '+Number(s.total_votes||0))+'</span>';
   if(s.has_voted){if(q.question_type==='quiz')html+='<b class="'+(s.is_correct?'quick-correct-msg':'quick-wrong-msg')+'">'+(s.is_correct?'✓ إجابة صحيحة!':'✕ إجابة غير صحيحة')+(s.points_awarded?' +'+s.points_awarded+' نقطة':'')+'</b>';else html+='<b>تم تسجيل تصويتك</b>'}
   else if(expired)html+='<b>انتهى التصويت</b>';else if(q.allow_multiple)html+='<button class="gold quick-vote-btn" type="button">إرسال الإجابة</button>';else html+='<span class="muted">اختر إجابتك ليتم تسجيلها فوراً</span>';
   html+='</div>'+(s.has_voted&&q.question_type==='quiz'?(s.correct_options||[]).length?'<p class="quick-answer-note">الإجابة الصحيحة محددة باللون الأخضر.</p>':'':'')+(s.has_voted&&q.question_type==='quiz'&&q.explanation?'<section class="quick-explanation"><b>💡 توضيح الإجابة</b><p>'+escapeHtml(q.explanation)+'</p></section>':'')+'</article>';return html;
@@ -2055,7 +2055,18 @@ async function loadAdminQuickQuestions(){
  if(counts.some(x=>x.error)){box.textContent='تعذر حساب أعداد الأسئلة. حاول تحديث القائمة.';return}
  if(rowsResult.error){box.textContent='تعذر تحميل القائمة: '+rowsResult.error.message;return}
  const rows=rowsResult.data||[];
- box.innerHTML=rows.length?rows.map(q=>'<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small></div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>').join(''):'<p class="muted">لا توجد أسئلة لهذه المرحلة حالياً.</p>';
+ const pollStates=await Promise.all(rows.filter(q=>q.question_type==='poll'&&q.is_published).map(async q=>{
+  const state=await db.rpc('get_quick_question_state',{p_question_id:q.id,p_visitor_token:null});
+  return [q.id,state.error?null:state.data];
+ }));
+ const pollStateMap=new Map(pollStates);
+ box.innerHTML=rows.length?rows.map(q=>{
+  const state=pollStateMap.get(q.id),options=Array.isArray(q.options)?q.options:[];
+  const results=q.question_type==='poll'&&q.is_published&&state
+   ? '<small class="quick-admin-poll-results">النتائج: '+options.map((option,i)=>escapeHtml(String(option))+' '+Number((state.counts||[]).find(x=>Number(x.option_index)===i)?.votes||0)).join(' · ')+' | إجمالي الأصوات: '+Number(state.total_votes||0)+'</small>'
+   : '';
+  return '<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small>'+results+'</div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>';
+ }).join(''):'<p class="muted">لا توجد أسئلة لهذه المرحلة حالياً.</p>';
  box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{
   if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;
   const x=await db.rpc('admin_delete_quick_question',{p_question_id:b.dataset.id});
