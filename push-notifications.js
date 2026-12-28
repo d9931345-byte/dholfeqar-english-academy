@@ -225,7 +225,7 @@
         status.className = 'quick-push-retry-status';
         status.setAttribute('role','status');
         button.addEventListener('click', async () => {
-          if (!confirm('إرسال إشعار نشر السؤال إلى طلاب المرحلة السادسة؟')) return;
+          if (!confirm('إرسال إشعار نشر السؤال إلى طلاب المرحلة المرتبط بها؟')) return;
           button.disabled = true;
           status.textContent = 'جارٍ إرسال الإشعار...';
           try {
