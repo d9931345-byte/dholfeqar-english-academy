@@ -1700,3 +1700,20 @@ button:focus-visible,.course:focus-visible{
   .quick-explanation p { font-size: 16px; }
   .academy-exam-history-row small, .academy-exam-facts { font-size: 14px; }
 }
+
+/* Dual student registration methods */
+.student-registration-options{margin-top:16px;padding:16px;border:1px solid #e5e9ef;border-radius:16px;background:linear-gradient(180deg,#fff,#fbfcfe);text-align:right}
+.registration-intro{text-align:center;margin-bottom:14px}
+.registration-intro h3{margin:7px 0 4px;color:#102746}
+.registration-intro p{margin:0}
+.registration-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.registration-method-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:170px;padding:16px;text-align:right;border:1px solid #e2e7ee;border-radius:14px;background:#fff;color:#102746;cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
+.registration-method-card:hover,.registration-method-card:focus-visible{border-color:#c8a45c;box-shadow:0 8px 22px #10274612;transform:translateY(-2px);outline:none}
+.registration-method-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#f8f0df;color:#9b742e;font-size:21px}
+.registration-method-card strong{font-size:14px}
+.registration-method-card small{color:#718093;font-size:12px;line-height:1.7}
+.registration-method-action{margin-top:auto;color:#98702a;font-size:12px;font-weight:800}
+.registration-details{margin-top:16px;padding:16px;border:1px solid #e5e9ef;border-radius:14px;background:#fff;text-align:right}
+.registration-selected{font-weight:800;color:#102746;margin-bottom:6px}
+.registration-approval-note{margin:12px 0 0;text-align:center;line-height:1.7}
+@media(max-width:560px){.registration-methods{grid-template-columns:1fr}.registration-method-card{min-height:0}.student-registration-options,.registration-details{padding:12px}}
