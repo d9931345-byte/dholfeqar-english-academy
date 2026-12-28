@@ -1717,3 +1717,8 @@ button:focus-visible,.course:focus-visible{
 .registration-selected{font-weight:800;color:#102746;margin-bottom:6px}
 .registration-approval-note{margin:12px 0 0;text-align:center;line-height:1.7}
 @media(max-width:560px){.registration-methods{grid-template-columns:1fr}.registration-method-card{min-height:0}.student-registration-options,.registration-details{padding:12px}}
+
+/* Clear student registration guidance */
+.registration-method-card small{display:block;width:100%;font-size:13px;line-height:1.8;color:#5e6d7e}
+.registration-intro .registration-approval-note{padding:10px 12px;border-radius:10px;background:#f8f2e6;color:#765b26;font-weight:700;font-size:13px}
+@media(max-width:560px){.registration-method-card{gap:7px;padding:14px}.registration-method-card small{font-size:13px}}
