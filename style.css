@@ -1725,3 +1725,7 @@ button:focus-visible,.course:focus-visible{
 
 /* Admin-visible reason attached to a rejected student registration */
 .student-rejection-reason{padding:10px 12px!important;margin:10px 0!important;background:#fff4f1;border:1px solid #f0c9bd;border-radius:10px;color:#8a3525!important;line-height:1.8!important;white-space:pre-wrap}
+
+
+/* Admin-only results for public notification polls */
+.quick-admin-poll-results{display:block;margin-top:7px;color:#244b70;font-weight:700;line-height:1.8}
