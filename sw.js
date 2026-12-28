@@ -1,5 +1,5 @@
-const CACHE = 'dholfeqar-pwa-v102';
-const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './assets/academy-icon.svg', './assets/app-icon.svg', './assets/academy-banner.svg', './assets/academy-logo.svg'];
+const CACHE = 'dholfeqar-pwa-v103';
+const ASSETS = ['./', './index.html', './style.css', './app.js', './push-notifications.js', './manifest.webmanifest', './assets/academy-icon.svg', './assets/app-icon.svg', './assets/academy-banner.svg', './assets/academy-logo.svg'];
 
 self.addEventListener('push', event => {
   let payload = {};
