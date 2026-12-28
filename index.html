@@ -438,61 +438,21 @@
     <p id="dashboardStatus" class="muted" role="status"></p>
   </section>
   <div class="loginbox">
-    <h3>حساب الطالب</h3>
-    <p class="muted">لإنشاء حساب جديد، يرجى ملء جميع الحقول المطلوبة.</p>
-<label for="studentFullName">الاسم الرباعي مع اللقب <span class="muted">(إجباري)</span></label>
-<input id="studentFullName" type="text" placeholder="اكتب اسمك الرباعي مع اللقب" required autocomplete="name">
-
-<label for="studentPhone">رقم الهاتف <span class="muted">(إجباري للتواصل)</span></label>
-<input id="studentPhone" type="tel" placeholder="07xxxxxxxxx" required autocomplete="tel">
-
-<label for="studentCity">المدينة</label>
-<input id="studentCity" type="text" placeholder="مثال: الديوانية" required>
-
-<label for="studentSchool">اسم المدرسة</label>
-<input id="studentSchool" type="text" placeholder="اكتب اسم مدرستك" required>
-
-<label for="studentGradeLevel">الصف أو المرحلة الدراسية <span class="muted">(إجباري)</span></label>
-<select id="studentGradeLevel" required>
-  <option value="">اختر الصف أو المرحلة الدراسية</option>
-  <option value="السادس الإعدادي">السادس الإعدادي</option>
-  <option value="الخامس الإعدادي">الخامس الإعدادي</option>
-  <option value="الثالث المتوسط">الثالث المتوسط</option>
-</select>
-
-    <label for="studentEmail">البريد الإلكتروني</label>
-    <input id="studentEmail" type="email"
-      placeholder="أدخل بريدك الإلكتروني"
-      autocomplete="username">
-
-    <div class="student-password-label">
-      <label for="studentPassword">كلمة المرور <span class="muted">(8 أحرف على الأقل)</span></label>
-      <button class="forgot-password-link" id="studentForgotPassword" type="button">نسيت كلمة المرور؟</button>
-    </div>
-    <input id="studentPassword" type="password"
-      placeholder="أدخل كلمة المرور"
-      autocomplete="current-password">
-
-    <div id="studentResetBox" class="hidden student-reset-box">
-      <label for="studentNewPassword">كلمة المرور الجديدة</label>
-      <input id="studentNewPassword" type="password" placeholder="أدخل كلمة المرور الجديدة" autocomplete="new-password">
-      <button class="gold" id="studentSaveNewPassword" type="button">حفظ كلمة المرور الجديدة</button>
-    </div>
-
-    <button class="gold" id="studentSignIn" type="button">
-      تسجيل الدخول
-    </button>
-
-    <button id="studentSignUp" type="button">
-      إنشاء حساب طالب
-    </button>
-
-    <button id="studentLogout" type="button" class="hidden">
-      تسجيل الخروج
-    </button>
-
-    <p id="studentStatus"></p>
-  </div>
+<h3>حساب الطالب</h3><p class="muted">الطلاب القدامى يدخلون بالبريد الإلكتروني، والطلاب الجدد باسم المستخدم.</p>
+<label for="studentEmail">اسم المستخدم أو البريد الإلكتروني</label><input id="studentEmail" type="text" placeholder="اسم المستخدم أو البريد الإلكتروني" autocomplete="username" autocapitalize="none" spellcheck="false">
+<div class="student-password-label"><label for="studentPassword">كلمة المرور</label><button class="forgot-password-link" id="studentForgotPassword" type="button">نسيت كلمة المرور؟</button></div>
+<input id="studentPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password">
+<div id="studentResetBox" class="hidden student-reset-box"><label for="studentNewPassword">كلمة المرور الجديدة</label><input id="studentNewPassword" type="password" placeholder="أدخل كلمة المرور الجديدة" autocomplete="new-password"><button class="gold" id="studentSaveNewPassword" type="button">حفظ كلمة المرور الجديدة</button></div>
+<button class="gold" id="studentSignIn" type="button">تسجيل الدخول</button><button id="studentShowSignup" type="button">طالب جديد؟ إنشاء حساب جديد</button>
+<div id="studentRegistrationFields" class="hidden"><p class="muted">سيبقى الحساب بانتظار موافقة الإدارة.</p>
+<label for="studentUsername">اسم المستخدم (4–24 حرفاً إنجليزياً أو رقماً أو _)</label><input id="studentUsername" type="text" placeholder="مثال: student_2026" autocomplete="username" autocapitalize="none" spellcheck="false">
+<label for="studentFullName">الاسم الرباعي مع اللقب</label><input id="studentFullName" type="text" placeholder="اكتب اسمك الرباعي مع اللقب">
+<label for="studentPhone">رقم الهاتف</label><input id="studentPhone" type="tel" placeholder="07xxxxxxxxx">
+<label for="studentCity">المدينة</label><input id="studentCity" type="text" placeholder="مثال: الديوانية">
+<label for="studentSchool">اسم المدرسة</label><input id="studentSchool" type="text" placeholder="اكتب اسم مدرستك">
+<label for="studentGradeLevel">الصف أو المرحلة الدراسية</label><select id="studentGradeLevel"><option value="">اختر المرحلة الدراسية</option><option value="السادس الإعدادي">السادس الإعدادي</option><option value="الخامس الإعدادي">الخامس الإعدادي</option><option value="الثالث المتوسط">الثالث المتوسط</option></select>
+<label for="studentPassword">كلمة المرور (8 أحرف على الأقل)</label><button class="gold" id="studentSignUp" type="button">إنشاء حساب طالب</button></div>
+<button id="studentLogout" type="button" class="hidden">تسجيل الخروج</button><p id="studentStatus" role="status" aria-live="polite"></p></div>
   <div class="academy-contact-footer student-registration-contact">
     <h3>تحتاج إلى مساعدة في التسجيل؟</h3>
     <p>تواصل مع الأستاذ مباشرة عبر واتساب أو تيليغرام إذا واجهتك مشكلة أو كان لديك استفسار.</p>
@@ -535,6 +495,6 @@
 </div>
 
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="app.js?v=20261228-student-signup-restored-v1"></script>
+<script defer src="app.js?v=20261228-username-login-v1"></script>
 </body>
 </html>
