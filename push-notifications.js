@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const db = window.academyDb;
-  const VAPID_PUBLIC_KEY = 'BCq-fNmXd2_4xJi1CMkihbOwFUi9yteyNUSBr4t8hj6zMCW13w1rdf6-PlX5byXSEQ9guPCbpp3fWBYCrWhymrU';
+  const VAPID_PUBLIC_KEY = 'BEbg7Zm5d7fXuOXfwj7Gojgbp-hIERtRdyVmA2Yi_0z7HTxFRjrZEcjIR-99h-3hCOP_6RuIfcO-KbDMFzmQ_UI';
   const FUNCTION_NAME = 'send-push-notification';
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
