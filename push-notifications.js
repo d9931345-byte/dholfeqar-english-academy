@@ -15,7 +15,9 @@
   const bytesToB64 = value => btoa(String.fromCharCode(...new Uint8Array(value))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const style = document.createElement('style');
   style.textContent = `
-    .academy-push-card{margin:18px 0;padding:18px;border:1px solid rgba(190,153,83,.35);border-radius:16px;background:linear-gradient(135deg,#fffdf8,#f5f7fa);color:#17304d}
+    .academy-push-card{margin:14px 0 20px;padding:20px;border:2px solid #c9a85e;border-radius:17px;background:linear-gradient(135deg,#fff8e8,#fffdf8);color:#17304d;box-shadow:0 7px 20px rgba(23,48,77,.09)}
+    .academy-push-card h3{font-size:19px;color:#17304d}.academy-push-card .academy-push-primary{min-height:48px;padding:12px 20px;font-size:16px;font-weight:800;background:#173b60;color:#fff;border:1px solid #173b60;border-radius:11px}
+    .academy-push-card .academy-push-primary:focus-visible{outline:3px solid #c9a85e;outline-offset:3px}
     .academy-push-card h3{margin:0 0 8px}.academy-push-card p{margin:6px 0 12px;line-height:1.7}
     .academy-push-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
     .academy-push-card button{cursor:pointer}.academy-push-status{display:block;margin-top:10px;font-size:.92rem}
@@ -31,9 +33,10 @@
     const card = document.createElement('section');
     card.id = 'academyPushStudentCard';
     card.className = 'academy-push-card';
-    card.innerHTML = '<h3>🔔 إشعارات الهاتف</h3><p>فعّل الإشعارات لتصلك إعلانات الأكاديمية والمحاضرات الجديدة حتى عندما لا تكون المنصة مفتوحة.</p><div class="academy-push-actions"><button class="gold" id="academyPushEnable" type="button">تفعيل إشعارات الهاتف</button><button class="outline hidden" id="academyPushDisable" type="button">إيقاف الإشعارات على هذا الجهاز</button></div><small id="academyPushStudentStatus" class="academy-push-status" role="status" aria-live="polite"></small><p class="academy-push-muted">إذا كان الهاتف مطفأً تماماً، يظهر التنبيه بعد تشغيله واتصاله بالإنترنت، بحسب نظام الهاتف.</p>';
-    const stats = dashboard.querySelector('.student-dashboard-stats');
-    dashboard.insertBefore(card, stats || dashboard.firstChild);
+    card.innerHTML = '<h3>🔔 لا تفوّت إعلانات الأكاديمية</h3><p>فعّل إشعارات الهاتف لتصلك المحاضرات والأسئلة والإعلانات الجديدة فور نشرها، حتى عندما لا تكون المنصة مفتوحة.</p><div class="academy-push-actions"><button class="academy-push-primary" id="academyPushEnable" type="button">🔔 تفعيل إشعارات الهاتف</button><button class="outline hidden" id="academyPushDisable" type="button">إيقاف الإشعارات على هذا الجهاز</button></div><small id="academyPushStudentStatus" class="academy-push-status" role="status" aria-live="polite"></small><p class="academy-push-muted">إذا كان الهاتف مطفأً تماماً، يظهر التنبيه بعد تشغيله واتصاله بالإنترنت، بحسب نظام الهاتف.</p>';
+    const welcome = dashboard.querySelector('.student-welcome');
+    if (welcome) welcome.insertAdjacentElement('afterend', card);
+    else dashboard.prepend(card);
     $('academyPushEnable').addEventListener('click', enablePush);
     $('academyPushDisable').addEventListener('click', disablePush);
   }
