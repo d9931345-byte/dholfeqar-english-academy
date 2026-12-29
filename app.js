@@ -184,7 +184,8 @@ $('studentChooseUsername').onclick=()=>chooseStudentSignupMethod('username');
 $('studentBackToMethods').onclick=()=>{$('studentSignupDetails').classList.add('hidden');studentSignupMethod=null;};
 $('studentSignUp').onclick=async()=>{
   const b=$('studentSignUp');
-  const p={full_name:$('studentFullName').value.trim(),phone:$('studentPhone').value.trim(),city:$('studentCity').value.trim(),school_name:$('studentSchool').value.trim(),grade_level:$('studentGradeLevel').value,password:$('studentSignupPassword').value};
+  const normalizePhoneDigits = value => String(value || '').replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) >= 0x6f0 ? digit.charCodeAt(0)-0x6f0 : digit.charCodeAt(0)-0x660)).replace(/[^0-9]/g, '');
+  const p={full_name:$('studentFullName').value.trim(),phone:normalizePhoneDigits($('studentPhone').value),city:$('studentCity').value.trim(),school_name:$('studentSchool').value.trim(),grade_level:$('studentGradeLevel').value,password:$('studentSignupPassword').value};
   if(!studentSignupMethod){$('studentStatus').textContent='اختر طريقة التسجيل أولاً.';return;}
   if(Object.values(p).some(v=>!v)){$('studentStatus').textContent='يرجى إكمال جميع بيانات التسجيل.';return;}
   if(p.full_name.split(/\s+/).filter(Boolean).length<4){$('studentStatus').textContent='يجب أن يتكون الاسم من أربعة أسماء على الأقل.';return;}
