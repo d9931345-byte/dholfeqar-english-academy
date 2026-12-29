@@ -458,6 +458,7 @@ function renderStudentApprovals() {
       ${student.approval_status === 'rejected' && student.rejection_reason ? `<p class="student-rejection-reason"><b>سبب الرفض:</b> ${escapeHtml(student.rejection_reason)}</p>` : ''}
       <div class="student-admin-actions">
         <button class="outline" data-student-profile="${student.id}">عرض ملف الطالب</button>
+        <button class="outline" type="button" data-student-grade="${student.id}">تعديل المرحلة الدراسية</button>
         ${student.username ? `<button class="outline" type="button" data-student-reset="${student.id}">إعادة تعيين كلمة المرور</button>` : ''}
         ${student.approval_status !== 'approved' ? `<button class="gold" data-student-approve="${student.id}">قبول</button>` : ''}
         ${student.approval_status !== 'rejected' ? `<button class="outline" data-student-reject="${student.id}">رفض</button>` : `<button class="outline" type="button" data-student-edit-reason="${student.id}">تعديل سبب الرفض</button>`}
@@ -465,12 +466,47 @@ function renderStudentApprovals() {
       </div>
     </article>`).join('');
   box.querySelectorAll('[data-student-profile]').forEach(b=>b.onclick=()=>openStudentProfile(b.dataset.studentProfile));
+  box.querySelectorAll('[data-student-grade]').forEach(b=>b.onclick=()=>changeStudentGradeLevel(b.dataset.studentGrade));
   box.querySelectorAll('[data-student-reset]').forEach(b=>b.onclick=()=>adminResetStudentPassword(b.dataset.studentReset));
   box.querySelectorAll('[data-student-approve]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentApprove,'approved'));
   box.querySelectorAll('[data-student-reject]').forEach(b=>b.onclick=()=>reviewStudentApproval(b.dataset.studentReject,'rejected'));
   box.querySelectorAll('[data-student-edit-reason]').forEach(b=>b.onclick=()=>editStudentRejectionReason(b.dataset.studentEditReason));
   box.querySelectorAll('[data-student-delete]').forEach(b=>b.onclick=()=>deleteStudentPermanently(b.dataset.studentDelete));
 }
+async function changeStudentGradeLevel(studentId) {
+  if (!window.__isAcademyAdmin) return;
+  const student = (window.__academyStudents || []).find(item => item.id === studentId && item.role === 'student');
+  if (!student) { toast('تعذر العثور على حساب الطالب. حدّث قائمة الطلاب وحاول مجدداً.'); return; }
+  const allowedGrades = ['السادس الإعدادي', 'الخامس الإعدادي', 'الثالث المتوسط'];
+  const currentGrade = allowedGrades.includes(student.grade_level) ? student.grade_level : '';
+  const entered = window.prompt(
+    'تعديل المرحلة الدراسية للطالب: ' + (student.full_name || 'بدون اسم') +
+    '\nاكتب المرحلة الجديدة كما هي تماماً:' +
+    '\n1- السادس الإعدادي\n2- الخامس الإعدادي\n3- الثالث المتوسط',
+    currentGrade || 'السادس الإعدادي'
+  );
+  if (entered === null) return;
+  const grade = entered.trim();
+  if (!allowedGrades.includes(grade)) {
+    toast('المرحلة غير صحيحة. اختر إحدى المراحل الثلاث المعروضة.');
+    return;
+  }
+  if (grade === currentGrade) { toast('الطالب مسجل بهذه المرحلة بالفعل.'); return; }
+  if (!confirm('تأكيد تغيير مرحلة ' + (student.full_name || 'الطالب') + ' من "' + (currentGrade || 'غير محددة') + '" إلى "' + grade + '"؟ لن يتم حذف نتائجه أو بياناته السابقة.')) return;
+  const { data, error } = await db.from('profiles')
+    .update({ grade_level: grade })
+    .eq('id', studentId).eq('role', 'student')
+    .select('id, grade_level')
+    .maybeSingle();
+  if (error || !data || data.grade_level !== grade) {
+    toast('تعذر تأكيد تغيير المرحلة. ' + (error?.message || 'لم يتم تحديث سجل الطالب.'));
+    return;
+  }
+  toast('تم تحديث المرحلة الدراسية بنجاح.');
+  await loadStudentApprovals();
+  if (!$('studentProfileDetails')?.classList.contains('hidden')) await openStudentProfile(studentId);
+}
+
 async function editStudentRejectionReason(studentId) {
   if (!window.__isAcademyAdmin) return;
   const student = (window.__academyStudents || []).find(item => item.id === studentId && item.approval_status === 'rejected');
