@@ -86,7 +86,64 @@ $('loginTop').onclick=()=>go('account');
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderStaticCourses(){ $('homeCourses').innerHTML=courses.map(c=>`<article class="course" onclick="showCoursesForStage('${c.name}')"><div class="ico">${c.ico}</div><b>${c.name}</b><small>${c.en}</small><p>${c.desc}</p></article>`).join(''); }
 
+
+let studentSessionGuardTimer = null;
+let studentSessionGuardBusy = false;
+function stopStudentSessionGuard() {
+  if (studentSessionGuardTimer) clearInterval(studentSessionGuardTimer);
+  studentSessionGuardTimer = null;
+}
+function getJwtSessionId(accessToken) {
+  try {
+    const part = accessToken.split(".")[1];
+    if (!part) return null;
+    const normalized = part.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
+    return payload.session_id || null;
+  } catch { return null; }
+}
+async function checkStudentSessionDevice() {
+  if (studentSessionGuardBusy) return;
+  studentSessionGuardBusy = true;
+  try {
+    const { data: sessionData } = await db.auth.getSession();
+    const session = sessionData?.session;
+    if (!session?.access_token || !session.user?.id) return;
+    const { data: profile } = await db.from("profiles").select("role,approval_status")
+      .eq("id", session.user.id).maybeSingle();
+    if (profile?.role !== "student" || profile.approval_status !== "approved") return;
+    const now = new Date().toISOString();
+    const { data: enrollment } = await db.from("enrollments").select("id")
+      .eq("student_id", session.user.id).eq("status", "active")
+      .or("starts_at.is.null,starts_at.lte." + now)
+      .or("ends_at.is.null,ends_at.gt." + now).limit(1).maybeSingle();
+    if (!enrollment) return;
+    const currentSessionId = getJwtSessionId(session.access_token);
+    const { data: activeSession, error } = await db.from("student_active_sessions")
+      .select("session_id").eq("user_id", session.user.id).maybeSingle();
+    if (error || (activeSession?.session_id && activeSession.session_id === currentSessionId)) return;
+    await db.functions.invoke("student-auth", { body: { action: "logout" } });
+    await db.auth.signOut({ scope: "local" });
+    setStudentUI(false);
+    const status = $("studentStatus");
+    if (status) status.textContent = "تم تسجيل خروجك تلقائياً لأن حسابك فُتح من جهاز آخر. يمكنك تسجيل الدخول مجدداً من هذا الجهاز.";
+    go("account");
+  } finally {
+    studentSessionGuardBusy = false;
+  }
+}
+function startStudentSessionGuard() {
+  stopStudentSessionGuard();
+  checkStudentSessionDevice();
+  studentSessionGuardTimer = setInterval(checkStudentSessionDevice, 15000);
+}
+window.addEventListener("focus", checkStudentSessionDevice);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkStudentSessionDevice();
+});
+
 function setStudentUI(loggedIn) {
+  if (loggedIn) startStudentSessionGuard(); else stopStudentSessionGuard();
   // Keep owner-only admin shortcut available only on the activated device.
   syncAdminEntry();
   $('studentLogout').classList.toggle('hidden', !loggedIn);
@@ -305,7 +362,8 @@ $('studentSaveNewPassword').onclick=async()=>{
 };
 
 $('studentLogout').onclick = async () => {
-  const { error } = await db.auth.signOut();
+  await db.functions.invoke('student-auth', { body: { action: 'logout' } });
+  const { error } = await db.auth.signOut({ scope: 'local' });
 
   if (error) {
     $('studentStatus').textContent = 'تعذر تسجيل الخروج: ' + error.message;
