@@ -187,6 +187,8 @@ $('studentSignUp').onclick=async()=>{
   const p={full_name:$('studentFullName').value.trim(),phone:$('studentPhone').value.trim(),city:$('studentCity').value.trim(),school_name:$('studentSchool').value.trim(),grade_level:$('studentGradeLevel').value,password:$('studentSignupPassword').value};
   if(!studentSignupMethod){$('studentStatus').textContent='اختر طريقة التسجيل أولاً.';return;}
   if(Object.values(p).some(v=>!v)){$('studentStatus').textContent='يرجى إكمال جميع بيانات التسجيل.';return;}
+  if(p.full_name.split(/\\s+/).filter(Boolean).length<4){$('studentStatus').textContent='يجب أن يتكون الاسم من أربعة أسماء على الأقل.';return;}
+  if(p.phone.replace(/\\D/g,'').length!==11){$('studentStatus').textContent='رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط.';return;}
   if(p.password.length<8){$('studentStatus').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';return;}
   if(studentSignupMethod==='username'){
     p.action='register';p.username=$('studentUsername').value.trim().toLowerCase();
@@ -200,12 +202,12 @@ $('studentSignUp').onclick=async()=>{
     if(studentSignupMethod==='username'){
       const {data,error}=await db.functions.invoke('student-auth',{body:p});
       if(error||!data?.success){$('studentStatus').textContent=data?.error||'تعذر إنشاء الحساب.';return;}
-      $('studentStatus').textContent='تم إنشاء الحساب بنجاح. احفظ اسم المستخدم: '+p.username+'، وحسابك الآن بانتظار موافقة الإدارة.';
+      $('studentStatus').textContent='تم إنشاء الحساب والموافقة عليه تلقائياً. احفظ اسم المستخدم: '+p.username+'، ويمكنك تسجيل الدخول الآن.';
     }else{
       const {data,error}=await db.auth.signUp({email:p.email,password:p.password,options:{data:{full_name:p.full_name,phone:p.phone,city:p.city,school_name:p.school_name,grade_level:p.grade_level},emailRedirectTo:'https://dholfeqaracademy.com/'}});
       if(error||!data?.user){$('studentStatus').textContent=error?.message||'تعذر إنشاء الحساب بالبريد الإلكتروني.';return;}
       if(data.session) await db.auth.signOut();
-      $('studentStatus').textContent=data.session?'تم إنشاء الحساب. طلبك بانتظار موافقة الإدارة، ويمكنك تسجيل الدخول بعد تفعيل الحساب.':'تم إنشاء الحساب. أرسلنا رسالة تأكيد إلى بريدك؛ أكّد البريد أولاً، ثم انتظر موافقة الإدارة قبل الدخول.';
+      $('studentStatus').textContent=data.session?'تم إنشاء الحساب والموافقة عليه تلقائياً. يمكنك تسجيل الدخول الآن.':'تم إنشاء الحساب والموافقة عليه تلقائياً. أرسلنا رسالة تأكيد إلى بريدك؛ أكّد البريد أولاً ثم سجّل الدخول.';
     }
     $('studentSignupDetails').classList.add('hidden');
     $('studentRegistrationFields').classList.add('hidden');
