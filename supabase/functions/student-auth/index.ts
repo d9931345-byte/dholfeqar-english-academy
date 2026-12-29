@@ -63,8 +63,8 @@ Deno.serve(async (req: Request) => {
       const school = String(body.school_name || "").trim();
       const grade = String(body.grade_level || "");
       const password = body.password;
-      const phoneDigits = phone.replace(/\\D/g, "");
-      const nameParts = fullName.split(/\\s+/).filter(Boolean).length;
+      const phoneDigits = phone.replace(/\D/g, "");
+      const nameParts = fullName.split(/\s+/).filter(Boolean).length;
       if (nameParts < 4) return reply(400, { error: "يجب أن يتكون الاسم من أربعة أسماء على الأقل." }, origin);
       if (phoneDigits.length !== 11) return reply(400, { error: "رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط." }, origin);
       if (!city || !school || !["السادس الإعدادي", "الخامس الإعدادي", "الثالث المتوسط"].includes(grade)) return reply(400, { error: "يرجى إكمال المدينة والمدرسة والمرحلة الدراسية." }, origin);
