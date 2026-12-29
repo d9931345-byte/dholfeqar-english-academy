@@ -10,6 +10,8 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req: Request) => {
+  let claimedEventKey: string | null = null;
+  let deliverySucceeded = false;
   const origin = req.headers.get("origin") || "";
   const allowedOrigins = ["https://dholfeqaracademy.com", "https://www.dholfeqaracademy.com", "https://d9931345-byte.github.io"];
   const headers = { ...corsHeaders, "Access-Control-Allow-Origin": allowedOrigins.includes(origin) ? origin : "https://dholfeqaracademy.com" };
@@ -69,6 +71,7 @@ Deno.serve(async (req: Request) => {
         return Response.json({ success: true, duplicate: true, sent: 0, failed: 0, message: "This publication notification was already processed." }, { headers });
       }
       if (claimError) throw claimError;
+      claimedEventKey = eventKey;
     }
 
     let profilesQuery = admin.from("profiles").select("id").eq("role", "student").eq("approval_status", "approved");
@@ -88,6 +91,7 @@ Deno.serve(async (req: Request) => {
       try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ title, body, url: "/" }), { TTL: 60 * 60 * 24 });
         sent++;
+        deliverySucceeded = true;
       } catch (error) {
         failed++;
         const statusCode = (error as { statusCode?: number })?.statusCode;
@@ -98,9 +102,26 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
+    // Keep the idempotency claim if at least one device received the push.
+    // If zero devices received it (including no active subscriptions), release the claim
+    // so the administrator can safely retry the same publication later.
+    if (claimedEventKey && !deliverySucceeded) {
+      const { error: releaseError } = await admin.from("academy_content_push_events").delete().eq("event_key", claimedEventKey);
+      if (releaseError) console.error("Could not release undelivered push claim", releaseError);
+      claimedEventKey = null;
+    }
     return Response.json({ success: true, sent, failed, recipients: userIds.length, devices: (subscriptions || []).length }, { headers });
   } catch (error) {
     console.error("send-push-notification error", error);
+    if (claimedEventKey && !deliverySucceeded) {
+      try {
+        const cleanupClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { error: releaseError } = await cleanupClient.from("academy_content_push_events").delete().eq("event_key", claimedEventKey);
+        if (releaseError) console.error("Could not release failed push claim", releaseError);
+      } catch (cleanupError) {
+        console.error("Push claim cleanup failed", cleanupError);
+      }
+    }
     return Response.json({ error: "Unexpected push service error" }, { status: 500, headers });
   }
 });
