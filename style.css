@@ -1729,3 +1729,24 @@ button:focus-visible,.course:focus-visible{
 
 /* Admin-only results for public notification polls */
 .quick-admin-poll-results{display:block;margin-top:7px;color:#244b70;font-weight:700;line-height:1.8}
+
+/* Calm, consistent management view for direct questions */
+.quick-admin-filters{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(145px,1fr));gap:10px;margin:16px 0 8px}
+.quick-admin-filters input,.quick-admin-filters select{width:100%;min-width:0;padding:12px 13px;border:1px solid #d9e2ec;border-radius:11px;background:#fff;color:#183b60;font:inherit}
+.quick-admin-filtered-count{margin:7px 2px 12px;color:#64748b;font-size:12px}
+.quick-admin-card{display:grid;gap:10px;margin:10px 0;padding:15px 16px;border:1px solid #dfe7ef;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(16,39,70,.045)}
+.quick-admin-card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.quick-admin-number{font-size:11px;font-weight:800;color:#64748b}
+.quick-admin-badge,.quick-admin-kind{padding:4px 9px;border-radius:20px;font-size:11px;font-weight:800}
+.quick-admin-badge.is-published{background:#e8f6ee;color:#187348}
+.quick-admin-badge.is-draft{background:#fff4df;color:#93651a}
+.quick-admin-kind{background:#edf3f9;color:#315779}
+.quick-admin-card-top time{margin-inline-start:auto;color:#8290a0;font-size:11px}
+.quick-admin-question-text{color:#173b60;font-size:16px;line-height:1.7}
+.quick-admin-options-preview{color:#68798b;font-size:12px;line-height:1.7}
+.quick-admin-card-actions{display:flex;justify-content:flex-end;border-top:1px solid #edf1f5;padding-top:8px}
+.quick-admin-card-actions .quick-delete{color:#a33b3b;border-color:#e5caca}
+.quick-admin-empty{padding:22px;text-align:center;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px}
+.quick-admin-stage-tab{background:#f8fafc;border-color:#dbe4ee;color:#183b60}
+.quick-admin-stage-tab.selected{background:#edf3fa;border:1px solid #244b70;color:#183b60;box-shadow:inset 0 -3px #d8b66d}
+@media(max-width:650px){.quick-admin-filters{grid-template-columns:1fr}.quick-admin-card{padding:13px}.quick-admin-card-top time{margin-inline-start:0}}
