@@ -63,9 +63,14 @@ Deno.serve(async (req: Request) => {
       const school = String(body.school_name || "").trim();
       const grade = String(body.grade_level || "");
       const password = body.password;
+      const phoneDigits = phone.replace(/\\D/g, "");
+      const nameParts = fullName.split(/\\s+/).filter(Boolean).length;
+      if (nameParts < 4) return reply(400, { error: "يجب أن يتكون الاسم من أربعة أسماء على الأقل." }, origin);
+      if (phoneDigits.length !== 11) return reply(400, { error: "رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط." }, origin);
+      if (!city || !school || !["السادس الإعدادي", "الخامس الإعدادي", "الثالث المتوسط"].includes(grade)) return reply(400, { error: "يرجى إكمال المدينة والمدرسة والمرحلة الدراسية." }, origin);
       if (!validUsername(username)) return reply(400, { error: "اسم المستخدم يجب أن يكون 4–24 حرفاً إنجليزياً أو رقماً أو _." }, origin);
       if (!fullName || !phone || !city || !school || !["السادس الإعدادي", "الخامس الإعدادي", "الثالث المتوسط"].includes(grade) || !validPassword(password))
-        return reply(400, { error: "يرجى إكمال البيانات المطلوبة والتأكد من كلمة المرور (8 أحرف على الأقل)." }, origin);
+        return reply(400, { error: "يرجى التأكد من اكتمال البيانات وكلمة المرور (8 أحرف على الأقل)." }, origin);
       const { data: exists } = await adminDb.from("profiles").select("id").eq("username", username).maybeSingle();
       if (exists) return reply(409, { error: "اسم المستخدم مستخدم مسبقاً. اختر اسماً آخر." }, origin);
       const email = username + "@users.dholfeqar.invalid";
@@ -86,7 +91,7 @@ Deno.serve(async (req: Request) => {
         console.error("registration profile update failed", profileError);
         return reply(500, { error: "تعذر إكمال ملف الحساب. لم يتم إنشاء حساب جزئي." }, origin);
       }
-      return reply(200, { success: true, message: "تم إنشاء الحساب وهو بانتظار موافقة الإدارة." }, origin);
+      return reply(200, { success: true, message: "تم إنشاء الحساب والموافقة عليه تلقائياً. يمكنك تسجيل الدخول الآن." }, origin);
     }
 
     if (action === "login") {
