@@ -187,8 +187,8 @@ $('studentSignUp').onclick=async()=>{
   const p={full_name:$('studentFullName').value.trim(),phone:$('studentPhone').value.trim(),city:$('studentCity').value.trim(),school_name:$('studentSchool').value.trim(),grade_level:$('studentGradeLevel').value,password:$('studentSignupPassword').value};
   if(!studentSignupMethod){$('studentStatus').textContent='اختر طريقة التسجيل أولاً.';return;}
   if(Object.values(p).some(v=>!v)){$('studentStatus').textContent='يرجى إكمال جميع بيانات التسجيل.';return;}
-  if(p.full_name.split(/\\s+/).filter(Boolean).length<4){$('studentStatus').textContent='يجب أن يتكون الاسم من أربعة أسماء على الأقل.';return;}
-  if(p.phone.replace(/\\D/g,'').length!==11){$('studentStatus').textContent='رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط.';return;}
+  if(p.full_name.split(/\s+/).filter(Boolean).length<4){$('studentStatus').textContent='يجب أن يتكون الاسم من أربعة أسماء على الأقل.';return;}
+  if(p.phone.replace(/\D/g,'').length!==11){$('studentStatus').textContent='رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط.';return;}
   if(p.password.length<8){$('studentStatus').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';return;}
   if(studentSignupMethod==='username'){
     p.action='register';p.username=$('studentUsername').value.trim().toLowerCase();
