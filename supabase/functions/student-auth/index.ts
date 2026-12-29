@@ -21,7 +21,45 @@ const reply = (status: number, body: Record<string, unknown>, origin: string | n
 const normalizeUsername = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const validUsername = (v: string) => /^[a-z0-9_]{4,24}$/.test(v);
 const validPassword = (v: unknown) => typeof v === "string" && v.length >= 8 && v.length <= 128;
+const normalizePhoneDigits = (v: unknown) => String(v ?? "").replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) >= 0x6f0 ? digit.charCodeAt(0) - 0x6f0 : digit.charCodeAt(0) - 0x660)).replace(/[^0-9]/g, "");
 const getBearer = (req: Request) => req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") || "";
+const sessionIdFromJwt = (token: string): string | null => {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const normalized = part.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
+    return typeof payload.session_id === "string" ? payload.session_id : null;
+  } catch { return null; }
+};
+const syncStudentActiveSession = async (userId: string, accessToken: string) => {
+  const { data: profile, error: profileError } = await adminDb.from("profiles")
+    .select("role,approval_status").eq("id", userId).maybeSingle();
+  if (profileError) throw profileError;
+  if (profile?.role !== "student" || profile.approval_status !== "approved") {
+    const { error } = await adminDb.from("student_active_sessions").delete().eq("user_id", userId);
+    if (error) throw error;
+    return;
+  }
+  const now = new Date().toISOString();
+  const { data: enrollment, error: enrollmentError } = await adminDb.from("enrollments")
+    .select("id").eq("student_id", userId).eq("status", "active")
+    .or("starts_at.is.null,starts_at.lte." + now)
+    .or("ends_at.is.null,ends_at.gt." + now)
+    .limit(1).maybeSingle();
+  if (enrollmentError) throw enrollmentError;
+  if (!enrollment) {
+    const { error } = await adminDb.from("student_active_sessions").delete().eq("user_id", userId);
+    if (error) throw error;
+    return;
+  }
+  const sessionId = sessionIdFromJwt(accessToken);
+  if (!sessionId) throw new Error("Unable to identify the newly created auth session.");
+  const { error } = await adminDb.from("student_active_sessions").upsert({
+    user_id: userId, session_id: sessionId, updated_at: now
+  }, { onConflict: "user_id" });
+  if (error) throw error;
+};
 const hashText = async (value: string) => {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -58,7 +96,7 @@ Deno.serve(async (req: Request) => {
       if (await rateLimited(req, "register", 5)) return reply(429, { error: "محاولات التسجيل كثيرة من هذا الاتصال. حاول بعد عشر دقائق." }, origin);
       const username = normalizeUsername(body.username);
       const fullName = String(body.full_name || "").trim();
-      const phone = String(body.phone || "").trim();
+      const phone = normalizePhoneDigits(body.phone);
       const city = String(body.city || "").trim();
       const school = String(body.school_name || "").trim();
       const grade = String(body.grade_level || "");
@@ -103,7 +141,7 @@ Deno.serve(async (req: Request) => {
       if (await rateLimited(req, "register", 5)) return reply(429, { error: "محاولات التسجيل كثيرة من هذا الاتصال. حاول بعد عشر دقائق." }, origin);
       const email = String(body.email || "").trim().toLowerCase();
       const fullName = String(body.full_name || "").trim();
-      const phone = String(body.phone || "").trim();
+      const phone = normalizePhoneDigits(body.phone);
       const city = String(body.city || "").trim();
       const school = String(body.school_name || "").trim();
       const grade = String(body.grade_level || "");
@@ -135,16 +173,28 @@ Deno.serve(async (req: Request) => {
 
     if (action === "login") {
       if (await rateLimited(req, "login", 15)) return reply(429, { error: "محاولات الدخول كثيرة. حاول بعد عشر دقائق." }, origin);
-      const username = normalizeUsername(body.username);
+      const identifier = String(body.identifier || body.username || "").trim();
       const password = body.password;
-      if (!validUsername(username) || !validPassword(password)) return reply(400, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
-      const { data: profile } = await adminDb.from("profiles").select("id").eq("username", username).eq("role", "student").maybeSingle();
-      if (!profile) return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
-      const { data: authData, error: userError } = await adminDb.auth.admin.getUserById(profile.id);
-      const email = authData?.user?.email;
-      if (userError || !email) return reply(401, { error: "تعذر تسجيل الدخول بهذا الحساب. تواصل مع الإدارة." }, origin);
+      if (!identifier || !validPassword(password)) return reply(400, { error: "اسم المستخدم أو البريد الإلكتروني أو كلمة المرور غير صحيحة." }, origin);
+      let email = identifier.toLowerCase();
+      if (!identifier.includes("@")) {
+        const username = normalizeUsername(identifier);
+        if (!validUsername(username)) return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
+        const { data: profile } = await adminDb.from("profiles").select("id")
+          .eq("username", username).eq("role", "student").maybeSingle();
+        if (!profile) return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
+        const { data: authData, error: userError } = await adminDb.auth.admin.getUserById(profile.id);
+        email = authData?.user?.email || "";
+        if (userError || !email) return reply(401, { error: "تعذر تسجيل الدخول بهذا الحساب. تواصل مع الإدارة." }, origin);
+      }
       const { data, error } = await publicDb.auth.signInWithPassword({ email, password });
-      if (error || !data.session) return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
+      if (error || !data.session) return reply(401, { error: "اسم المستخدم/البريد أو كلمة المرور غير صحيحة." }, origin);
+      try {
+        await syncStudentActiveSession(data.user.id, data.session.access_token);
+      } catch (sessionError) {
+        console.error("active student session registration failed", sessionError);
+        return reply(503, { error: "تعذر تأمين جلسة الدخول حالياً. حاول مجدداً بعد قليل." }, origin);
+      }
       return reply(200, { session: data.session, user: data.user }, origin);
     }
 
@@ -153,6 +203,16 @@ Deno.serve(async (req: Request) => {
     const { data: callerData, error: callerError } = await adminDb.auth.getUser(token);
     if (callerError || !callerData.user) return reply(401, { error: "جلسة الدخول غير صالحة." }, origin);
     const callerId = callerData.user.id;
+
+    if (action === "logout") {
+      const sessionId = sessionIdFromJwt(token);
+      if (sessionId) {
+        const { error } = await adminDb.from("student_active_sessions")
+          .delete().eq("user_id", callerId).eq("session_id", sessionId);
+        if (error) return reply(500, { error: "تعذر إنهاء جلسة الجهاز بأمان." }, origin);
+      }
+      return reply(200, { success: true }, origin);
+    }
     const { data: callerProfile } = await adminDb.from("profiles").select("role").eq("id", callerId).maybeSingle();
 
     if (action === "change_temp_password") {
