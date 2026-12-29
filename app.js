@@ -475,7 +475,7 @@ function renderStudentApprovals() {
 }
 async function changeStudentGradeLevel(studentId) {
   if (!window.__isAcademyAdmin) return;
-  const student = (window.__academyStudents || []).find(item => item.id === studentId && item.role === 'student');
+  const student = (window.__academyStudents || []).find(item => item.id === studentId);
   if (!student) { toast('تعذر العثور على حساب الطالب. حدّث قائمة الطلاب وحاول مجدداً.'); return; }
   const allowedGrades = ['السادس الإعدادي', 'الخامس الإعدادي', 'الثالث المتوسط'];
   const currentGrade = allowedGrades.includes(student.grade_level) ? student.grade_level : '';
