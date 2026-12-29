@@ -2164,7 +2164,7 @@ async function loadAdminQuickQuestions(){
  const tabs=$('quickAdminStageTabs'),summary=$('quickAdminStageSummary');
  if(tabs)tabs.innerHTML=stages.map(stage=>{
   const c=counts.find(x=>x.stage===stage.id)||{total:0,published:0,drafts:0};
-  return '<button type="button" class="outline quick-admin-stage-tab '+(quickAdminSelectedStage===stage.id?'selected':'')+'" data-stage="'+stage.id+'"><b>'+stage.name+'</b><strong>'+c.total+'</strong><small>منشورة '+c.published+' · مسودات '+c.drafts+'</small></button>';
+  return '<button type="button" class="outline quick-admin-stage-tab '+(quickAdminSelectedStage===stage.id?'selected':'')+'" data-stage="'+stage.id+'"><b>📁 '+stage.name+'</b><strong>'+c.total+'</strong><small>منشورة '+c.published+' · مسودات '+c.drafts+'</small></button>';
  }).join('');
  if(summary){
   const c=counts.find(x=>x.stage===quickAdminSelectedStage)||{total:0,published:0,drafts:0};
@@ -2182,12 +2182,12 @@ async function loadAdminQuickQuestions(){
   return [q.id,state.error?null:state.data];
  }));
  const pollStateMap=new Map(pollStates);
- box.innerHTML=rows.length?rows.map(q=>{
+ box.innerHTML=rows.length?rows.map((q,index)=>{
   const state=pollStateMap.get(q.id),options=Array.isArray(q.options)?q.options:[];
   const results=q.question_type==='poll'&&q.is_published&&state
    ? '<small class="quick-admin-poll-results">النتائج: '+options.map((option,i)=>escapeHtml(String(option))+' '+Number((state.counts||[]).find(x=>Number(x.option_index)===i)?.votes||0)).join(' · ')+' | إجمالي الأصوات: '+Number(state.total_votes||0)+'</small>'
    : '';
-  return '<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small>'+results+'</div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>';
+  return '<div class="quick-admin-row"><div class="quick-admin-number">'+String(index+1).padStart(2,'0')+'</div><div class="quick-admin-question-info"><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small>'+results+'</div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>';
  }).join(''):'<p class="muted">لا توجد أسئلة لهذه المرحلة حالياً.</p>';
  box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{
   if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;
