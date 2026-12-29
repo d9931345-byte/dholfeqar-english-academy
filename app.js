@@ -2146,36 +2146,6 @@ async function loadQuickLeaderboard(){
   '<div class="quick-leaderboard-list">'+others.map(x=>'<div class="quick-leader-row"><b>#'+x.rank+'</b><span>'+escapeHtml(x.name)+'</span><strong>'+Number(x.points||0).toLocaleString('en-US')+' نقطة</strong><small>'+Number(x.correct_answers||0)+' إجابة صحيحة</small></div>').join('')+'</div>';
 }
 let quickAdminSelectedStage='sixth';
-let quickAdminRowsCache=[];
-let quickAdminPollStateMap=new Map();
-function renderQuickAdminRows(){
- const box=$('quickAdminList');if(!box)return;
- const term=($('quickAdminSearch')?.value||'').trim().toLocaleLowerCase();
- const status=$('quickAdminStatusFilter')?.value||'all';
- const type=$('quickAdminTypeFilter')?.value||'all';
- const rows=quickAdminRowsCache.filter(q=>{
-  const matchesText=!term||q.question_text.toLocaleLowerCase().includes(term);
-  const matchesStatus=status==='all'||(status==='published'&&q.is_published)||(status==='draft'&&!q.is_published);
-  const matchesType=type==='all'||q.question_type===type;
-  return matchesText&&matchesStatus&&matchesType;
- });
- const count=$('quickAdminFilteredCount');
- if(count)count.textContent='المعروض: '+rows.length+' من '+quickAdminRowsCache.length+' سؤال';
- box.innerHTML=rows.length?rows.map((q,index)=>{
-  const state=quickAdminPollStateMap.get(q.id),options=Array.isArray(q.options)?q.options:[];
-  const results=q.question_type==='poll'&&q.is_published&&state
-   ? '<small class="quick-admin-poll-results">النتائج: '+options.map((option,i)=>escapeHtml(String(option))+' '+Number((state.counts||[]).find(x=>Number(x.option_index)===i)?.votes||0)).join(' · ')+' | إجمالي الأصوات: '+Number(state.total_votes||0)+'</small>'
-   : '';
-  const date=q.created_at?new Date(q.created_at).toLocaleDateString('ar-IQ'):'';
-  return '<article class="quick-admin-card"><div class="quick-admin-card-top"><span class="quick-admin-number">#'+(index+1)+'</span><span class="quick-admin-badge '+(q.is_published?'is-published':'is-draft')+'">'+(q.is_published?'منشور':'مسودة')+'</span><span class="quick-admin-kind">'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+'</span><time>'+date+'</time></div><b class="quick-admin-question-text">'+escapeHtml(q.question_text)+'</b><small class="quick-admin-options-preview">'+options.map(escapeHtml).join(' · ')+'</small>'+results+'<div class="quick-admin-card-actions"><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف السؤال</button></div></article>';
- }).join(''):'<div class="quick-admin-empty">لا توجد أسئلة مطابقة لهذه التصفية.</div>';
- box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{
-  if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;
-  const x=await db.rpc('admin_delete_quick_question',{p_question_id:b.dataset.id});
-  if(x.error)toast('تعذر الحذف: '+x.error.message+' — تأكد من تحديث ملف SQL.');
-  else{toast('تم حذف السؤال وتحديث النقاط');loadAdminQuickQuestions()}
- });
-}
 async function loadAdminQuickQuestions(){
  const box=$('quickAdminList');if(!box)return;
  box.textContent='جارٍ تحميل الأسئلة...';
@@ -2211,18 +2181,25 @@ async function loadAdminQuickQuestions(){
   const state=await db.rpc('get_quick_question_state',{p_question_id:q.id,p_visitor_token:null});
   return [q.id,state.error?null:state.data];
  }));
- quickAdminRowsCache=rows;
- quickAdminPollStateMap=new Map(pollStates);
- renderQuickAdminRows();
+ const pollStateMap=new Map(pollStates);
+ box.innerHTML=rows.length?rows.map(q=>{
+  const state=pollStateMap.get(q.id),options=Array.isArray(q.options)?q.options:[];
+  const results=q.question_type==='poll'&&q.is_published&&state
+   ? '<small class="quick-admin-poll-results">النتائج: '+options.map((option,i)=>escapeHtml(String(option))+' '+Number((state.counts||[]).find(x=>Number(x.option_index)===i)?.votes||0)).join(' · ')+' | إجمالي الأصوات: '+Number(state.total_votes||0)+'</small>'
+   : '';
+  return '<div class="quick-admin-row"><div><b>'+escapeHtml(q.question_text)+'</b><small>'+(q.question_type==='poll'?'استفتاء':'سؤال تعليمي')+' · '+(q.is_published?'منشور':'مسودة')+'</small>'+results+'</div><button class="outline quick-delete" data-id="'+q.id+'" type="button">حذف</button></div>';
+ }).join(''):'<p class="muted">لا توجد أسئلة لهذه المرحلة حالياً.</p>';
+ box.querySelectorAll('.quick-delete').forEach(b=>b.onclick=async()=>{
+  if(!confirm('هل تريد حذف السؤال وجميع مشاركاته؟'))return;
+  const x=await db.rpc('admin_delete_quick_question',{p_question_id:b.dataset.id});
+  if(x.error)toast('تعذر الحذف: '+x.error.message+' — تأكد من تحديث ملف SQL.');
+  else{toast('تم حذف السؤال وتحديث النقاط');loadAdminQuickQuestions()}
+ });
 }
 function setupQuickQuestions(){
  $('quickRefresh')?.addEventListener('click',()=>{loadQuickQuestions();loadQuickLeaderboard()});
  $('quickLeaderboardRefresh')?.addEventListener('click',loadQuickLeaderboard);
  $('quickAdminRefresh')?.addEventListener('click',loadAdminQuickQuestions);
- ['quickAdminSearch','quickAdminStatusFilter','quickAdminTypeFilter'].forEach(id=>{
-  const control=$(id);
-  control?.addEventListener(id==='quickAdminSearch'?'input':'change',renderQuickAdminRows);
- });
  $('quickAdminType')?.addEventListener('change',()=>{const poll=$('quickAdminType').value==='poll';$('quickAdminCorrectWrap').classList.toggle('hidden',poll);$('quickAdminMultipleWrap')?.classList.toggle('hidden',!poll)});
  $('quickAdminCreate')?.addEventListener('click',async()=>{
   const status=$('quickAdminStatus'),type=$('quickAdminType').value,question=$('quickAdminQuestion').value.trim(),options=$('quickAdminOptions').value.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
