@@ -456,7 +456,7 @@
     <div id="studentUsernameField" class="hidden"><label for="studentUsername">اسم المستخدم (4–24 حرفاً إنجليزياً أو رقماً أو _)</label><input id="studentUsername" type="text" placeholder="مثال: student_2026" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
     <div id="studentEmailField" class="hidden"><label for="studentSignupEmail">البريد الإلكتروني الشخصي</label><input id="studentSignupEmail" type="email" placeholder="name@example.com" autocomplete="email" dir="ltr"></div>
     <label for="studentFullName">الاسم الرباعي مع اللقب</label><input id="studentFullName" type="text" placeholder="اكتب اسمك الرباعي مع اللقب" autocomplete="name">
-    <label for="studentPhone">رقم الهاتف</label><input id="studentPhone" type="tel" placeholder="07xxxxxxxxx" autocomplete="tel">
+    <label for="studentPhone">رقم الهاتف (اكتب بالأرقام الإنجليزية)</label><input id="studentPhone" type="tel" inputmode="numeric" placeholder="07xxxxxxxxx" autocomplete="tel" aria-describedby="studentPhoneHint"><small id="studentPhoneHint" class="muted">يفضّل استخدام الأرقام الإنجليزية 0–9، مثال: 07xxxxxxxxx. سيتم تحويل الأرقام العربية تلقائياً إذا كتبتها.</small>
     <label for="studentCity">المدينة</label><input id="studentCity" type="text" placeholder="مثال: الديوانية">
     <label for="studentSchool">اسم المدرسة</label><input id="studentSchool" type="text" placeholder="اكتب اسم مدرستك">
     <label for="studentGradeLevel">الصف أو المرحلة الدراسية</label><select id="studentGradeLevel"><option value="">اختر المرحلة الدراسية</option><option value="السادس الإعدادي">السادس الإعدادي</option><option value="الخامس الإعدادي">الخامس الإعدادي</option><option value="الثالث المتوسط">الثالث المتوسط</option></select>
