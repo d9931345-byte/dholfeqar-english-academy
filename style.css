@@ -1729,3 +1729,13 @@ button:focus-visible,.course:focus-visible{
 
 /* Admin-only results for public notification polls */
 .quick-admin-poll-results{display:block;margin-top:7px;color:#244b70;font-weight:700;line-height:1.8}
+
+
+/* Folder-style stage tabs and numbered quick-question list */
+.quick-admin-stage-tab b{display:flex;align-items:center;gap:7px}
+.quick-admin-row{display:flex;align-items:center;gap:12px}
+.quick-admin-number{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:#edf2f8;color:#17304d;font-weight:800;font-variant-numeric:tabular-nums}
+.quick-admin-question-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.quick-admin-question-info>b{line-height:1.65}
+.quick-admin-row .quick-push-retry{margin-inline-start:8px}
+@media(max-width:560px){.quick-admin-row{flex-wrap:wrap}.quick-admin-row .quick-delete{margin-inline-start:auto}.quick-admin-row .quick-push-retry{margin-inline-start:50px}}
