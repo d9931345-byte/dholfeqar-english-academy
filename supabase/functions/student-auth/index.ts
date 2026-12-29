@@ -91,7 +91,46 @@ Deno.serve(async (req: Request) => {
         console.error("registration profile update failed", profileError);
         return reply(500, { error: "تعذر إكمال ملف الحساب. لم يتم إنشاء حساب جزئي." }, origin);
       }
-      return reply(200, { success: true, message: "تم إنشاء الحساب والموافقة عليه تلقائياً. يمكنك تسجيل الدخول الآن." }, origin);
+      const { data: signedIn, error: signInError } = await publicDb.auth.signInWithPassword({ email, password });
+      if (signInError || !signedIn.session) {
+        console.error("new username account auto sign-in failed", signInError);
+        return reply(200, { success: true, auto_login: false, message: "تم إنشاء الحساب. سجّل الدخول باستخدام بياناتك." }, origin);
+      }
+      return reply(200, { success: true, auto_login: true, session: signedIn.session, user: signedIn.user, message: "تم إنشاء الحساب وتسجيل الدخول." }, origin);
+    }
+
+    if (action === "register_email") {
+      if (await rateLimited(req, "register", 5)) return reply(429, { error: "محاولات التسجيل كثيرة من هذا الاتصال. حاول بعد عشر دقائق." }, origin);
+      const email = String(body.email || "").trim().toLowerCase();
+      const fullName = String(body.full_name || "").trim();
+      const phone = String(body.phone || "").trim();
+      const city = String(body.city || "").trim();
+      const school = String(body.school_name || "").trim();
+      const grade = String(body.grade_level || "");
+      const password = body.password;
+      const phoneDigits = phone.replace(/\D/g, "");
+      const nameParts = fullName.split(/\s+/).filter(Boolean).length;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(400, { error: "أدخل بريداً إلكترونياً صحيحاً." }, origin);
+      if (nameParts < 4) return reply(400, { error: "يجب أن يتكون الاسم من أربعة أسماء على الأقل." }, origin);
+      if (phoneDigits.length !== 11) return reply(400, { error: "رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط." }, origin);
+      if (!city || !school || !["السادس الإعدادي", "الخامس الإعدادي", "الثالث المتوسط"].includes(grade) || !validPassword(password))
+        return reply(400, { error: "يرجى إكمال البيانات وكلمة المرور (8 أحرف على الأقل)." }, origin);
+      const { data, error } = await adminDb.auth.admin.createUser({
+        email, password, email_confirm: true,
+        user_metadata: { full_name: fullName, phone, city, school_name: school, grade_level: grade }
+      });
+      if (error || !data.user) {
+        const message = String(error?.message || "");
+        if (/already|duplicate/i.test(message)) return reply(409, { error: "هذا البريد الإلكتروني مسجل مسبقاً. سجّل الدخول أو استخدم استعادة كلمة المرور." }, origin);
+        console.error("email registration createUser failed", error);
+        return reply(400, { error: "تعذر إنشاء الحساب بالبريد الإلكتروني. تحقق من البيانات وحاول مجدداً." }, origin);
+      }
+      const { data: signedIn, error: signInError } = await publicDb.auth.signInWithPassword({ email, password });
+      if (signInError || !signedIn.session) {
+        console.error("new email account auto sign-in failed", signInError);
+        return reply(200, { success: true, auto_login: false, message: "تم إنشاء الحساب. سجّل الدخول باستخدام بريدك وكلمة المرور." }, origin);
+      }
+      return reply(200, { success: true, auto_login: true, session: signedIn.session, user: signedIn.user, message: "تم إنشاء الحساب وتسجيل الدخول." }, origin);
     }
 
     if (action === "login") {

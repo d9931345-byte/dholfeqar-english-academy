@@ -199,19 +199,36 @@ $('studentSignUp').onclick=async()=>{
   }
   b.disabled=true;b.textContent='جارٍ إنشاء الحساب...';
   try{
-    if(studentSignupMethod==='username'){
-      const {data,error}=await db.functions.invoke('student-auth',{body:p});
-      if(error||!data?.success){$('studentStatus').textContent=data?.error||'تعذر إنشاء الحساب.';return;}
-      $('studentStatus').textContent='تم إنشاء الحساب والموافقة عليه تلقائياً. احفظ اسم المستخدم: '+p.username+'، ويمكنك تسجيل الدخول الآن.';
-    }else{
-      const {data,error}=await db.auth.signUp({email:p.email,password:p.password,options:{data:{full_name:p.full_name,phone:p.phone,city:p.city,school_name:p.school_name,grade_level:p.grade_level},emailRedirectTo:'https://dholfeqaracademy.com/'}});
-      if(error||!data?.user){$('studentStatus').textContent=error?.message||'تعذر إنشاء الحساب بالبريد الإلكتروني.';return;}
-      if(data.session) await db.auth.signOut();
-      $('studentStatus').textContent=data.session?'تم إنشاء الحساب والموافقة عليه تلقائياً. يمكنك تسجيل الدخول الآن.':'تم إنشاء الحساب والموافقة عليه تلقائياً. أرسلنا رسالة تأكيد إلى بريدك؛ أكّد البريد أولاً ثم سجّل الدخول.';
-    }
+    const registrationPayload = studentSignupMethod==='username' ? p : {...p, action:'register_email'};
+    if(studentSignupMethod==='email') registrationPayload.email=p.email;
+    const {data,error}=await db.functions.invoke('student-auth',{body:registrationPayload});
+    if(error||!data?.success){$('studentStatus').textContent=data?.error||'تعذر إنشاء الحساب.';return;}
     $('studentSignupDetails').classList.add('hidden');
     $('studentRegistrationFields').classList.add('hidden');
     $('studentPassword').value='';$('studentSignupPassword').value='';
+    if(data.session){
+      const {data:sessionData,error:sessionError}=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+      if(sessionError||!sessionData?.user){$('studentStatus').textContent='تم إنشاء الحساب، لكن تعذر فتح جلسة الدخول تلقائياً. سجّل الدخول ببياناتك.';return;}
+      const {data:profile,error:profileError}=await db.from('profiles').select('role,full_name,approval_status,must_change_password').eq('id',sessionData.user.id).maybeSingle();
+      if(profileError||!profile||profile.role!=='student'||profile.approval_status!=='approved'){
+        await db.auth.signOut();
+        $('studentStatus').textContent='تم إنشاء الحساب، لكن تعذر التحقق من موافقة الحساب. تواصل مع الإدارة.';
+        return;
+      }
+      window.__mustChangeTempPassword=!!profile.must_change_password;
+      if(window.__mustChangeTempPassword){
+        setStudentUI(false);
+        $('studentResetBox').classList.remove('hidden');
+        $('studentStatus').textContent='تم إنشاء الحساب. غيّر كلمة المرور المؤقتة للمتابعة.';
+        return;
+      }
+      $('studentStatus').textContent='أهلاً بك '+(profile.full_name||'في الأكاديمية')+'، تم تسجيل دخولك بنجاح.';
+      setStudentUI(true);
+      await loadAcademyNotifications();
+      await loadExamCenter();
+    }else{
+      $('studentStatus').textContent=(data.message||'تم إنشاء الحساب.')+' يمكنك تسجيل الدخول باستخدام بياناتك.';
+    }
   }catch(error){
     console.error('student signup failed',error);
     $('studentStatus').textContent='تعذر إنشاء الحساب حالياً. تحقق من البيانات وحاول مجدداً.';
