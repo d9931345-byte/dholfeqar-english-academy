@@ -199,6 +199,7 @@
       });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || 'Push notification failed');
+      if (data?.duplicate) return {sent:false,reason:'duplicate',data};
       return {sent:true,data};
     } catch (error) {
       console.warn('Automatic content push failed; publication remains successful:', error);
@@ -237,9 +238,20 @@
             const stageName = stageNames[question.stage];
             if (!stageName) throw new Error('مرحلة السؤال غير معروفة.');
             const result = await window.academySendContentPush({type:'quick_question',id:question.id,stage:question.stage,title:'سؤال مباشر جديد',body:'تم نشر سؤال جديد في قسم الأسئلة المباشرة لمرحلتك.'});
-            if (!result?.sent) throw new Error(result?.reason === 'duplicate' ? 'سبق إرسال إشعار لهذا السؤال.' : 'تعذر إرسال الإشعار. تحقق من سجل الخدمة.');
-            status.textContent = 'تم تنفيذ طلب الإرسال. وصل إلى ' + Number(result.data?.sent || 0) + ' جهاز، وتعذر الوصول إلى ' + Number(result.data?.failed || 0) + ' جهاز.';
-            button.textContent = 'تم إرسال طلب الإشعار';
+            if (!result?.sent) {
+              if (result?.reason === 'duplicate') {
+                status.textContent = 'سبق تسجيل معالجة إشعار هذا السؤال؛ لم تُجرَ محاولة إرسال جديدة.';
+                button.textContent = 'سبق معالجة الإشعار';
+                return;
+              }
+              throw new Error('تعذر إرسال الإشعار. تحقق من سجل الخدمة.');
+            }
+            const delivered = Number(result.data?.sent || 0);
+            const failed = Number(result.data?.failed || 0);
+            status.textContent = delivered > 0
+              ? 'تم الإرسال إلى ' + delivered + ' جهاز، وتعذر الوصول إلى ' + failed + ' جهاز.'
+              : 'لم يصل الإشعار إلى أي جهاز؛ يمكنك المحاولة مجدداً بعد التأكد من تفعيل الأجهزة.';
+            button.textContent = delivered > 0 ? 'تم إرسال الإشعار' : 'إعادة محاولة الإرسال';
           } catch (error) {
             status.textContent = error.message || 'تعذر إرسال الإشعار.';
             button.disabled = false;
