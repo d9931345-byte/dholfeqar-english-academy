@@ -794,7 +794,24 @@ async function openStudentProfile(studentId) {
   $('closeStudentProfile').onclick=()=>panel.classList.add('hidden');
   scrollToAcademyTarget(panel);
 }
-async function adminResetStudentPassword(id){if(!window.__isAcademyAdmin||!id)return;const st=(window.__academyStudents||[]).find(x=>x.id===id);if(!st||!confirm('سيتم إلغاء كلمة الطالب الحالية وإنشاء كلمة مؤقتة جديدة. هل تريد المتابعة؟'))return;const {data,error}=await db.functions.invoke('student-auth',{body:{action:'admin_reset_password',student_id:id}});if(error||!data?.success){alert(data?.error||'تعذر إعادة التعيين.');return;}alert('كلمة المرور المؤقتة: '+data.temporary_password+'\nأرسلها للطالب عبر واتساب. سيُطلب منه تغييرها عند أول دخول. تظهر مرة واحدة فقط.');}
+async function adminResetStudentPassword(id){
+  if(!window.__isAcademyAdmin||!id)return;
+  const st=(window.__academyStudents||[]).find(x=>x.id===id);
+  if(!st||!confirm('سيتم إلغاء كلمة الطالب الحالية وإنشاء كلمة مؤقتة جديدة. هل تريد المتابعة؟'))return;
+  const {data,error}=await db.functions.invoke('student-auth',{body:{action:'admin_reset_password',student_id:id}});
+  if(error||!data?.success){alert(data?.error||'تعذر إعادة التعيين.');return;}
+  const code=String(data.temporary_password||'');
+  const rawPhone=String(st.phone||'').replace(/\D/g,'');
+  let waPhone=rawPhone;
+  if(waPhone.startsWith('0'))waPhone='964'+waPhone.slice(1);
+  else if(!waPhone.startsWith('964'))waPhone='964'+waPhone;
+  const message='مرحباً '+(st.full_name||'')+'، هذه كلمة المرور المؤقتة الخاصة بحسابك في منصة أ. ذوالفقار التعليمية: '+code+' . يرجى تسجيل الدخول وتغيير كلمة المرور مباشرة.';
+  if(!rawPhone){alert('تم إنشاء كلمة المرور المؤقتة: '+code+'\nلا يوجد رقم هاتف محفوظ لهذا الطالب.');return;}
+  const waUrl='https://wa.me/'+waPhone+'?text='+encodeURIComponent(message);
+  const waTab=window.open(waUrl,'_blank','noopener,noreferrer');
+  if(!waTab){alert('تم إنشاء كلمة المرور المؤقتة: '+code+'\nتعذر فتح واتساب تلقائياً. افتح الرابط التالي لإرسالها: '+waUrl);return;}
+  alert('تم إنشاء كلمة المرور وفتح محادثة الطالب في واتساب. راجع الرسالة واضغط إرسال بنفسك.');
+}
 
 async function deleteStudentPermanently(studentId) {
   if (!window.__isAcademyAdmin || !studentId) return;
