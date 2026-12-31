@@ -25,6 +25,7 @@ function go(id) {
   if (window.__mustChangeTempPassword && id !== 'account') { id = 'account'; toast('غيّر كلمة المرور المؤقتة أولاً.'); }
   if (id === 'admin' && !window.__isAcademyAdmin) id = 'adminLogin';
   const target = $(id);
+  document.body.classList.toggle('student-entry-mode', id === 'account');
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('hidden', x.id !== id));
   document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('selected', x.dataset.page === id));
   if (id === 'courses') { activeCourseStage = null; loadCourses(); }
@@ -150,7 +151,10 @@ function setStudentUI(loggedIn) {
   $('studentSignIn').classList.toggle('hidden', loggedIn);
   $('studentSignUp').classList.toggle('hidden', loggedIn);
   $('studentDashboard')?.classList.toggle('hidden', !loggedIn);
-  if (loggedIn) loadStudentDashboard();
+  if (loggedIn) {
+    loadStudentDashboard();
+    go('home');
+  }
 }
 
 async function loadStudentDashboard() {
@@ -2438,3 +2442,53 @@ setupAcademyExams();
       });
     }).catch(()=>{});
   });})();
+
+
+// Student-first entry: preserve the existing Supabase session and route by verified role.
+(async function initializeAcademyEntry() {
+  if (window.location.hash.includes('type=recovery')) return;
+  try {
+    const { data: sessionData, error: sessionError } = await db.auth.getSession();
+    if (sessionError) throw sessionError;
+    const session = sessionData?.session;
+    if (!session?.user?.id) {
+      go('account');
+      return;
+    }
+    const { data: profile, error: profileError } = await db.from('profiles')
+      .select('role,approval_status,must_change_password')
+      .eq('id', session.user.id).maybeSingle();
+    if (profileError || !profile) {
+      await db.auth.signOut({ scope: 'local' });
+      go('account');
+      return;
+    }
+    if (profile.role === 'admin' && await currentAdmin()) {
+      window.__isAcademyAdmin = true;
+      syncAdminEntry();
+      go('admin');
+      showAdminSection('home');
+      await loadAdminData();
+      return;
+    }
+    if (profile.role === 'student' && profile.approval_status === 'approved' && !profile.must_change_password) {
+      window.__mustChangeTempPassword = false;
+      setStudentUI(true);
+      await loadAcademyNotifications();
+      return;
+    }
+    if (profile.role === 'student' && profile.must_change_password) {
+      window.__mustChangeTempPassword = true;
+      $('studentResetBox')?.classList.remove('hidden');
+      $('studentStatus').textContent = 'يجب تغيير كلمة المرور المؤقتة قبل استخدام المنصة.';
+    } else if (profile.role === 'student' && profile.approval_status !== 'approved') {
+      $('studentStatus').textContent = profile.approval_status === 'rejected'
+        ? 'تم رفض طلب حسابك. يرجى التواصل مع الإدارة.'
+        : 'حسابك بانتظار موافقة الإدارة.';
+    }
+    go('account');
+  } catch (error) {
+    console.error('academy entry initialization failed', error);
+    go('account');
+  }
+})();
