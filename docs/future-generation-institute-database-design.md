@@ -3,9 +3,11 @@
 الحالة: تصميم فقط، لم يُنفّذ على Supabase ولم تُنشأ جداول في قاعدة الإنتاج.
 
 ## مبادئ التصميم
+- صفحة تعريف المعهد يمكن أن تكون عامة، لكن إرسال استمارة التسجيل يتطلب جلسة مصادقة للمنصة.
+- لا نكرر حسابات المستخدمين: `institute_memberships.user_id` يشير إلى حساب المنصة الحالي.
 - جميع جداول المعهد مستقلة عن جداول الأكاديمية الحالية.
 - لا نغيّر `profiles.role` ولا نستخدمه لتحديد دور المعهد.
-- ربط المستخدم بحساب المنصة عبر `auth.users.id` عند توفر حساب، مع السماح بطلب تسجيل أولي ينتظر مراجعة الإدارة.
+- كل طلب تسجيل طالب يُنشأ بعد المصادقة بحساب المنصة الحالي، ويرتبط إلزامياً بـ `auth.users.id`؛ لا ننشئ حساب Auth منفصلاً للمعهد ولا نقبل طلب طالب مجهول.
 - كل جدول مكشوف عبر Data API يحتاج GRANT صريحاً وRLS وسياسات مبنية على هوية المستخدم.
 - لا نعتمد على إخفاء الواجهة كوسيلة حماية.
 - السجلات المالية تاريخية وغير قابلة للحذف الصامت؛ التصحيح يكون بقيد عكسي أو تسوية موثقة.
@@ -14,7 +16,8 @@
 
 ### الهوية والقبول
 1. `institute_memberships`
-   - `id`, `user_id` (nullable قبل ربط الحساب), `membership_type` (student/teacher/guardian/employee), `status` (pending/approved/rejected/suspended/archived), `created_at`, `approved_by`, `approved_at`.
+   - `id`, `user_id` (NOT NULL ويرتبط بـ `auth.users.id`), `membership_type` (student/teacher/guardian/employee), `status` (pending/approved/rejected/suspended/archived), `created_at`, `approved_by`, `approved_at`.
+   - طلب الطالب يُنشأ بحالة `pending`؛ موافقة المدير هي التي تفعّل عضوية المعهد، ولا تغيّر عضوية الأكاديمية.
    - قيد يمنع تكرار العضوية النشطة لنفس المستخدم ونوع العضوية.
 2. `institute_student_profiles`
    - `membership_id`, `full_name`, `school_name`, `stage` (sixth_preparatory/third_intermediate), `gender` (boys/girls), `academic_branch`, `phone`, `governorate`, `district`, `neighborhood`, `street`, `nearest_landmark`, `home_address`, `guardian_name`, `guardian_phone`, `transport_required`.
