@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#102746">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>GEEL AL-MUSTAQBAL INSTITUTE | لوحة الإدارة</title>
-  <link rel="stylesheet" href="institute.css?v=1">
+  <link rel="stylesheet" href="institute.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -15,30 +15,106 @@
       <div class="brand-mark">🏫</div>
       <h1>معهد جيل المستقبل</h1>
       <p id="accessMessage">جارٍ التحقق من صلاحية الدخول...</p>
+      <a class="back-link" href="index.html">العودة إلى المنصة</a>
     </section>
   </main>
+
   <div id="instituteApp" class="app-shell hidden" aria-hidden="true">
     <header class="topbar">
       <a class="back-link" href="index.html">← العودة إلى المنصة</a>
       <div class="brand-copy"><span>GEEL AL-MUSTAQBAL INSTITUTE</span><h1>معهد جيل المستقبل</h1></div>
-      <div class="private-label">🔒 لوحة خاصة بالمدير</div>
+      <div class="private-label">🔒 لوحة مدير المعهد</div>
     </header>
+
     <section class="welcome">
-      <div><span class="eyebrow">INSTITUTE MANAGEMENT</span><h2>أهلاً بك في إدارة المعهد</h2><p>مساحة إدارية مستقلة لتنظيم شؤون المعهد، دون التأثير على حسابات الطلاب أو وظائف الأكاديمية التعليمية.</p></div>
-      <div class="welcome-icon">✦</div>
+      <div><span class="eyebrow">INSTITUTE MANAGEMENT</span><h2>لوحة إدارة المعهد</h2><p>مركز موحد لمتابعة التسجيلات والطلاب والمدرسين والمواد والحسابات، مع فصل كامل عن بيانات الأكاديمية.</p></div>
+      <div class="welcome-icon" aria-hidden="true">✦</div>
     </section>
-    <section class="section-heading"><div><h2>أقسام الإدارة</h2><p>الهيكل الأولي — سنفعّل كل قسم على مراحل بعد تثبيت الصلاحيات.</p></div><span class="status-pill">خاص · المدير فقط</span></section>
-    <section class="module-grid" aria-label="أقسام إدارة المعهد">
-      <article class="module-card"><span class="module-icon">👥</span><h3>إدارة الطلاب</h3><p>ملفات الطلاب، بيانات التسجيل، المرحلة، الشعبة والحالة الدراسية.</p><span class="module-state">قيد التجهيز</span></article>
-      <article class="module-card"><span class="module-icon">👨‍🏫</span><h3>إدارة المدرسين</h3><p>ملف كل مدرس، المادة، الجدول، عدد الطلاب والمستحقات.</p><span class="module-state">قيد التجهيز</span></article>
-      <article class="module-card"><span class="module-icon">🏷️</span><h3>المواد والشُعب</h3><p>تنظيم الصفوف والمراحل والمواد والشُعب والجداول الدراسية.</p><span class="module-state">قيد التجهيز</span></article>
-      <article class="module-card"><span class="module-icon">💰</span><h3>الحسابات والاشتراكات</h3><p>الأقساط المستحقة والمدفوعة، النقدي والتحويلات، وحسابات المدرسين.</p><span class="module-state">قيد التجهيز</span></article>
-      <article class="module-card"><span class="module-icon">🧾</span><h3>وصولات القبض والطباعة</h3><p>إصدار وصل مرقّم، حفظ تفاصيل القبض، وتجهيزه للطباعة الحرارية أو الورقية.</p><span class="module-state">قيد التجهيز</span></article>
-      <article class="module-card"><span class="module-icon">📊</span><h3>التقارير والإحصائيات</h3><p>ملخص التسجيلات والإيرادات والمبالغ المتبقية ومستحقات الكادر.</p><span class="module-state">قيد التجهيز</span></article>
+
+    <section class="manager-notice">
+      <strong>نسخة واجهة قيد البناء</strong>
+      <p>الأرقام والسجلات غير مربوطة بقاعدة البيانات بعد. لن تظهر بيانات فعلية ولن تُحفظ أي تغييرات من هذه الواجهة حالياً.</p>
     </section>
-    <section class="safety-note"><strong>ملاحظة حماية</strong><p>هذه المرحلة تعرض الهيكل الإداري فقط. لم نربطها بعد ببيانات الطلاب أو جداول الأكاديمية، ولم ننشئ أو نعدّل أي جدول في قاعدة البيانات. ستُضاف بيانات المعهد في جداول مستقلة بصلاحيات مدير فقط.</p></section>
+
+    <section class="manager-metrics" aria-label="ملخص المعهد">
+      <article><span>طلبات التسجيل الجديدة</span><b>—</b><small>بانتظار ربط البيانات</small></article>
+      <article><span>الطلاب المقبولون</span><b>—</b><small>بانتظار ربط البيانات</small></article>
+      <article><span>المدرسون</span><b>—</b><small>بانتظار ربط البيانات</small></article>
+      <article><span>المقبوضات هذا الشهر</span><b>—</b><small>لا توجد بيانات مالية متصلة</small></article>
+    </section>
+
+    <div class="manager-layout">
+      <nav class="manager-nav" aria-label="أقسام إدارة المعهد">
+        <button class="manager-nav-item active" data-panel="overview">نظرة عامة</button>
+        <button class="manager-nav-item" data-panel="applications">طلبات التسجيل <span>مراجعة</span></button>
+        <button class="manager-nav-item" data-panel="students">الطلاب</button>
+        <button class="manager-nav-item" data-panel="teachers">المدرسون</button>
+        <button class="manager-nav-item" data-panel="academic">المواد والشُعب</button>
+        <button class="manager-nav-item" data-panel="finance">الاشتراكات والحسابات</button>
+        <button class="manager-nav-item" data-panel="receipts">وصولات القبض</button>
+        <button class="manager-nav-item" data-panel="expenses">المصروفات والرواتب</button>
+        <button class="manager-nav-item" data-panel="reports">التقارير</button>
+      </nav>
+
+      <main class="manager-content">
+        <section class="manager-panel" id="panel-overview">
+          <div class="manager-panel-heading"><div><h2>نظرة عامة</h2><p>ملخص عمل المعهد ومؤشرات الإدارة.</p></div></div>
+          <div class="manager-shortcuts">
+            <button data-open-panel="applications"><b>طلبات التسجيل</b><small>مراجعة الطلبات وقبولها أو رفضها</small></button>
+            <button data-open-panel="students"><b>ملفات الطلاب</b><small>البيانات الدراسية والشُعب والمواد</small></button>
+            <button data-open-panel="finance"><b>الحسابات</b><small>الأقساط والمقبوضات ومستحقات المدرسين</small></button>
+            <button data-open-panel="reports"><b>التقارير</b><small>ملخصات مالية وإدارية قابلة للطباعة</small></button>
+          </div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-applications">
+          <div class="manager-panel-heading"><div><h2>طلبات التسجيل</h2><p>الطلبات الجديدة للسنة الدراسية في المعهد فقط.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-filter-row"><input type="search" placeholder="بحث باسم الطالب أو الهاتف" disabled><select disabled><option>كل الحالات</option><option>قيد المراجعة</option><option>مقبول</option><option>مرفوض</option></select></div>
+          <div class="manager-empty"><b>لا توجد بيانات متصلة حالياً</b><p>سيظهر هنا طلب المعهد المستقل بعد ربط جداول التسجيل ومراجعة الصلاحيات.</p></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-students">
+          <div class="manager-panel-heading"><div><h2>إدارة الطلاب</h2><p>ملفات طلاب المعهد المقبولين فقط، دون استيراد طلاب الأكاديمية.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-filter-row"><input type="search" placeholder="ابحث عن طالب..." disabled><select disabled><option>كل المراحل</option><option>السادس الإعدادي</option><option>الثالث المتوسط</option></select></div>
+          <div class="manager-empty"><b>سجلات الطلاب لم تُفعّل بعد</b><p>سيُنشأ ملف المعهد بعد قبول طلب مستقل من الإدارة.</p></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-teachers">
+          <div class="manager-panel-heading"><div><h2>إدارة المدرسين</h2><p>ربط كل مدرس بمواده وطلابه الفعليين ومستحقاته.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-empty"><b>قائمة المدرسين غير متصلة بعد</b><p>سيكون لكل مدرس ملف مستقل ومواد وطلاب مرتبطون به.</p></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-academic">
+          <div class="manager-panel-heading"><div><h2>المواد والشُعب</h2><p>تنظيم المراحل والمواد والمدرسين والشُعب.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-info-grid"><article><b>السادس الإعدادي</b><p>بنين وبنات · وزاري</p></article><article><b>الثالث المتوسط</b><p>بنين وبنات · وزاري</p></article><article><b>سعة الشعبة الافتراضية</b><p>25 طالباً</p></article><article><b>اختيار المدرس</b><p>لكل مادة بصورة مستقلة</p></article></div>
+          <div class="manager-empty"><b>إعدادات المواد والشُعب لم تُربط بعد</b><p>هذه معلومات تنظيمية معتمدة وليست سجلات فعلية.</p></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-finance">
+          <div class="manager-panel-heading"><div><h2>الاشتراكات والحسابات</h2><p>المقبوض فعلياً، المتبقي، وحصص المعهد والمدرسين.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-info-grid"><article><b>حصة المدرسين</b><p>60% من المبالغ المقبوضة</p></article><article><b>حصة المعهد</b><p>40% من المبالغ المقبوضة</p></article><article><b>سعر المادة الافتراضي</b><p>200,000 د.ع شهرياً</p></article><article><b>المقدمة الافتراضية</b><p>100,000 د.ع وتُحتسب ضمن الاشتراك</p></article></div>
+          <div class="manager-empty"><b>لا توجد حركات مالية متصلة</b><p>لن تُحتسب مستحقات المدرسين على مبالغ غير مقبوضة.</p></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-receipts">
+          <div class="manager-panel-heading"><div><h2>وصولات القبض</h2><p>وصل مرقّم لكل دفعة مع إمكانية الطباعة.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-info-grid"><article><b>طرق الدفع</b><p>نقداً أو Mastercard</p></article><article><b>بيانات الوصل</b><p>الطالب، المبلغ، المواد، التاريخ، المستلم</p></article></div>
+          <div class="manager-empty"><b>إصدار الوصولات غير مفعّل بعد</b><p>سيُربط لاحقاً بدفتر الصندوق والطابعة، مع رقم تسلسلي وسجل تدقيق.</p></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-expenses">
+          <div class="manager-panel-heading"><div><h2>المصروفات والرواتب</h2><p>مصروفات التشغيل تُخصم من حصة المعهد فقط.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-empty"><b>سجل المصروفات غير متصل بعد</b><p>ستُحفظ الرواتب والمصروفات والمدفوع والمتبقي لكل شهر دون تغيير السجلات السابقة.</p></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-reports">
+          <div class="manager-panel-heading"><div><h2>التقارير والإحصائيات</h2><p>تقارير إدارية ومالية حسب اليوم والشهر والسنة.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-empty"><b>التقارير تنتظر ربط البيانات</b><p>ستتوفر لاحقاً إمكانية التصفية والطباعة والتصدير إلى Excel.</p></div>
+        </section>
+      </main>
+    </div>
     <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
   </div>
-  <script src="institute.js?v=1"></script>
+  <script src="institute.js?v=2"></script>
 </body>
 </html>
