@@ -239,6 +239,7 @@ function chooseStudentSignupMethod(method){
 $('studentChooseEmail').onclick=()=>chooseStudentSignupMethod('email');
 $('studentChooseUsername').onclick=()=>chooseStudentSignupMethod('username');
 $('studentBackToMethods').onclick=()=>{$('studentSignupDetails').classList.add('hidden');studentSignupMethod=null;};
+$('studentSignupSuccessContinue').onclick=()=>{ $('studentSignupSuccess').classList.add('hidden'); document.getElementById('studentDashboard')?.scrollIntoView({behavior:'smooth',block:'start'}); };
 $('studentSignUp').onclick=async()=>{
   const b=$('studentSignUp');
   const normalizePhoneDigits = value => String(value || '').replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) >= 0x6f0 ? digit.charCodeAt(0)-0x6f0 : digit.charCodeAt(0)-0x660)).replace(/[^0-9]/g, '');
@@ -280,9 +281,12 @@ $('studentSignUp').onclick=async()=>{
         $('studentStatus').textContent='تم إنشاء الحساب. غيّر كلمة المرور المؤقتة للمتابعة.';
         return;
       }
-      $('studentStatus').textContent='أهلاً بك '+(profile.full_name||'في الأكاديمية')+'، تم تسجيل دخولك بنجاح.';
+      $('studentStatus').textContent='تم إنشاء الحساب وتسجيل الدخول بنجاح.';
+      $('studentSignupSuccessName').textContent=profile.full_name||'طالبنا العزيز';
+      $('studentSignupSuccess').classList.remove('hidden');
       setStudentUI(true);
       go('account');
+      requestAnimationFrame(()=>requestAnimationFrame(()=> $('studentSignupSuccess').scrollIntoView({behavior:'auto',block:'start'})));
       await loadAcademyNotifications();
       await loadExamCenter();
     }else{
