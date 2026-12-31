@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102746"><meta name="description" content="التعريف والتسجيل في GEEL AL-MUSTAQBAL INSTITUTE">
+<title>GEEL AL-MUSTAQBAL INSTITUTE | معهد جيل المستقبل</title>
+<link rel="stylesheet" href="institute.css?v=2">
+</head>
+<body>
+<main class="portal-shell">
+<header class="portal-header">
+<a class="back-link" href="index.html">← العودة إلى المنصة</a>
+<div class="brand-copy"><span>GEEL AL-MUSTAQBAL INSTITUTE</span><h1>معهد جيل المستقبل</h1></div>
+</header>
+<section class="portal-hero">
+<div class="portal-hero-copy"><span class="eyebrow">YOUR NEXT STEP STARTS HERE</span><h2>مستقبلك يبدأ من هنا</h2><p>بوابتك للتسجيل ومتابعة رحلتك الدراسية في معهد جيل المستقبل.</p><span class="portal-note">التسجيل متاح حالياً للصف السادس الإعدادي والثالث المتوسط.</span></div>
+<div class="welcome-icon" aria-hidden="true">✦</div>
+</section>
+<section class="portal-section">
+<h2>اختر استمارة التسجيل المناسبة</h2>
+<p>حدد المرحلة والجنس حتى نوجّهك إلى الاستمارة الصحيحة.</p>
+<div class="portal-choice-grid">
+<a class="portal-choice" href="index.html#studentLogin" data-choice="sixth_boys"><span>👨‍🎓</span><strong>السادس الإعدادي</strong><small>بنين</small><b>التسجيل ←</b></a>
+<a class="portal-choice" href="index.html#studentLogin" data-choice="sixth_girls"><span>👩‍🎓</span><strong>السادس الإعدادي</strong><small>بنات</small><b>التسجيل ←</b></a>
+<a class="portal-choice" href="index.html#studentLogin" data-choice="third_boys"><span>🎓</span><strong>الثالث المتوسط</strong><small>بنين</small><b>التسجيل ←</b></a>
+<a class="portal-choice" href="index.html#studentLogin" data-choice="third_girls"><span>📚</span><strong>الثالث المتوسط</strong><small>بنات</small><b>التسجيل ←</b></a>
+</div>
+</section>
+<section class="portal-steps">
+<h2>شلون يتم التسجيل؟</h2>
+<ol><li>إذا ما عندك حساب، أنشئ حساباً في المنصة أولاً.</li><li>استخدم حساب المنصة نفسه للدخول إلى خدمات المعهد.</li><li>املأ استمارة المعهد بعد تفعيل التسجيل الإلكتروني.</li><li>تراجع الإدارة طلبك، وبعد الموافقة يتم تنظيم الشعبة والمواد.</li></ol>
+</section>
+<section class="portal-alert"><strong>تنبيه مهم</strong><p>إنشاء حساب بالمنصة لا يعني قبولك في المعهد تلقائياً. قبول المعهد وعضويته مستقلان ويخضعان لمراجعة الإدارة.</p></section>
+<footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
+</main>
+<script>
+document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{try{sessionStorage.setItem('geelInstituteChoice',link.dataset.choice)}catch(_){}}));
+</script>
+</body></html>
