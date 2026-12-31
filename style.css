@@ -1770,3 +1770,5 @@ body.student-entry-mode #account .student-dashboard-shortcuts{display:grid;grid-
  body.student-entry-mode #installAcademyButton{display:none!important;}
  body.student-entry-mode #account .loginbox{padding:20px 16px;border-radius:19px;}
 }
+
+body.student-entry-mode>footer{display:none!important;}
