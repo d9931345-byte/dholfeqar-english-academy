@@ -24,7 +24,9 @@ function scrollToAcademyTarget(element, behavior='smooth') {
 function go(id) {
   if (window.__mustChangeTempPassword && id !== 'account') { id = 'account'; toast('غيّر كلمة المرور المؤقتة أولاً.'); }
   if (id === 'admin' && !window.__isAcademyAdmin) id = 'adminLogin';
+  if (id === 'studentHome' && !window.__isAcademyStudent) id = 'account';
   const target = $(id);
+  document.body.classList.toggle('student-entry-mode', id === 'account');
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('hidden', x.id !== id));
   document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('selected', x.dataset.page === id));
   if (id === 'courses') { activeCourseStage = null; loadCourses(); }
@@ -69,7 +71,7 @@ function showAdminSection(section) {
 window.showAdminSection = showAdminSection;
 
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
-$('loginTop').onclick=()=>go('account');
+$('loginTop').onclick=()=>go(window.__isAcademyStudent ? 'studentHome' : 'account');
 // Remember this browser/app as an owner device after a verified admin login.
 // This marker only controls the shortcut's visibility; Supabase still verifies admin access.
 const ADMIN_DEVICE_KEY='academy_admin_device_access';
@@ -143,14 +145,20 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function setStudentUI(loggedIn) {
+  window.__isAcademyStudent = !!loggedIn;
   if (loggedIn) startStudentSessionGuard(); else stopStudentSessionGuard();
   // Keep owner-only admin shortcut available only on the activated device.
   syncAdminEntry();
+  $('studentNavLink')?.classList.toggle('hidden', !loggedIn);
+  $('loginTop').textContent = loggedIn ? 'لوحتي' : 'دخول الطالب';
   $('studentLogout').classList.toggle('hidden', !loggedIn);
   $('studentSignIn').classList.toggle('hidden', loggedIn);
   $('studentSignUp').classList.toggle('hidden', loggedIn);
   $('studentDashboard')?.classList.toggle('hidden', !loggedIn);
-  if (loggedIn) loadStudentDashboard();
+  if (loggedIn) {
+    loadStudentDashboard();
+    go('studentHome');
+  }
 }
 
 async function loadStudentDashboard() {
@@ -371,6 +379,7 @@ $('studentLogout').onclick = async () => {
   }
 
   setStudentUI(false);
+  go('account');
   $('notificationToggle')?.classList.add('hidden');
   $('notificationPanel')?.classList.add('hidden');
   unsubscribeAcademyNotifications();
@@ -2438,3 +2447,53 @@ setupAcademyExams();
       });
     }).catch(()=>{});
   });})();
+
+
+// Student-first entry: preserve the existing Supabase session and route by verified role.
+(async function initializeAcademyEntry() {
+  if (window.location.hash.includes('type=recovery')) return;
+  try {
+    const { data: sessionData, error: sessionError } = await db.auth.getSession();
+    if (sessionError) throw sessionError;
+    const session = sessionData?.session;
+    if (!session?.user?.id) {
+      go('account');
+      return;
+    }
+    const { data: profile, error: profileError } = await db.from('profiles')
+      .select('role,approval_status,must_change_password')
+      .eq('id', session.user.id).maybeSingle();
+    if (profileError || !profile) {
+      await db.auth.signOut({ scope: 'local' });
+      go('account');
+      return;
+    }
+    if (profile.role === 'admin' && await currentAdmin()) {
+      window.__isAcademyAdmin = true;
+      syncAdminEntry();
+      go('admin');
+      showAdminSection('home');
+      await loadAdminData();
+      return;
+    }
+    if (profile.role === 'student' && profile.approval_status === 'approved' && !profile.must_change_password) {
+      window.__mustChangeTempPassword = false;
+      setStudentUI(true);
+      await loadAcademyNotifications();
+      return;
+    }
+    if (profile.role === 'student' && profile.must_change_password) {
+      window.__mustChangeTempPassword = true;
+      $('studentResetBox')?.classList.remove('hidden');
+      $('studentStatus').textContent = 'يجب تغيير كلمة المرور المؤقتة قبل استخدام المنصة.';
+    } else if (profile.role === 'student' && profile.approval_status !== 'approved') {
+      $('studentStatus').textContent = profile.approval_status === 'rejected'
+        ? 'تم رفض طلب حسابك. يرجى التواصل مع الإدارة.'
+        : 'حسابك بانتظار موافقة الإدارة.';
+    }
+    go('account');
+  } catch (error) {
+    console.error('academy entry initialization failed', error);
+    go('account');
+  }
+})();
