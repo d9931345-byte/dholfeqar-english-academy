@@ -282,6 +282,7 @@ $('studentSignUp').onclick=async()=>{
       }
       $('studentStatus').textContent='أهلاً بك '+(profile.full_name||'في الأكاديمية')+'، تم تسجيل دخولك بنجاح.';
       setStudentUI(true);
+      go('account');
       await loadAcademyNotifications();
       await loadExamCenter();
     }else{
