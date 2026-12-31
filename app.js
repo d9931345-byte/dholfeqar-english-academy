@@ -375,6 +375,7 @@ $('studentLogout').onclick = async () => {
   }
 
   setStudentUI(false);
+  go('account');
   $('notificationToggle')?.classList.add('hidden');
   $('notificationPanel')?.classList.add('hidden');
   unsubscribeAcademyNotifications();
