@@ -1,22 +1,17 @@
 -- REVIEW-ONLY SQL DESIGN for institute applications and memberships.
 -- DO NOT RUN ON PRODUCTION.
--- Institute teaching is in-person. No paid online lesson entitlement is designed here.
--- Assumptions:
---   * Existing academy tables and profiles remain untouched.
---   * Supabase Auth is shared only for authentication (auth.users.id).
---   * Institute admin authorization is provisioned server-side in app_metadata:
---       { "institute_role": "admin" }
---     Never trust user_metadata for authorization.
---   * academic_year is explicitly selected by institute management.
---   * Paid lesson access is granted per student-subject after verified receipt.
---   * Storage bucket and lesson source tables must be inspected before Storage RLS is authored.
+-- Institute teaching is in-person; no paid online lesson entitlement is designed.
+-- Existing academy tables and profiles remain untouched.
+-- Authentication uses the platform's existing auth.users identity.
+-- Institute administrator authorization uses public.institute_admins and
+-- public.is_institute_admin(); it does not use profiles.role or app_metadata.
 
 begin;
 
 create schema if not exists institute_private;
 revoke all on schema institute_private from public, anon, authenticated;
 
--- Helper reads trusted app_metadata only. No SECURITY DEFINER.
+-- Documentation-aligned helper. The production table was provisioned separately.
 create or replace function public.is_institute_admin()
 returns boolean
 language sql
@@ -24,10 +19,13 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select coalesce((auth.jwt() -> 'app_metadata' ->> 'institute_role') = 'admin', false);
+  select exists (
+    select 1 from public.institute_admins ia
+    where ia.user_id = (select auth.uid())
+  );
 $$;
 
-revoke all on function public.is_institute_admin() from public;
+revoke all on function public.is_institute_admin() from public, anon;
 grant execute on function public.is_institute_admin() to authenticated;
 
 create table if not exists public.institute_applications (
@@ -42,10 +40,8 @@ create table if not exists public.institute_applications (
   home_address text not null,
   guardian_name text not null,
   guardian_phone text not null,
-  requested_subjects jsonb not null default '[]'::jsonb
-    check (jsonb_typeof(requested_subjects) = 'array'),
-  status text not null default 'pending'
-    check (status in ('pending','approved','rejected','withdrawn')),
+  requested_subjects jsonb not null default '[]'::jsonb check (jsonb_typeof(requested_subjects) = 'array'),
+  status text not null default 'pending' check (status in ('pending','approved','rejected','withdrawn')),
   submitted_at timestamptz not null default now(),
   reviewed_by uuid references auth.users(id),
   reviewed_at timestamptz,
@@ -56,18 +52,11 @@ create table if not exists public.institute_applications (
     (track like 'sixth_%' and academic_branch in ('scientific','literary'))
     or (track like 'third_%' and academic_branch is null)
   ),
-  check (
-    (status = 'pending' and reviewed_by is null and reviewed_at is null)
-    or (status <> 'pending')
-  )
+  check ((status = 'pending' and reviewed_by is null and reviewed_at is null) or status <> 'pending')
 );
 
--- A user may submit again after a rejected/withdrawn application, but cannot
--- have two simultaneously pending applications for the same academic year.
 create unique index if not exists institute_one_pending_application_per_year
-  on public.institute_applications(user_id, academic_year)
-  where status = 'pending';
-
+  on public.institute_applications(user_id, academic_year) where status = 'pending';
 create index if not exists institute_applications_status_year_idx
   on public.institute_applications(status, academic_year, submitted_at desc);
 
@@ -77,8 +66,7 @@ create table if not exists public.institute_memberships (
   application_id uuid not null unique references public.institute_applications(id) on delete restrict,
   academic_year text not null,
   membership_type text not null check (membership_type in ('student','teacher','guardian','employee')),
-  status text not null default 'approved'
-    check (status in ('approved','suspended','archived')),
+  status text not null default 'approved' check (status in ('approved','suspended','archived')),
   approved_by uuid not null references auth.users(id),
   approved_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
@@ -96,80 +84,48 @@ create table if not exists public.institute_student_subjects (
   created_at timestamptz not null default now(),
   check (ends_on is null or ends_on >= starts_on)
 );
-
 create index if not exists institute_student_subjects_student_idx
   on public.institute_student_subjects(student_membership_id, status);
 
--- RLS is enabled on every exposed table.
 alter table public.institute_applications enable row level security;
 alter table public.institute_memberships enable row level security;
 alter table public.institute_student_subjects enable row level security;
 
--- Explicit Data API grants. RLS remains the row-level authorization boundary.
 grant select, insert, update on public.institute_applications to authenticated;
-grant select on public.institute_memberships to authenticated;
-grant select on public.institute_student_subjects to authenticated;
+grant select on public.institute_memberships, public.institute_student_subjects to authenticated;
 
--- Applicants can create and read only their own applications.
-create policy institute_applications_insert_own
-on public.institute_applications
-for insert to authenticated
-with check (
-  user_id = (select auth.uid())
-  and status = 'pending'
-  and reviewed_by is null
-  and reviewed_at is null
+create policy institute_applications_insert_own on public.institute_applications
+for insert to authenticated with check (
+  user_id = (select auth.uid()) and status = 'pending'
+  and reviewed_by is null and reviewed_at is null
 );
-
-create policy institute_applications_select_own_or_admin
-on public.institute_applications
-for select to authenticated
-using (user_id = (select auth.uid()) or (select public.is_institute_admin()));
-
--- Only trusted institute admins may review/change an application.
-create policy institute_applications_update_admin
-on public.institute_applications
-for update to authenticated
-using ((select public.is_institute_admin()))
+create policy institute_applications_select_own_or_admin on public.institute_applications
+for select to authenticated using (
+  user_id = (select auth.uid()) or (select public.is_institute_admin())
+);
+create policy institute_applications_update_admin on public.institute_applications
+for update to authenticated using ((select public.is_institute_admin()))
 with check ((select public.is_institute_admin()));
-
-create policy institute_memberships_select_own_or_admin
-on public.institute_memberships
-for select to authenticated
-using (user_id = (select auth.uid()) or (select public.is_institute_admin()));
-
-create policy institute_student_subjects_select_own_or_admin
-on public.institute_student_subjects
-for select to authenticated
-using (
-  (select public.is_institute_admin())
-  or exists (
-    select 1
-    from public.institute_memberships m
+create policy institute_memberships_select_own_or_admin on public.institute_memberships
+for select to authenticated using (
+  user_id = (select auth.uid()) or (select public.is_institute_admin())
+);
+create policy institute_student_subjects_select_own_or_admin on public.institute_student_subjects
+for select to authenticated using (
+  (select public.is_institute_admin()) or exists (
+    select 1 from public.institute_memberships m
     where m.id = institute_student_subjects.student_membership_id
       and m.user_id = (select auth.uid())
-      and m.membership_type = 'student'
-      and m.status = 'approved'
+      and m.membership_type = 'student' and m.status = 'approved'
   )
 );
 
--- No client INSERT/UPDATE/DELETE policies exist for memberships, subject links,
--- subject links. Those writes must be performed by a trusted server-side
--- workflow after admin authorization. Never expose the service_role key in the browser.
-
--- IMPORTANT follow-up work before implementation:
--- 1. Keep institute teaching in-person; do not create paid online lesson gates.
--- 2. Keep academy lesson tables, videos, enrollments and permissions unchanged.
--- 3. If free YouTube reviews are later added, create a separate
---    institute_review_resources table with RLS for approved institute students.
--- 4. YouTube unlisted links can be reshared; portal membership checks do not
---    prevent a viewer from sharing a copied link.
--- 5. Implement admin approval + membership creation as one trusted,
---    auditable transaction; do not let applicants set status or membership.
--- 6. Add immutable audit/receipt allocation records before finance integration.
--- 7. Test anonymous, academy-only, institute-applicant, approved student,
---    teacher, guardian, and admin scenarios.
--- 8. Newly created public tables may not be exposed automatically by the
---    Data API; review project Data API settings and explicit GRANTs.
+-- Membership and subject-link writes must be performed by trusted server-side
+-- workflows after approval. Never expose the service_role key in the browser.
+-- Before implementation: add audited approval, subject catalog, teacher links,
+-- immutable finance records and test anonymous/applicant/student/teacher/
+-- guardian/admin access. Keep academy content and permissions unchanged.
+-- Free YouTube review resources, if added later, must be separate; unlisted
+-- links can be reshared and do not provide exclusive technical protection.
 
 rollback;
