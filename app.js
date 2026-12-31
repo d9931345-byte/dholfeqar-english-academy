@@ -71,7 +71,7 @@ function showAdminSection(section) {
 window.showAdminSection = showAdminSection;
 
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
-$('loginTop').onclick=()=>go('account');
+$('loginTop').onclick=()=>go(window.__isAcademyStudent ? 'studentHome' : 'account');
 // Remember this browser/app as an owner device after a verified admin login.
 // This marker only controls the shortcut's visibility; Supabase still verifies admin access.
 const ADMIN_DEVICE_KEY='academy_admin_device_access';
@@ -150,6 +150,7 @@ function setStudentUI(loggedIn) {
   // Keep owner-only admin shortcut available only on the activated device.
   syncAdminEntry();
   $('studentNavLink')?.classList.toggle('hidden', !loggedIn);
+  $('loginTop').textContent = loggedIn ? 'لوحتي' : 'دخول الطالب';
   $('studentLogout').classList.toggle('hidden', !loggedIn);
   $('studentSignIn').classList.toggle('hidden', loggedIn);
   $('studentSignUp').classList.toggle('hidden', loggedIn);
