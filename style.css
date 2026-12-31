@@ -1739,3 +1739,13 @@ button:focus-visible,.course:focus-visible{
 .quick-admin-question-info>b{line-height:1.65}
 .quick-admin-row .quick-push-retry{margin-inline-start:8px}
 @media(max-width:560px){.quick-admin-row{flex-wrap:wrap}.quick-admin-row .quick-delete{margin-inline-start:auto}.quick-admin-row .quick-push-retry{margin-inline-start:50px}}
+
+/* New student registration success */
+.student-signup-success{margin:0 0 22px;padding:30px 24px;text-align:center;border:1px solid #a9e9bf;border-radius:24px;background:linear-gradient(145deg,#f0fff5,#e5faed);box-shadow:0 12px 30px rgba(22,163,74,.10);color:#173657}
+.student-signup-success .signup-success-check{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 14px;border-radius:50%;background:#16a34a;color:#fff;font-size:42px;font-weight:800;box-shadow:0 8px 18px rgba(22,163,74,.2)}
+.student-signup-success h2{margin:0 0 12px;font-size:clamp(21px,4vw,30px);line-height:1.6;color:#173657}
+.student-signup-success h2 strong{color:#b88925}
+.student-signup-success p{margin:8px auto;color:#53677e;line-height:1.9}
+.student-signup-success .signup-success-confirmation{color:#14753b;font-weight:800;font-size:1.08em}
+.student-signup-success .gold{margin-top:14px;min-width:210px}
+@media(max-width:600px){.student-signup-success{padding:24px 16px;border-radius:20px}.student-signup-success .gold{width:100%}}
