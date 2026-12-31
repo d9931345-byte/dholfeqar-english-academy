@@ -24,6 +24,7 @@ function scrollToAcademyTarget(element, behavior='smooth') {
 function go(id) {
   if (window.__mustChangeTempPassword && id !== 'account') { id = 'account'; toast('غيّر كلمة المرور المؤقتة أولاً.'); }
   if (id === 'admin' && !window.__isAcademyAdmin) id = 'adminLogin';
+  if (id === 'studentHome' && !window.__isAcademyStudent) id = 'account';
   const target = $(id);
   document.body.classList.toggle('student-entry-mode', id === 'account');
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('hidden', x.id !== id));
@@ -144,16 +145,18 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function setStudentUI(loggedIn) {
+  window.__isAcademyStudent = !!loggedIn;
   if (loggedIn) startStudentSessionGuard(); else stopStudentSessionGuard();
   // Keep owner-only admin shortcut available only on the activated device.
   syncAdminEntry();
+  $('studentNavLink')?.classList.toggle('hidden', !loggedIn);
   $('studentLogout').classList.toggle('hidden', !loggedIn);
   $('studentSignIn').classList.toggle('hidden', loggedIn);
   $('studentSignUp').classList.toggle('hidden', loggedIn);
   $('studentDashboard')?.classList.toggle('hidden', !loggedIn);
   if (loggedIn) {
     loadStudentDashboard();
-    go('home');
+    go('studentHome');
   }
 }
 
