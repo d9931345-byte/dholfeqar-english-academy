@@ -18,8 +18,9 @@
 <section class="application-card">
 <h2>طلب التسجيل في معهد جيل المستقبل</h2>
 <p class="application-intro">هذه معاينة أولية لحقول الاستمارة. اخترتَ المسار: <strong id="selectedTrack">لم يُحدد بعد</strong>.</p>
-<div class="draft-warning"><strong>تنبيه:</strong> الاستمارة حالياً قيد التجهيز ولا تحفظ أو ترسل أي بيانات. لن يُعتمد التسجيل إلا بعد تسجيل الدخول بحساب المنصة، وتفعيل الربط الآمن بقاعدة البيانات وموافقة الإدارة.</div>
-<form autocomplete="off">
+<div class="draft-warning" id="authNotice" role="status">جارٍ التحقق من تسجيل الدخول بحساب المنصة...</div>
+<div class="application-intro" id="authIdentity"></div>
+<form id="institutePreviewForm" autocomplete="off">
 <fieldset class="application-fieldset"><legend>المعلومات الدراسية والشخصية</legend><div class="application-grid">
 <div class="application-field"><label for="fullName">الاسم الرباعي</label><input id="fullName" placeholder="الاسم الكامل"></div>
 <div class="application-field"><label for="school">اسم المدرسة</label><input id="school" placeholder="اسم المدرسة"></div>
@@ -36,11 +37,12 @@
 <fieldset class="application-fieldset"><legend>المواد والمدرسون</legend><p class="application-intro">سيُتاح اختيار المواد والمدرس لكل مادة بعد تحميل قائمة المدرسين المعتمدة.</p><div class="application-grid">
 <div class="application-field full"><label for="subjects">المواد المطلوبة (معاينة فقط)</label><textarea id="subjects" placeholder="ستظهر هنا قائمة المواد وخيارات المدرسين لكل مادة بعد تفعيل التسجيل"></textarea></div>
 </div></fieldset>
-<div class="application-actions"><a class="primary-link" href="index.html#studentLogin">الانتقال إلى تسجيل الدخول</a><a class="secondary-link" href="institute-portal.html">العودة إلى بوابة المعهد</a></div>
+<div class="application-actions"><button class="primary-link" id="previewSubmit" type="button" disabled style="border:0;font:inherit;cursor:not-allowed;opacity:.55">إرسال طلب التسجيل</button><a class="secondary-link" id="loginLink" href="index.html#studentLogin">تسجيل الدخول إلى المنصة</a><a class="secondary-link" href="institute-portal.html">العودة إلى بوابة المعهد</a></div>
 </form>
 </section>
 <footer>GEEL AL-MUSTAQBAL INSTITUTE · DHOLFEQAR EDUCATIONAL PLATFORM</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const labels={sixth_boys:'السادس الإعدادي — بنين',sixth_girls:'السادس الإعدادي — بنات',third_boys:'الثالث المتوسط — بنين',third_girls:'الثالث المتوسط — بنات'};
 const choice=new URLSearchParams(location.search).get('choice')||'';
@@ -49,6 +51,38 @@ if(choice.startsWith('sixth_'))document.getElementById('stage').value='السا�
 if(choice.startsWith('third_'))document.getElementById('stage').value='الثالث المتوسط';
 if(choice.endsWith('_boys'))document.getElementById('gender').value='بنين';
 if(choice.endsWith('_girls'))document.getElementById('gender').value='بنات';
-document.querySelector('form').addEventListener('submit',event=>event.preventDefault());
+const authNotice=document.getElementById('authNotice');
+const form=document.getElementById('institutePreviewForm');
+const submit=document.getElementById('previewSubmit');
+const loginLink=document.getElementById('loginLink');
+form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);
+(async()=>{
+ try{
+  const client=window.supabase.createClient('https://zgaedqrrbneesvlsuylp.supabase.co','sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV');
+  const {data:{session},error}=await client.auth.getSession();
+  if(error)throw error;
+  if(!session?.user){
+   authNotice.textContent='حتى تتابع استمارة المعهد، سجّل الدخول أولاً بحسابك في المنصة. لا تُرسل أي بيانات من هذه الصفحة.';
+   loginLink.classList.remove('hidden');
+   return;
+  }
+  const {data:profile,error:profileError}=await client.from('profiles').select('full_name,role,approval_status').eq('id',session.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  if(!profile||profile.role!=='student'||profile.approval_status!=='approved'){
+   authNotice.textContent='تم العثور على جلسة دخول، لكن يجب أن يكون حساب الطالب موافقاً عليه في المنصة قبل متابعة خدمات المعهد.';
+   return;
+  }
+  authNotice.textContent='تم التحقق من دخولك إلى المنصة. هذه معاينة للحقول فقط؛ إرسال الطلب غير مفعّل بعد لحين تجهيز قاعدة بيانات المعهد وصلاحياتها.';
+  document.getElementById('authIdentity').textContent='الحساب الحالي: '+(profile.full_name||'طالب مسجل');
+  form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=false);
+  submit.disabled=true;
+  loginLink.classList.add('hidden');
+ }catch(err){
+  authNotice.textContent='تعذر التحقق من جلسة الدخول حالياً. ارجع إلى المنصة وسجّل الدخول من جديد.';
+  console.error('Institute application auth check failed',err);
+ }
+})();
+form.addEventListener('submit',event=>event.preventDefault());
+submit.addEventListener('click',()=>{authNotice.textContent='إرسال الطلب غير مفعّل بعد. لم يتم حفظ أي بيانات.';});
 </script>
 </body></html>
