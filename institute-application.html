@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102746">
+<title>استمارة الطالب | معهد جيل المستقبل</title>
+<link rel="stylesheet" href="institute.css?v=3">
+<style>
+.application-shell{max-width:900px;margin:auto;padding:20px 18px 40px}.application-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px}.application-card h2{color:var(--navy);margin:0 0 8px}.application-intro{color:var(--muted);line-height:1.9}.draft-warning{background:#fff8e9;border:1px solid #ead9aa;border-right:4px solid var(--gold);border-radius:12px;padding:14px 16px;line-height:1.8;margin:18px 0}.application-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.application-field{display:flex;flex-direction:column;gap:7px}.application-field.full{grid-column:1/-1}.application-field label{font-size:13px;font-weight:750;color:var(--navy)}.application-field input,.application-field select,.application-field textarea{width:100%;font:inherit;padding:12px;border:1px solid #dce3eb;border-radius:10px;background:#fff;color:var(--ink);min-width:0}.application-field textarea{min-height:90px;resize:vertical}.application-field input:focus,.application-field select:focus,.application-field textarea:focus{outline:2px solid #d8b66d;outline-offset:1px}.application-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.application-actions a{display:inline-block;text-decoration:none;border-radius:10px;padding:12px 16px;font-weight:750}.primary-link{background:var(--navy);color:#fff}.secondary-link{background:#f1f4f7;color:var(--navy)}.application-fieldset{border:0;padding:0;margin:22px 0 0}.application-fieldset legend{font-size:17px;font-weight:800;color:var(--navy);margin-bottom:14px}@media(max-width:600px){.application-shell{padding:14px}.application-card{padding:17px}.application-grid{grid-template-columns:1fr}.application-field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<main class="application-shell">
+<header class="portal-header">
+<a class="back-link" href="institute-portal.html">← بوابة المعهد</a>
+<div class="brand-copy"><span>GEEL AL-MUSTAQBAL INSTITUTE</span><h1>استمارة الطالب</h1></div>
+</header>
+<section class="application-card">
+<h2>طلب التسجيل في معهد جيل المستقبل</h2>
+<p class="application-intro">هذه معاينة أولية لحقول الاستمارة. اخترتَ المسار: <strong id="selectedTrack">لم يُحدد بعد</strong>.</p>
+<div class="draft-warning"><strong>تنبيه:</strong> الاستمارة حالياً قيد التجهيز ولا تحفظ أو ترسل أي بيانات. لن يُعتمد التسجيل إلا بعد تسجيل الدخول بحساب المنصة، وتفعيل الربط الآمن بقاعدة البيانات وموافقة الإدارة.</div>
+<form autocomplete="off">
+<fieldset class="application-fieldset"><legend>المعلومات الدراسية والشخصية</legend><div class="application-grid">
+<div class="application-field"><label for="fullName">الاسم الرباعي</label><input id="fullName" placeholder="الاسم الكامل"></div>
+<div class="application-field"><label for="school">اسم المدرسة</label><input id="school" placeholder="اسم المدرسة"></div>
+<div class="application-field"><label for="stage">المرحلة الدراسية</label><select id="stage"><option value="">اختر المرحلة</option><option>السادس الإعدادي</option><option>الثالث المتوسط</option></select></div>
+<div class="application-field"><label for="gender">الجنس</label><select id="gender"><option value="">اختر</option><option>بنين</option><option>بنات</option></select></div>
+<div class="application-field"><label for="branch">الفرع (للسادس الإعدادي)</label><select id="branch"><option value="">اختر الفرع</option><option>علمي</option><option>أدبي</option></select></div>
+<div class="application-field"><label for="phone">رقم هاتف الطالب</label><input id="phone" inputmode="tel" placeholder="07xxxxxxxxx"></div>
+<div class="application-field full"><label for="address">عنوان المنزل بالتفصيل</label><textarea id="address" placeholder="المنطقة، الحي، المحلة، الشارع، وأقرب نقطة دالة"></textarea></div>
+</div></fieldset>
+<fieldset class="application-fieldset"><legend>معلومات ولي الأمر</legend><div class="application-grid">
+<div class="application-field"><label for="guardianName">اسم ولي الأمر</label><input id="guardianName"></div>
+<div class="application-field"><label for="guardianPhone">رقم هاتف ولي الأمر</label><input id="guardianPhone" inputmode="tel" placeholder="07xxxxxxxxx"></div>
+</div></fieldset>
+<fieldset class="application-fieldset"><legend>المواد والمدرسون</legend><p class="application-intro">سيُتاح اختيار المواد والمدرس لكل مادة بعد تحميل قائمة المدرسين المعتمدة.</p><div class="application-grid">
+<div class="application-field full"><label for="subjects">المواد المطلوبة (معاينة فقط)</label><textarea id="subjects" placeholder="ستظهر هنا قائمة المواد وخيارات المدرسين لكل مادة بعد تفعيل التسجيل"></textarea></div>
+</div></fieldset>
+<div class="application-actions"><a class="primary-link" href="index.html#studentLogin">الانتقال إلى تسجيل الدخول</a><a class="secondary-link" href="institute-portal.html">العودة إلى بوابة المعهد</a></div>
+</form>
+</section>
+<footer>GEEL AL-MUSTAQBAL INSTITUTE · DHOLFEQAR EDUCATIONAL PLATFORM</footer>
+</main>
+<script>
+const labels={sixth_boys:'السادس الإعدادي — بنين',sixth_girls:'السادس الإعدادي — بنات',third_boys:'الثالث المتوسط — بنين',third_girls:'الثالث المتوسط — بنات'};
+const choice=new URLSearchParams(location.search).get('choice')||'';
+document.getElementById('selectedTrack').textContent=labels[choice]||'لم يُحدد بعد';
+if(choice.startsWith('sixth_'))document.getElementById('stage').value='السادس الإعدادي';
+if(choice.startsWith('third_'))document.getElementById('stage').value='الثالث المتوسط';
+if(choice.endsWith('_boys'))document.getElementById('gender').value='بنين';
+if(choice.endsWith('_girls'))document.getElementById('gender').value='بنات';
+document.querySelector('form').addEventListener('submit',event=>event.preventDefault());
+</script>
+</body></html>
