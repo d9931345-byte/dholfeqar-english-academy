@@ -66,14 +66,9 @@ form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);
    loginLink.classList.remove('hidden');
    return;
   }
-  const {data:profile,error:profileError}=await client.from('profiles').select('full_name,role,approval_status').eq('id',session.user.id).maybeSingle();
-  if(profileError)throw profileError;
-  if(!profile||profile.role!=='student'||profile.approval_status!=='approved'){
-   authNotice.textContent='تم العثور على جلسة دخول، لكن يجب أن يكون حساب الطالب موافقاً عليه في المنصة قبل متابعة خدمات المعهد.';
-   return;
-  }
-  authNotice.textContent='تم التحقق من دخولك إلى المنصة. هذه معاينة للحقول فقط؛ إرسال الطلب غير مفعّل بعد لحين تجهيز قاعدة بيانات المعهد وصلاحياتها.';
-  document.getElementById('authIdentity').textContent='الحساب الحالي: '+(profile.full_name||'طالب مسجل');
+  authNotice.textContent='تم التحقق من تسجيل الدخول إلى المنصة. طلب المعهد مستقل تماماً عن عضوية الأكاديمية، ولا يشترط أن يكون الحساب طالباً موافقاً عليه في الأكاديمية.';
+  document.getElementById('authIdentity').textContent='تم التعرف على حساب المنصة. يمكنك متابعة معاينة استمارة المعهد المستقلة.';
+
   form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=false);
   submit.disabled=true;
   loginLink.classList.add('hidden');
