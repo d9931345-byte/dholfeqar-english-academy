@@ -1360,7 +1360,7 @@ async function loadResources(){
   const stage=$('materialsStage')?.value||'';
   if(!stage){box.innerHTML='<p class="muted">اختر المرحلة الدراسية لعرض الملازم المتاحة.</p>';return}
   box.innerHTML='<p class="muted">جارٍ تحميل الملزمات...</p>';
-  const {data,error}=await db.from('academy_materials').select('id,title,stage,subject,file_path,file_type,created_at').eq('stage',stage).order('created_at',{ascending:false});
+  const {data,error}=await db.from('academy_materials').select('id,title,stage,subject,file_path,file_type,created_at').or('stage.eq.'+stage+',stage.eq.كل المراحل').order('created_at',{ascending:false});
   if(error){box.innerHTML='<p class="muted">تعذر تحميل المكتبة. تأكد من تنفيذ إعداد قسم الملازم في Supabase.</p>';return}
   if(!data?.length){box.innerHTML='<div class="materials-empty"><span>📚</span><b>لا توجد ملازم لهذه المرحلة حالياً</b><p>ستظهر الملفات هنا عندما تضيفها الإدارة.</p></div>';return}
   const rows=await Promise.all(data.map(async item=>{
@@ -2031,7 +2031,7 @@ $('saveMaterial')?.addEventListener('click',async()=>{
  let filePath=null;
  try{
   status.textContent='جارٍ رفع الملف إلى مكتبة الملازم...';
-  const stageKey=stage==='السادس الإعدادي'?'sixth':stage==='الخامس الإعدادي'?'fifth':'third';
+  const stageKey=stage==='السادس الإعدادي'?'sixth':stage==='الخامس الإعدادي'?'fifth':stage==='الثالث المتوسط'?'third':'all';
   const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'material';
   filePath='library/'+stageKey+'/'+crypto.randomUUID()+'-'+safeName;
   const {error:uploadError}=await db.storage.from('academy-files').upload(filePath,file,{contentType:file.type,upsert:false});
