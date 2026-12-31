@@ -35,7 +35,7 @@
     }
 
     // Authorization is independent from academy profiles.role.
-    // The RPC reads trusted app_metadata and is defined in the review-only SQL design.
+    // The RPC checks the RLS-protected public.institute_admins assignment table.
     const { data: isManager, error: roleError } = await db.rpc('is_institute_admin');
 
     if (roleError) {
