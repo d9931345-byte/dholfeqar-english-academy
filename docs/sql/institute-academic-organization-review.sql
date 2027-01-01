@@ -435,7 +435,7 @@ begin
       p_membership_id,
       (v_item->>'subject_id')::uuid,
       (v_item->>'teacher_id')::uuid,
-      v_today,
+      v_now,
       (select auth.uid())
     );
   end loop;
