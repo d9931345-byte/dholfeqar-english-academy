@@ -167,7 +167,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(timetable.error){ts.textContent="الجدول غير متاح حالياً.";}else{
       const rows=timetable.data||[];
       ts.textContent=rows.length?"عدد محاضراتك: "+rows.length:"لا توجد محاضرات ضمن الفترة المحددة.";
-      tl.innerHTML=rows.map(row=>'<article class="teacher-roster-row" data-session="'+escapeHtml(row.session_id)+'"><b>'+escapeHtml(row.subject_name)+' · '+escapeHtml(row.class_name)+'</b><div class="teacher-roster-meta">'+escapeHtml(row.session_date)+' · '+escapeHtml(row.teacher_name)+' · '+escapeHtml(row.room_label||"لم تحدد القاعة")+'</div><div class="teacher-roster-meta">'+escapeHtml(row.starts_at?new Date(row.starts_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' – '+escapeHtml(row.ends_at?new Date(row.ends_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' · '+escapeHtml(row.session_status)+'</div></article>').join("");
+      tl.innerHTML=rows.map(row=>{
+        const students=teacherRosterRows.filter(s=>s.class_name===row.class_name&&s.subject_name===row.subject_name);
+        const roster=students.map(s=>'<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #edf1f5"><span>'+escapeHtml(s.student_name)+'</span><div style="display:flex;gap:6px;align-items:center"><select class="session-attendance-status" style="max-width:118px;padding:7px;border:1px solid #cbd6e2;border-radius:8px;font:inherit"><option value="present">حاضر</option><option value="absent">غائب</option><option value="late">متأخر</option><option value="excused">معذور</option></select><button type="button" class="session-attendance-save" data-session="'+escapeHtml(row.session_id)+'" data-membership="'+escapeHtml(s.membership_id)+'" style="padding:7px 9px;border:0;background:#187f82;color:#fff;font:inherit">حفظ</button></div></div>').join("");
+        return '<article class="teacher-roster-row"><b>'+escapeHtml(row.subject_name)+' · '+escapeHtml(row.class_name)+'</b><div class="teacher-roster-meta">'+escapeHtml(row.session_date)+' · '+escapeHtml(row.teacher_name)+' · '+escapeHtml(row.room_label||"لم تحدد القاعة")+'</div><div class="teacher-roster-meta">'+escapeHtml(row.starts_at?new Date(row.starts_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' – '+escapeHtml(row.ends_at?new Date(row.ends_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' · '+escapeHtml(row.session_status)+'</div>'+(row.session_status==="scheduled"?(roster||'<p class="muted">لا توجد أسماء مطابقة في قائمة المدرس الحالية.</p>'):'<p class="muted">هذه المحاضرة غير قابلة لتسجيل الحضور حالياً.</p>')+'<p class="session-attendance-feedback muted" aria-live="polite"></p></article>';
+      }).join("");
+      tl.querySelectorAll(".session-attendance-save").forEach(button=>{
+        button.addEventListener("click",async()=>{
+          const card=button.closest(".teacher-roster-row"),select=button.parentElement.querySelector("select"),out=card.querySelector(".session-attendance-feedback");
+          button.disabled=true;out.textContent="جارٍ حفظ الحضور...";
+          const {error}=await db.rpc("institute_mark_group_attendance_v2",{p_session_id:button.dataset.session,p_student_membership_id:button.dataset.membership,p_attendance_status:select.value,p_teacher_note:null});
+          button.disabled=false;
+          if(error){console.error("Lesson attendance save failed",error);out.textContent="تعذر الحفظ. إذا كانت هناك حالة سابقة مختلفة، يلزم مسار تصحيح معتمد وسبب للتعديل.";}
+          else{out.textContent="تم حفظ حالة الحضور.";}
+        });
+      });
     }
     if(attendance.error){as.textContent="سجل الحضور غير متاح حالياً.";}else{
       const rows=attendance.data||[];
