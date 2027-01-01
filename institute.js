@@ -406,31 +406,23 @@
     const target = document.getElementById('instituteClassesList');
     if (!target || !db) return;
     target.innerHTML = '<div class="manager-empty"><b>جارٍ تحميل الشعب الفعلية...</b></div>';
-    const { data, error } = await db.from('institute_classes')
-      .select('id,academic_year,stage,gender,branch,class_name,capacity,status,created_at')
-      .order('academic_year', { ascending: false }).order('stage').order('gender').order('class_name');
+    const { data, error } = await db.rpc('institute_list_manager_classes_v2');
     if (error) {
       console.error('Institute classes load failed', error);
-      target.innerHTML = '<div class="manager-empty"><b>جداول تنظيم الشعب غير مفعّلة في قاعدة البيانات بعد</b><p>لم يتم إنشاء أي بيانات تجريبية. يلزم اعتماد وتجهيز SQL التنظيم الأكاديمي أولاً.</p></div>';
+      target.innerHTML = '<div class="manager-empty"><b>تعذر تحميل الشعب</b><p>تأكد من تجهيز إجراء إدارة الشعب في قاعدة البيانات.</p></div>';
       return;
     }
     if (!data?.length) {
       target.innerHTML = '<div class="manager-empty"><b>لا توجد شعب مسجلة بعد</b><p>أنشئ أول شعبة من النموذج أعلاه.</p></div>';
       return;
     }
-    const counts = await Promise.all(data.map(async row => {
-      const result = await db.from('institute_class_assignments')
-        .select('id', { count: 'exact', head: true }).eq('class_id', row.id).is('valid_to', null);
-      return [row.id, result.error ? null : (result.count ?? 0)];
-    }));
-    const countMap = new Map(counts);
     target.innerHTML = data.map(row => {
-      const count = countMap.get(row.id);
       const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
       const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
+      const branch = row.branch === 'scientific' ? 'علمي' : row.branch === 'literary' ? 'أدبي' : 'بلا فرع';
       return `<article class="manager-application-card">
-        <div class="manager-panel-heading"><div><h3>شعبة ${escapeHtml(row.class_name)}</h3><p>${stage} · ${gender} · ${row.branch === 'scientific' ? 'علمي' : row.branch === 'literary' ? 'أدبي' : 'بلا فرع'} · ${escapeHtml(row.academic_year)}</p></div><span class="manager-tag">${row.status === 'active' ? 'نشطة' : row.status === 'inactive' ? 'متوقفة' : 'مؤرشفة'}</span></div>
-        <p><b>الطلاب الحاليون:</b> ${count === null ? 'تعذر تحميل العدد' : count + ' / ' + row.capacity}</p>
+        <div class="manager-panel-heading"><div><h3>شعبة ${escapeHtml(row.class_name)}</h3><p>${stage} · ${gender} · ${branch} · ${escapeHtml(row.academic_year)}</p></div><span class="manager-tag">${row.status === 'active' ? 'نشطة' : row.status === 'inactive' ? 'متوقفة' : 'مؤرشفة'}</span></div>
+        <p><b>الطلاب الحاليون:</b> ${row.current_students} / ${row.capacity}</p>
         <div class="application-review-actions">
           <button type="button" data-class-capacity="${escapeHtml(row.id)}">تعديل السعة</button>
           <button type="button" data-class-toggle="${escapeHtml(row.id)}">${row.status === 'active' ? 'إيقاف الشعبة' : 'تفعيل الشعبة'}</button>
@@ -439,18 +431,17 @@
     }).join('');
     target.querySelectorAll('[data-class-capacity]').forEach(button => button.addEventListener('click', async () => {
       const row = data.find(item => item.id === button.dataset.classCapacity);
-      const current = countMap.get(row.id);
-      if (current === null) { alert('تعذر التحقق من عدد الطلاب؛ لم يتم تعديل السعة.'); return; }
-      const value = prompt(`السعة الجديدة (عدد الطلاب الحالي: ${current}):`, String(row.capacity));
+      const value = prompt(`السعة الجديدة (عدد الطلاب الحالي: ${row.current_students}):`, String(row.capacity));
       if (value === null) return;
       const capacity = Number(value);
-      if (!Number.isInteger(capacity) || capacity < Math.max(1, current) || capacity > 60) {
+      if (!Number.isInteger(capacity) || capacity < Math.max(1, Number(row.current_students)) || capacity > 60) {
         alert('أدخل سعة صحيحة من عدد الطلاب الحالي إلى 60.');
         return;
       }
       button.disabled = true;
-      const { error: updateError } = await db.from('institute_classes')
-        .update({ capacity, updated_at: new Date().toISOString() }).eq('id', row.id);
+      const { error: updateError } = await db.rpc('institute_set_class_capacity_v2', {
+        p_class_id: row.id, p_capacity: capacity
+      });
       if (updateError) { console.error(updateError); alert('تعذر تحديث السعة.'); button.disabled = false; return; }
       await loadClasses();
     }));
@@ -459,8 +450,9 @@
       const next = row.status === 'active' ? 'inactive' : 'active';
       if (!confirm(next === 'inactive' ? 'إيقاف هذه الشعبة؟ لن تُحذف سجلاتها.' : 'إعادة تفعيل هذه الشعبة؟')) return;
       button.disabled = true;
-      const { error: updateError } = await db.from('institute_classes')
-        .update({ status: next, updated_at: new Date().toISOString() }).eq('id', row.id);
+      const { error: updateError } = await db.rpc('institute_set_class_status_v2', {
+        p_class_id: row.id, p_status: next
+      });
       if (updateError) { console.error(updateError); alert('تعذر تغيير حالة الشعبة.'); button.disabled = false; return; }
       await loadClasses();
     }));
@@ -493,7 +485,10 @@
       alert('تحقق من السنة الدراسية واسم الشعبة والسعة (1–60).'); return;
     }
     button.disabled = true;
-    const { error } = await db.from('institute_classes').insert({ academic_year, stage, gender, branch, class_name, capacity, status: 'active' });
+    const { error } = await db.rpc('institute_create_class_v2', {
+      p_academic_year: academic_year, p_stage: stage, p_gender: gender,
+      p_branch: branch, p_class_name: class_name, p_capacity: capacity
+    });
     if (error) {
       console.error('Institute class creation failed', error);
       alert(error.code === '23505' ? 'اسم هذه الشعبة موجود مسبقاً لهذه السنة والمرحلة والجنس والفرع.' : 'تعذر إنشاء الشعبة. تأكد من تفعيل جداول التنظيم الأكاديمي.');
