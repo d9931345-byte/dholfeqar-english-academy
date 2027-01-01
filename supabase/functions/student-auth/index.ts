@@ -199,28 +199,37 @@ Deno.serve(async (req: Request) => {
       if (!validUsername(username) || !validPassword(password)) {
         return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
       }
-      const { data: profile, error: profileError } = await adminDb.from("profiles")
-        .select("id").eq("username", username).maybeSingle();
-      if (profileError || !profile) {
+      const { data: teacherAccount, error: accountError } = await adminDb.from("institute_teacher_accounts")
+        .select("user_id,institute_teachers!inner(is_active)")
+        .eq("username", username)
+        .eq("is_active", true)
+        .eq("institute_teachers.is_active", true)
+        .maybeSingle();
+      if (accountError) {
+        console.error("teacher identity lookup failed", accountError);
+        return reply(503, { error: "خدمة دخول المدرسين غير مهيأة بعد. راجع الإدارة." }, origin);
+      }
+      if (!teacherAccount?.user_id) {
         return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
       }
+      const teacherUserId = teacherAccount.user_id;
       let mapped = false;
       try {
-        mapped = await hasActiveInstituteTeacherMapping(profile.id);
+        mapped = await hasActiveInstituteTeacherMapping(teacherUserId);
       } catch (mappingError) {
         console.error("teacher account mapping check failed", mappingError);
         return reply(503, { error: "خدمة دخول المدرسين غير مهيأة بعد. راجع الإدارة." }, origin);
       }
       if (!mapped) {
-        return reply(403, { error: "هذا الحساب غير مرتبط بمدرس نشط في المعهد. راجع الإدارة." }, origin);
+        return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
       }
-      const { data: authData, error: userError } = await adminDb.auth.admin.getUserById(profile.id);
+      const { data: authData, error: userError } = await adminDb.auth.admin.getUserById(teacherUserId);
       const email = authData?.user?.email || "";
-      if (userError || !email) {
-        return reply(401, { error: "تعذر تسجيل الدخول بهذا الحساب. تواصل مع الإدارة." }, origin);
+      if (userError || !email || authData?.user?.app_metadata?.account_type !== "institute_teacher") {
+        return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
       }
       const { data, error } = await publicDb.auth.signInWithPassword({ email, password });
-      if (error || !data.session || data.user.id !== profile.id) {
+      if (error || !data.session || data.user.id !== teacherUserId) {
         return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
       }
       return reply(200, { session: data.session, user: data.user }, origin);
