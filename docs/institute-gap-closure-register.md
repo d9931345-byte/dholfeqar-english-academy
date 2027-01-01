@@ -263,3 +263,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Static inspection confirmed the teacher roster RLS policy already requires an approved teacher membership and active current student-subject assignment.
 - [ ] Include all pending/suspended/archived, mismatched identity, inactive mapping, and transfer cases in the deferred comprehensive test phase; consolidate all related function versions and ACLs before release.
 - Review-only SQL on the feature branch. No database execution, tests, merge, or deployment were performed.
+
+
+## Attendance authorization consistency correction — 2027-01-01
+
+- [x] Normalized the teacher-membership predicate in the attendance-marking RPC to one matching approved-membership check (removed a redundant duplicate introduced during sequential hardening).
+- [x] Added the missing matching approved-teacher-membership check to the attendance-correction RPC as well.
+- [x] Static source inspection confirms both attendance write RPCs now include the approved-membership predicate.
+- [ ] Recheck the complete consolidated migration and execute authorization, correction, and audit tests only in the deferred comprehensive test phase.
+- Review-only SQL on the feature branch; no production execution, tests, merge, or deployment.
