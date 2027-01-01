@@ -97,6 +97,35 @@
       await loadManagerMetrics();
       await loadStudents();
     }));
+    const intake = await db.rpc('institute_list_registration_requests_v1', { p_status: null, p_limit: 300 });
+    if (intake.error) {
+      target.insertAdjacentHTML('beforeend', '<div class="manager-empty"><b>تعذر تحميل طلبات التسجيل الأولية.</b></div>');
+      console.error('Registration intake load failed', intake.error);
+      return;
+    }
+    const intakeRows = (intake.data || []).filter(row =>
+      (statusFilter === 'all' || (statusFilter === 'pending' ? row.status === 'pending' : statusFilter === 'approved' ? row.status === 'accepted_pending_account' : row.status === 'rejected')) &&
+      (!search || [row.student_name,row.student_phone,row.school_name].some(v => String(v || '').toLocaleLowerCase().includes(search)))
+    );
+    const intakeHtml = intakeRows.length ? intakeRows.map(row => {
+      const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
+      const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
+      const status = row.status === 'pending' ? 'بانتظار المراجعة' : row.status === 'accepted_pending_account' ? 'مقبول مبدئياً — بانتظار إنشاء الحساب' : 'مرفوض';
+      const actions = row.status === 'pending' ? '<div class="application-review-actions"><button type="button" data-intake-review="accepted_pending_account" data-id="' + escapeHtml(row.id) + '">قبول مبدئي</button><button type="button" data-intake-review="rejected" data-id="' + escapeHtml(row.id) + '">رفض الطلب</button></div>' : '';
+      const subjects = Array.isArray(row.subject_choices) ? row.subject_choices.map(x => escapeHtml(x.subject)).join('، ') : '';
+      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.student_name) + '</h3><p>' + stage + ' · ' + gender + (row.branch ? ' · ' + (row.branch === 'scientific' ? 'علمي' : 'أدبي') : '') + '</p></div><span class="manager-tag">' + status + '</span></div><p><b>المدرسة:</b> ' + escapeHtml(row.school_name) + ' · <b>هاتف الطالب:</b> ' + escapeHtml(row.student_phone) + '</p><p><b>العنوان:</b> ' + escapeHtml(row.home_address) + '</p><p><b>ولي الأمر:</b> ' + escapeHtml(row.guardian_name) + ' · ' + escapeHtml(row.guardian_phone) + '</p><p><b>المواد:</b> ' + subjects + '</p>' + (row.manager_note ? '<p><b>ملاحظة الإدارة:</b> ' + escapeHtml(row.manager_note) + '</p>' : '') + '<small>' + new Date(row.created_at).toLocaleString('ar-IQ') + '</small>' + actions + '</article>';
+    }).join('') : '<div class="manager-empty">لا توجد طلبات تسجيل أولية مطابقة.</div>';
+    target.insertAdjacentHTML('beforeend', '<section class="registration-intake"><h3>طلبات التسجيل الأولية — دون حساب دخول</h3><p class="small-help">القبول هنا مبدئي فقط؛ لا ينشئ حساباً ولا يمنح الطالب صلاحية الدخول.</p>' + intakeHtml + '</section>');
+    target.querySelectorAll('[data-intake-review]').forEach(button => button.addEventListener('click', async () => {
+      const decision = button.dataset.intakeReview;
+      const note = decision === 'rejected' ? (prompt('سبب الرفض (اختياري):') || '').trim() : '';
+      if (!confirm(decision === 'rejected' ? 'تأكيد رفض طلب التسجيل؟' : 'تأكيد القبول المبدئي؟ لن يتم إنشاء حساب دخول الآن.')) return;
+      button.disabled = true;
+      const { error } = await db.rpc('institute_review_registration_request_v1', { p_request_id: button.dataset.id, p_decision: decision, p_note: note || null });
+      if (error) { console.error(error); alert('تعذر تحديث الطلب.'); button.disabled = false; return; }
+      await loadApplications();
+      await loadManagerMetrics();
+    }));
   }
 
   async function loadStudents() {
