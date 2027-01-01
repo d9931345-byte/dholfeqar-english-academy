@@ -42,6 +42,13 @@ create table if not exists public.institute_classes (
 );
 
 -- Historical assignments: close the previous row with valid_to; never overwrite history.
+-- NULL branch is valid only for Third Intermediate. Use a normalized
+-- expression index because ordinary UNIQUE treats NULL values as distinct.
+create unique index if not exists institute_classes_unique_section_identity
+  on public.institute_classes (
+    academic_year, stage, gender, coalesce(branch, 'no_branch'), class_name
+  );
+
 create table if not exists public.institute_class_assignments (
   id uuid primary key default gen_random_uuid(),
   membership_id uuid not null references public.institute_memberships(id) on delete restrict,
@@ -82,20 +89,13 @@ revoke all on public.institute_memberships, public.institute_subjects,
   public.institute_classes, public.institute_class_assignments,
   public.institute_student_subjects from public, anon, authenticated;
 
-grant select, insert, update on public.institute_memberships,
-  public.institute_subjects, public.institute_classes
-  to authenticated;
+grant select, insert, update on public.institute_subjects,
+  public.institute_classes to authenticated;
 
 -- Assignment history is read-only through the Data API.
 -- Writes are allowed only through the manager-checked atomic RPCs below.
 grant select on public.institute_class_assignments,
   public.institute_student_subjects to authenticated;
-
-drop policy if exists institute_memberships_manager_all on public.institute_memberships;
-create policy institute_memberships_manager_all on public.institute_memberships
-  for all to authenticated
-  using ((select public.is_institute_admin()))
-  with check ((select public.is_institute_admin()));
 
 drop policy if exists institute_subjects_manager_all on public.institute_subjects;
 create policy institute_subjects_manager_all on public.institute_subjects
