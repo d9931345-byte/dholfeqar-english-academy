@@ -12,6 +12,17 @@
 
 begin;
 
+-- Enforce the manager-approved four-name registration rule at the database
+-- boundary too, not only in the browser. Preflight found zero existing rows
+-- in the inspected production table on 2027-01-01; recheck before any release.
+alter table public.institute_applications
+  add constraint institute_applications_student_name_four_parts_check
+  check (
+    array_length(regexp_split_to_array(btrim(student_name), E'\\s+'), 1) >= 4
+  ) not valid;
+alter table public.institute_applications
+  validate constraint institute_applications_student_name_four_parts_check;
+
 create table public.institute_memberships (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete restrict,
@@ -161,6 +172,66 @@ revoke all on function public.institute_approve_student_application(uuid, text)
 grant execute on function public.institute_approve_student_application(uuid, text)
   to authenticated;
 
+
+-- Manager-only rejection RPC. Avoids relying on a direct authenticated
+-- UPDATE grant for institute_applications.
+create function public.institute_reject_student_application(
+  p_application_id uuid,
+  p_manager_note text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_now timestamptz := statement_timestamp();
+  v_status text;
+begin
+  if (select auth.uid()) is null
+     or not exists (
+       select 1 from public.institute_admins ia
+        where ia.user_id = (select auth.uid())
+     ) then
+    raise exception 'Only an institute manager may reject applications'
+      using errcode = '42501';
+  end if;
+
+  select status into v_status
+    from public.institute_applications
+   where id = p_application_id
+   for update;
+  if not found then
+    raise exception 'Application not found' using errcode = 'P0002';
+  end if;
+  if v_status <> 'pending' then
+    raise exception 'Only pending applications can be rejected';
+  end if;
+  if exists (
+    select 1 from public.institute_memberships m
+     where m.application_id = p_application_id
+  ) then
+    raise exception 'Application already has a membership; manager review required';
+  end if;
+
+  update public.institute_applications
+     set status = 'rejected',
+         reviewed_by = (select auth.uid()),
+         reviewed_at = v_now,
+         manager_note = nullif(left(btrim(coalesce(p_manager_note, '')), 1000), ''),
+         updated_at = v_now
+   where id = p_application_id and status = 'pending';
+  if not found then
+    raise exception 'Application state changed; refresh and retry';
+  end if;
+end;
+$function$;
+
+revoke all on function public.institute_reject_student_application(uuid, text)
+  from public, anon;
+grant execute on function public.institute_reject_student_application(uuid, text)
+  to authenticated;
+
 -- REQUIRED BEFORE ANY RELEASE:
 -- 1. Recheck the production schema, indexes, grants, RLS, and application rows.
 -- 2. Add teacher/guardian/employee provisioning RPCs in separate reviewed work.
@@ -168,6 +239,7 @@ grant execute on function public.institute_approve_student_application(uuid, tex
 --    existing records with synthetic users in an isolated Supabase project.
 -- 4. Verify function owner and EXECUTE ACL with authenticated manager JWT.
 -- 5. Verify applicant/student/unrelated users cannot read other memberships.
+-- 5a. Test manager-only rejection RPC, concurrent reject/approve, and four-name DB constraint.
 -- 6. Never grant teachers access to institute_applications.
 -- 7. Confirm the membership model against class/subject and finance designs.
 -- 8. Obtain explicit user approval before preparing or applying a live migration.
