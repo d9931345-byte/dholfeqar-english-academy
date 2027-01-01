@@ -65,7 +65,7 @@ These are not authoritative migration inputs without a documented extraction/ada
 
 ## Explicit unresolved items (must be settled in the candidate)
 
-1. Safe receipt reversal and pending settlement representation for already-paid teacher share.
+1. Receipt reversal implementation remains open, but its policy is decided: preserve historic signed teacher payouts, reverse the student receipt/allocation and Institute share through audited append-only entries, and place already-paid teacher share in a separate pending settlement for manager review. No automatic teacher deduction. Block reversal until this can be represented atomically.
 2. Approved opening cash/card balance and account reconciliation.
 3. Monthly timezone and academic-year boundary.
 4. Whether employee login is in first release; if not, omit employee membership provisioning beyond the canonical type allowance until needed.
@@ -76,3 +76,31 @@ These are not authoritative migration inputs without a documented extraction/ada
 ## Current result
 
 This register gives the migration assembly order and exclusions. It does not claim the SQL has been merged, parsed by PostgreSQL, tested, or deployed. The next engineering task is to inspect each candidate file's full definitions and reconcile exact dependencies, then author a single review-only migration candidate.
+
+
+## Finance source inspection — concrete reconciliation findings
+
+The full source definitions were inspected for the finance table foundation, receipt posting, settlement workflows, signed teacher payout vouchers, legacy payout retirement, and manager finance read models. These remain review-only artifacts; no SQL was executed.
+
+### Confirmed assembly decisions
+
+- Keep the signed voucher workflow as the only supported manager teacher-payout path: prepare → obtain physical teacher signature → confirm/post. The legacy `institute_pay_teacher(uuid,integer,text,text,text,boolean)` definition in `institute-finance-settlement-review.sql` must not be left executable to browser roles after the final voucher functions are present.
+- Keep expense and payroll payment workflows from `institute-finance-settlement-review.sql`, but consolidate their transaction-lock and 40% Institute-share accounting checks with the signed payout path.
+- The voucher source adds `institute_teacher_payouts.voucher_id` before the confirm RPC inserts that column. Preserve this dependency order and its unique constraint in the final candidate.
+- The receipt-posting RPC uses student-row locking and fee-item locking for FIFO allocation; it writes receipt, allocations, teacher earnings, credit, cash ledger and audit in one transaction.
+- Expense, payroll and voucher prepare/confirm use the shared advisory lock key `geel_future_institute_share_spend`. The final candidate must preserve one identical lock key for every competing Institute-share/account outflow writer.
+
+### Blocking findings to resolve before migration assembly
+
+1. **Receipt idempotency race:** the receipt RPC checks `idempotency_key` before insert, while the unique constraint is the final concurrency guard. A simultaneous retry can still surface a unique-violation error rather than return the already-posted receipt. Add a concurrency-safe conflict/re-read path and test same-key retries.
+2. **Credit application is absent:** receipt overpayments are recorded as `unapplied_payment`, but no authoritative RPC yet consumes credit against later fee items with paired ledger entries, audit and exact 60/40 earnings treatment. Do not present this as a completed workflow.
+3. **Receipt reversal is absent:** apply the decided pending-settlement policy above. No reversal RPC/table currently closes this requirement; reversal must remain blocked until the pending teacher-share settlement can be recorded atomically and audited.
+4. **Manager finance views need provenance:** `institute_get_manager_finance_dashboard_v2()` and `institute_list_manager_monthly_finance_v2()` read `institute_finance_dashboard_v` and `institute_finance_monthly_v`. Their authoritative definitions and all source dependencies must be located and reconciled before these RPCs are included. Do not assume the views are created by `institute-finance-review.sql`.
+5. **Teacher payout authorization:** voucher prepare/confirm currently validates active teacher identity, but the consolidated security contract must also require the corresponding active teacher account mapping and approved canonical teacher membership, consistently with the teacher self-read/roster rules.
+6. **Payout history compatibility:** the voucher confirm RPC inserts `voucher_id` into `institute_teacher_payouts`; the self-read history RPC and any older payout reader must be checked against that final table shape and confirmed-only semantics.
+7. **Salary category consistency:** the expense table constraint permits category `salaries`, while the expense-posting RPC rejects it and directs salary payments to payroll. Align the table constraint, manager UI options and RPC validation so salary cannot be double-counted.
+8. **Manager option/read dependencies:** manager finance options join memberships to applications and the dashboard wrappers read aggregate views. Confirm these joins and view grants/ownership in the consolidated migration; never compensate with browser-side direct joins.
+
+### Finance readiness boundary
+
+The finance source set is **not ready for a final migration candidate** until the above dependencies and gaps are resolved. The currently supported design is flexible IQD installments, FIFO allocation, student credit retention, manual cash/Mastercard verification, 60/40 earnings, Institute-only expense/payroll spending, and signed teacher payout acknowledgement. Credit application, reversal/pending settlement, opening balances, and complete report-view provenance remain unresolved implementation work. All tests remain deferred to the single comprehensive final test phase requested by the manager.
