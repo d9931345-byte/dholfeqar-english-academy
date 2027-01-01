@@ -154,13 +154,16 @@ Deno.serve(async req => {
           p_teacher_id:teacherId,p_user_id:authId,p_manager_id:manager.id
         });
         if(membershipError||!membershipId) throw membershipError||new Error("Teacher membership creation returned no id");
-        finalizationUncertain=false;
+        // Keep the provisioned records until the application row is confirmed
+        // approved. A failed/ambiguous final update must never trigger cleanup
+        // that would orphan or conflict with the newly created membership.
 
         const {data:approved,error:updateError}=await admin.from("institute_teacher_applications").update({
           status:"approved",teacher_id:teacherId,auth_user_id:authId,updated_at:new Date().toISOString()
         }).eq("id",id).eq("status","provisioning").select("id").maybeSingle();
         if(updateError) { finalizationUncertain=true; throw updateError; }
         if(!approved) throw new Error("Application approval finalization did not update the claimed provisioning row");
+        finalizationUncertain=false;
         return reply(200,{success:true,teacher:{id:teacherId,username,temporary_password:temp},message:"تم إنشاء حساب المدرس. سلّم بيانات الدخول له عبر قناة خاصة، واطلب منه تغيير كلمة المرور فور الدخول."},origin);
       } catch(provisionError) {
         console.error("teacher provisioning failed",provisionError);
