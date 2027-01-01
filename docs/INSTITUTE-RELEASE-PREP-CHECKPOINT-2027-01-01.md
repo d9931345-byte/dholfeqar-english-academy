@@ -342,3 +342,18 @@ Owner explicitly approved beginning the real production institute setup. Applied
 - Production has one active teacher record and it is for English only; no teacher account mapping exists yet. Student application UI previously required a preferred teacher for every selected subject. Release-prep branch now allows the preferred teacher to remain empty so applications can be submitted and the manager can assign teachers later. This UI change is on the release-prep branch only and has not been deployed.
 - The full manager UI still calls additional class, teacher-account, guardian, finance, receipt, payroll, and assessment RPCs that have not yet been installed. Those panels are not ready for live transactions.
 - This Phase 1 is not a claim that the institute is fully operational. Next: validate manager browser access to the new application list/metrics, then implement and verify academic class management and teacher account mapping. Finance remains disabled until its separate audited workflow is complete.
+
+
+## Live Phase 2 applied — academic classes and subject catalogue
+Applied Supabase migration `institute_phase2_academic_classes_and_subjects_20270101` to production project `zgaedqrrbneesvlsuylp`.
+
+- Created the canonical seven-subject catalogue for both institute stages (14 catalogue rows).
+- Created academic classes with stage/gender/branch validation, capacity 1–60, and a normalized unique section identity index.
+- Created historical class assignment and student-subject assignment tables with one-current-assignment uniqueness rules.
+- Enabled RLS on all four new tables, revoked direct API privileges, and added manager-only policies.
+- Installed the exact class-manager RPCs called by `institute.js`: list classes, create class, update capacity, and change class status.
+- Verification: 14 subject rows / 7 distinct subjects; no class records were seeded; all four tables have RLS and manager-only policies; manager class-list RPC returns an empty list as expected before classes are created. A simulated non-manager call was rejected by the manager check.
+- No student, teacher, class, or financial records were fabricated.
+
+## Student registration form refinement
+On the release-prep branch, preferred teacher selection is now optional. A student can request subjects even if no teacher is currently active for a subject; the manager must assign an eligible teacher later before academic allocation. Existing available preferences are still recorded. This change has not been deployed to the live website.
