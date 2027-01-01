@@ -7,6 +7,8 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 - The existing assessment RPC draft is now explicitly superseded; do not consolidate it. Rebuild the assessment schema/RPCs against the group model, including absent/excused states, close/cancel, privacy-safe reads, and audited corrections.
 
 ## Completed in this review batch
+- Added a bounded-date-range timetable v2 read RPC for manager, active assigned teacher, rostered student, and verified guardian.
+- Added a role-scoped group-attendance v2 read RPC; unmarked attendance remains NULL rather than being mislabeled absent.
 - Guardian link request, manager verification/rejection, and manager revocation RPC draft.
 - Guardian duplicate pending requests are now serialized with an advisory transaction lock and guarded by a partial unique index.
 - Attendance marking and reasoned correction RPC draft with an audit table (still tied to the earlier timetable draft and must be rewritten for v2).
