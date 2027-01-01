@@ -395,6 +395,151 @@ begin
 end;
 $function$;
 
+
+-- Append-only audit for exam-sitting attendance corrections.
+create table public.institute_assessment_attendance_audit_v2 (
+  id uuid primary key default gen_random_uuid(),
+  assessment_id uuid not null,
+  student_membership_id uuid not null,
+  actor_user_id uuid not null references auth.users(id) on delete restrict,
+  old_status text not null,
+  new_status text not null,
+  reason text not null check (char_length(btrim(reason)) between 1 and 1000),
+  changed_at timestamptz not null default statement_timestamp(),
+  foreign key (assessment_id,student_membership_id)
+    references public.institute_assessment_roster_v2(assessment_id,student_membership_id)
+    on delete restrict
+);
+create index institute_assessment_attendance_audit_v2_lookup_idx
+  on public.institute_assessment_attendance_audit_v2(assessment_id,student_membership_id,changed_at desc);
+alter table public.institute_assessment_attendance_audit_v2 enable row level security;
+revoke all on public.institute_assessment_attendance_audit_v2 from public,anon,authenticated;
+
+-- Assigned teacher or manager marks exam attendance; every change is audited.
+create function public.institute_mark_group_exam_attendance_v2(
+  p_assessment_id uuid,p_student_membership_id uuid,p_new_status text,p_reason text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := (select auth.uid());
+  v_a public.institute_assessments_v2%rowtype;
+  v_old text;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  if p_new_status is null or p_new_status not in ('present','absent','excused') then
+    raise exception 'Attendance must be present, absent or excused' using errcode='22023';
+  end if;
+  select * into v_a from public.institute_assessments_v2
+   where id=p_assessment_id for update;
+  if not found or v_a.status not in ('published','closed') then
+    raise exception 'Published or closed assessment not found';
+  end if;
+  if not (select public.institute_assessment_actor_can_manage_v2(v_actor,v_a.teacher_id)) then
+    raise exception 'Only the assigned teacher or manager may mark exam attendance' using errcode='42501';
+  end if;
+  if v_a.status='closed' and not (select public.is_institute_admin()) then
+    raise exception 'Only manager may correct attendance after assessment closure' using errcode='42501';
+  end if;
+  select attendance_status into v_old
+    from public.institute_assessment_attendance_v2
+   where assessment_id=p_assessment_id and student_membership_id=p_student_membership_id
+   for update;
+  if not found then raise exception 'Student is not in the frozen assessment roster'; end if;
+  if v_old<>'unmarked' and nullif(btrim(coalesce(p_reason,'')),'') is null then
+    raise exception 'Changing exam attendance requires a reason' using errcode='22023';
+  end if;
+  insert into public.institute_assessment_attendance_audit_v2
+    (assessment_id,student_membership_id,actor_user_id,old_status,new_status,reason)
+  values (p_assessment_id,p_student_membership_id,v_actor,v_old,p_new_status,
+    coalesce(nullif(left(btrim(coalesce(p_reason,'')),1000),''),'Initial attendance entry'));
+  update public.institute_assessment_attendance_v2
+     set attendance_status=p_new_status,marked_by=v_actor,marked_at=statement_timestamp()
+   where assessment_id=p_assessment_id and student_membership_id=p_student_membership_id;
+end;
+$function$;
+
+-- Assigned-teacher gradebook: only the teacher's own assessments and frozen rosters.
+create function public.institute_list_teacher_group_results_v2(
+  p_assessment_id uuid
+)
+returns table (
+  assessment_id uuid,assessment_title text,assessment_type text,assessment_date date,
+  max_score numeric,assessment_status text,student_membership_id uuid,
+  student_name text,result_status text,score numeric,teacher_feedback text,
+  feedback_visibility text,exam_attendance text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare v_actor uuid := (select auth.uid()); v_teacher_id uuid;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  select a.teacher_id into v_teacher_id
+    from public.institute_assessments_v2 a where a.id=p_assessment_id;
+  if v_teacher_id is null then raise exception 'Assessment not found'; end if;
+  if not (select public.institute_assessment_actor_can_manage_v2(v_actor,v_teacher_id)) then
+    raise exception 'Not authorized to view this teacher gradebook' using errcode='42501';
+  end if;
+  return query
+  select a.id,a.title,a.assessment_type,a.assessment_date,a.max_score,a.status,
+         ro.student_membership_id,m.student_name,r.result_status,r.score,
+         r.teacher_feedback,r.feedback_visibility,att.attendance_status
+    from public.institute_assessments_v2 a
+    join public.institute_assessment_roster_v2 ro on ro.assessment_id=a.id
+    join public.institute_memberships m on m.id=ro.student_membership_id
+    join public.institute_assessment_results_v2 r
+      on r.assessment_id=ro.assessment_id and r.student_membership_id=ro.student_membership_id
+    left join public.institute_assessment_attendance_v2 att
+      on att.assessment_id=ro.assessment_id and att.student_membership_id=ro.student_membership_id
+   where a.id=p_assessment_id and a.status in ('published','closed')
+   order by m.student_name;
+end;
+$function$;
+
+-- Manager-only result audit reader; bounded to one assessment and its frozen roster.
+create function public.institute_list_group_result_audit_v2(p_assessment_id uuid)
+returns table (
+  audit_id uuid,student_membership_id uuid,actor_user_id uuid,
+  old_status text,new_status text,old_score numeric,new_score numeric,
+  reason text,changed_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not (select public.is_institute_admin()) then
+    raise exception 'Only institute manager may read result audit' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.institute_assessments_v2 where id=p_assessment_id) then
+    raise exception 'Assessment not found';
+  end if;
+  return query
+  select au.id,r.student_membership_id,au.actor_user_id,au.old_status,au.new_status,
+         au.old_score,au.new_score,au.reason,au.changed_at
+    from public.institute_assessment_result_audit_v2 au
+    join public.institute_assessment_results_v2 r on r.id=au.result_id
+   where r.assessment_id=p_assessment_id
+   order by au.changed_at desc,au.id desc
+   limit 500;
+end;
+$function$;
+
+
+revoke all on function public.institute_mark_group_exam_attendance_v2(uuid,uuid,text,text) from public,anon,authenticated;
+grant execute on function public.institute_mark_group_exam_attendance_v2(uuid,uuid,text,text) to authenticated;
+revoke all on function public.institute_list_teacher_group_results_v2(uuid) from public,anon,authenticated;
+grant execute on function public.institute_list_teacher_group_results_v2(uuid) to authenticated;
+revoke all on function public.institute_list_group_result_audit_v2(uuid) from public,anon,authenticated;
+grant execute on function public.institute_list_group_result_audit_v2(uuid) to authenticated;
+
 -- No direct table privileges; all reads and writes must use narrowly scoped RPCs.
 revoke all on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text,text,text) from public,anon,authenticated;
 grant execute on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text,text,text) to authenticated;
@@ -410,7 +555,8 @@ revoke all on function public.institute_list_my_group_assessments_v2(date,date) 
 grant execute on function public.institute_list_my_group_assessments_v2(date,date) to authenticated;
 
 -- Review blockers:
--- * Add manager/assigned-teacher exam-attendance marking and role-safe attendance readers.
+-- * Attendance marking and append-only audit drafts now exist; add role-safe attendance readers.
+-- * Teacher gradebook reader and manager-only result-audit reader drafts now exist.
 -- * Teacher grade entry is limited to the assessment teacher identity and frozen roster;
 --   daily_exam and monthly_exam are supported types, with paper_in_person as default.
 -- * Add guardian result reader with current verified-link checks and identical
