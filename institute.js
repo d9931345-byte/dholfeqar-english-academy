@@ -155,11 +155,13 @@
     }
     const existing = await Promise.all(ready.map(async row => {
       const m = membershipMap.get(row.id);
-      const [ca, sa] = await Promise.all([
+      const [ca, sa, ch, sh] = await Promise.all([
         db.from('institute_class_assignments').select('class_id').eq('membership_id',m.id).is('valid_to',null).limit(1),
-        db.from('institute_student_subjects').select('subject_id,teacher_id').eq('membership_id',m.id).is('valid_to',null).eq('status','active')
+        db.from('institute_student_subjects').select('subject_id,teacher_id').eq('membership_id',m.id).is('valid_to',null).eq('status','active'),
+        db.from('institute_class_assignments').select('class_id,valid_from,valid_to').eq('membership_id',m.id).order('valid_from',{ascending:false}),
+        db.from('institute_student_subjects').select('subject_id,teacher_id,valid_from,valid_to,status').eq('membership_id',m.id).order('valid_from',{ascending:false})
       ]);
-      return [row.id,{classId:ca.data?.[0]?.class_id || '',subjectRows:sa.data || []}];
+      return [row.id,{classId:ca.data?.[0]?.class_id || '',subjectRows:sa.data || [],classHistory:ch.data || [],subjectHistory:sh.data || [],historyError:!!(ch.error || sh.error)}];
     }));
     const currentMap = new Map(existing);
     allocationTarget.innerHTML = ready.map(row => {
@@ -173,7 +175,14 @@
         const teacherOpts = (tr.data || []).filter(t => t.subject === choice.subject).map(t => '<option value="' + escapeHtml(t.id) + '" ' + (selected === t.id ? 'selected' : '') + '>' + escapeHtml(t.full_name) + '</option>').join('');
         return '<label class="allocation-subject"><span>' + escapeHtml(choice.subject) + '</span><select data-subject-id="' + escapeHtml(subject?.id || '') + '" required><option value="">اختر المدرس</option>' + teacherOpts + '</select></label>';
       }).join('');
-      return '<article class="manager-application-card allocation-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.student_name) + '</h3><p>' + (row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط') + ' · ' + (row.gender === 'boys' ? 'بنين' : 'بنات') + ' · ' + escapeHtml(m.academic_year) + '</p></div><span class="manager-tag">' + (cur.classId ? 'موزع' : 'بانتظار التوزيع') + '</span></div><label class="allocation-class-label">الشعبة<select data-class-id required><option value="">اختر الشعبة</option>' + classOpts + '</select></label>' + (matching.length ? '' : '<p class="small-help">لا توجد شعبة نشطة مطابقة؛ أنشئها في قسم المواد والشُعب.</p>') + '<h4>المدرس لكل مادة</h4><div class="allocation-subject-grid">' + subjectHtml + '</div>' + '<button type="button" class="allocation-save" data-save-allocation="' + escapeHtml(m.id) + '">' + (cur.classId ? 'حفظ التعديل ونقل الطالب' : 'حفظ التوزيع') + '</button>' + '<p class="allocation-status" aria-live="polite"></p></article>';
+      const historyHtml = cur.historyError
+        ? '<div class="manager-empty"><b>تعذر تحميل سجل الانتقالات.</b></div>'
+        : '<details class="student-history"><summary>سجل انتقالات الطالب (' + (cur.classHistory.length + cur.subjectHistory.length) + ' سجل)</summary>' +
+          '<h4>الشُعب السابقة والحالية</h4>' +
+          (cur.classHistory.length ? cur.classHistory.map(h => { const c=(cl.data||[]).find(x=>x.id===h.class_id); return '<p>شعبة ' + escapeHtml(c?.class_name || 'غير متاحة') + ' · من ' + escapeHtml(new Date(h.valid_from).toLocaleString('ar-IQ')) + (h.valid_to ? ' · إلى ' + escapeHtml(new Date(h.valid_to).toLocaleString('ar-IQ')) : ' · حالياً') + '</p>'; }).join('') : '<p>لا يوجد سجل شعب بعد.</p>') +
+          '<h4>المدرسون حسب المادة</h4>' +
+          (cur.subjectHistory.length ? cur.subjectHistory.map(h => { const s=(su.data||[]).find(x=>x.id===h.subject_id), t=(tr.data||[]).find(x=>x.id===h.teacher_id); return '<p>' + escapeHtml(s?.subject_name || 'مادة غير متاحة') + ' — ' + escapeHtml(t?.full_name || 'مدرس غير متاح') + ' · من ' + escapeHtml(new Date(h.valid_from).toLocaleString('ar-IQ')) + (h.valid_to ? ' · إلى ' + escapeHtml(new Date(h.valid_to).toLocaleString('ar-IQ')) : ' · حالياً') + '</p>'; }).join('') : '<p>لا يوجد سجل مدرسين بعد.</p>') + '</details>';
+      return '<article class="manager-application-card allocation-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.student_name) + '</h3><p>' + (row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط') + ' · ' + (row.gender === 'boys' ? 'بنين' : 'بنات') + ' · ' + escapeHtml(m.academic_year) + '</p></div><span class="manager-tag">' + (cur.classId ? 'موزع' : 'بانتظار التوزيع') + '</span></div><label class="allocation-class-label">الشعبة<select data-class-id required><option value="">اختر الشعبة</option>' + classOpts + '</select></label>' + (matching.length ? '' : '<p class="small-help">لا توجد شعبة نشطة مطابقة؛ أنشئها في قسم المواد والشُعب.</p>') + '<h4>المدرس لكل مادة</h4><div class="allocation-subject-grid">' + subjectHtml + '</div>' + '<button type="button" class="allocation-save" data-save-allocation="' + escapeHtml(m.id) + '">' + (cur.classId ? 'حفظ التعديل ونقل الطالب' : 'حفظ التوزيع') + '</button>' + '<p class="allocation-status" aria-live="polite"></p>' + historyHtml + '</article>';
     }).join('');
     allocationTarget.querySelectorAll('[data-save-allocation]').forEach(button => button.addEventListener('click', async () => {
       const card = button.closest('.allocation-card'), classId = card.querySelector('[data-class-id]')?.value;
