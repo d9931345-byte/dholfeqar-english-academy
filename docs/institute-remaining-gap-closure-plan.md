@@ -10,6 +10,9 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 - Identified and documented that a group timetable must not be modeled as one student's subject assignment.
 - Added a normalized group timetable v2 review draft: class + subject + teacher, with a roster snapshot of eligible students.
 - Added class/teacher overlap checks with transaction-scoped advisory locks in the v2 creation draft.
+- Added attendance marking/correction RPC drafts aligned to the group timetable roster snapshot.
+- Added teacher-note archive and append-only audit table draft plus a student/verified-guardian read RPC that excludes manager-only notes.
+- Added assessment draft creation, publication, result grading, and audited result correction RPC drafts.
 - All SQL artifacts are explicitly review-only and end in ROLLBACK.
 
 ## Still incomplete — must not be described as live-ready
@@ -24,14 +27,14 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
    - test concurrent class and teacher overlaps using isolated identities.
 2. **Guardian request concurrency:** advisory lock and one-pending partial unique index are now in the review draft; still test concurrent retries in an isolated database.
 3. **Guardian lifecycle constraints:** verify/reject/revoke transitions and review metadata must agree with the table CHECK constraints. Decide whether rejected requests may be resubmitted and preserve request history without duplicate active links.
-4. **Attendance correction audit:** ensure audit table/table owner and manager-only read path are included in final migration. Add explicit correction policy for historical teacher assignments and manager override.
-5. **Teacher notes:** add append-only note change audit, archive RPC, and role-scoped note read models. Parent visibility must require both explicit visibility and a current verified guardian link.
+4. **Attendance correction audit:** table and correction RPC drafts exist; still add manager-only audit read path, finalize historical assignment correction rules, and test manager override.
+5. **Teacher notes:** append-only audit table and archive/read RPC drafts now exist. Still update the note-save RPC to append audit entries, add manager audit reads, and test guardian-link revocation races.
 6. **Read models:** no approved student, teacher, guardian, or manager read views/RPCs yet for timetable, attendance, notes, classes, subjects, results, finance, receipts. Do not grant broad table access as a shortcut.
 7. **RPC consistency:** review all SECURITY DEFINER owners, fixed search_path, EXECUTE ACLs, input validation, locking, and cross-table invariants in one consolidated migration. Check that helper functions are not accidentally executable by anon/public.
 8. **Schema ordering:** consolidate dependencies so the migration creates memberships before academic organization, then timetable/attendance/notes, then RPCs/views/policies. Remove duplicate or conflicting definitions.
 
 ### P1 — academic operations
-9. Implement assessment creation, publish/close, assigned-teacher grading, score bounds, correction audit, and published-only student/guardian results.
+9. Assessment creation, publication, grading, score bounds, and correction-audit RPC drafts now exist. Still missing: close/cancel, absent/excused result handling, published-only student/guardian read models, teacher feedback privacy, and isolated tests.
 10. Implement schedule display and conflict tests after the timetable model redesign.
 11. Add absence and low-score notification event generation, user preferences, delivery retries, and provider-cost controls. No attendance notifications.
 12. Implement teacher roster read projection and ensure it contains only minimal student details.
