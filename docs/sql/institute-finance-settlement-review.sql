@@ -64,6 +64,8 @@ begin
     raise exception 'Payout exceeds the teacher unpaid earned balance (% IQD)', v_available;
   end if;
 
+  perform pg_advisory_xact_lock(hashtext('geel_future_institute_share_spend'));
+
   select coalesce(sum(case when direction in ('in','reversal_in') then amount_iqd
                            when direction in ('out','reversal_out') then -amount_iqd
                            else 0 end),0)
