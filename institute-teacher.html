@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#102746">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>GEEL AL-MUSTAQBAL INSTITUTE | لوحة المدرس</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     :root{font-family:Tahoma,Arial,sans-serif;color:#18324f;background:#f3f6fa}
     *{box-sizing:border-box}body{margin:0}.top{background:#102746;color:#fff;padding:18px max(20px,calc((100% - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -15,6 +16,28 @@
     .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.stat,.panel{background:#fff;border:1px solid #e0e7ef;border-radius:15px;padding:17px}.stat span{display:block;color:#6d7f92;font-size:13px}.stat b{display:block;font-size:24px;margin-top:10px;color:#193b60}.layout{display:grid;grid-template-columns:220px 1fr;gap:16px}.nav{background:#fff;border:1px solid #e0e7ef;border-radius:15px;padding:10px;height:max-content}.nav a{display:block;padding:12px;color:#254461;text-decoration:none;border-radius:9px}.nav a:first-child{background:#edf3f9;font-weight:bold}.panel h3{margin:0 0 10px}.empty{color:#708197;line-height:1.8;margin:0}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.muted{font-size:12px;color:#8190a0;margin-top:12px}
     footer{text-align:center;color:#8390a0;padding:26px 12px;font-size:12px}
     @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.twocol{grid-template-columns:1fr}.top{padding:16px}.top h1{font-size:18px}}
+  
+/* Institute teacher dashboard — shared brand finish */
+:root{--brand-teal:#187f82;--brand-gold:#c9a45f;--brand-navy:#102746}
+body{background:#f5f7fa!important;color:#203247!important;font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important}
+.top{background:linear-gradient(115deg,#102746,#173b5d 68%,#176f73)!important;box-shadow:0 8px 24px #10274618}
+.top h1{display:flex;align-items:center;gap:9px}.top h1 svg{width:23px;height:23px;color:#d8bd83}
+.back{display:inline-flex;align-items:center;gap:8px;border-radius:12px!important;background:#ffffff12}
+.intro,.stat,.panel,.nav{border-color:#e4eaf0!important;box-shadow:0 7px 22px rgba(16,39,70,.045)!important;border-radius:16px!important}
+.intro h2,.panel h2,.panel h3{color:#102746}
+.stat{border-top:3px solid #187f82!important}
+.stat:nth-child(2){border-top-color:#c9a45f!important}
+.stat:nth-child(3){border-top-color:#8ba8c3!important}
+.stat:nth-child(4){border-top-color:#d9b4a7!important}
+.nav a{display:flex;align-items:center;gap:10px;border-radius:11px;transition:background .18s ease,color .18s ease}
+.nav a svg{width:18px;height:18px;color:#718ca2}
+.nav a:hover,.nav a:first-child{background:#eaf4f3!important;color:#102746!important}
+.nav a:hover svg,.nav a:first-child svg{color:#187f82}
+button{border-radius:11px!important;transition:transform .16s ease,filter .16s ease}
+button:hover{filter:brightness(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #187f8244;outline-offset:2px}
+@media(max-width:760px){.layout{grid-template-columns:1fr!important}.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
   </style>
 </head>
 <body>
@@ -48,4 +71,5 @@
   </div>
 </main>
 <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
+<script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide?.createIcons)window.lucide.createIcons();});</script>
 </body></html>
