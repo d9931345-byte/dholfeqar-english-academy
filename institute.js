@@ -24,15 +24,21 @@
     if (!target || !db) return;
     target.innerHTML = '<b>جارٍ تحميل الطلبات...</b>';
     const { data, error } = await db.from('institute_applications')
-      .select('id,student_name,school_name,stage,gender,branch,student_phone,home_address,guardian_name,guardian_phone,subject_choices,status,created_at')
+      .select('id,student_name,school_name,stage,gender,branch,student_phone,home_address,guardian_name,guardian_phone,subject_choices,status,manager_note,created_at')
       .order('created_at', { ascending: false }).limit(300);
     if (error) {
       console.error('Institute applications load failed', error);
-      target.innerHTML = '<b>تعذر تحميل الطلبات</b><p>تأكد من تطبيق ترحيل قاعدة بيانات التسجيل.</p>';
+      target.innerHTML = '<b>تعذر تحميل الطلبات</b><p>تحقق من الاتصال والصلاحيات.</p>';
       return;
     }
-    if (!data?.length) {
-      target.innerHTML = '<b>لا توجد طلبات تسجيل حتى الآن</b><p>ستظهر هنا الطلبات الجديدة بعد إرسالها من الاستمارة.</p>';
+    const search = (document.getElementById('applicationSearch')?.value || '').trim().toLocaleLowerCase();
+    const statusFilter = document.getElementById('applicationStatus')?.value || 'all';
+    const filtered = (data || []).filter(row =>
+      (statusFilter === 'all' || row.status === statusFilter) &&
+      (!search || [row.student_name,row.student_phone,row.school_name].some(v => String(v || '').toLocaleLowerCase().includes(search)))
+    );
+    if (!filtered.length) {
+      target.innerHTML = '<b>لا توجد طلبات مطابقة</b><p>جرّب تغيير البحث أو الحالة.</p>';
       return;
     }
     target.className = 'manager-applications-list';
@@ -52,25 +58,30 @@
         <p><b>العنوان:</b> ${escapeHtml(row.home_address)}</p>
         <p><b>ولي الأمر:</b> ${escapeHtml(row.guardian_name)} · ${escapeHtml(row.guardian_phone)}</p>
         <p><b>المواد:</b> ${subjects}</p>
+        ${row.manager_note ? `<p><b>ملاحظة الإدارة:</b> ${escapeHtml(row.manager_note)}</p>` : ''}
         <small>${new Date(row.created_at).toLocaleString('ar-IQ')}</small>${actions}
       </article>`;
     }).join('');
     target.querySelectorAll('[data-review]').forEach(button => button.addEventListener('click', async () => {
       const nextStatus = button.dataset.review;
       const id = button.dataset.id;
+      const note = nextStatus === 'rejected' ? (prompt('سبب الرفض (اختياري):') || '').trim() : '';
       if (!confirm(nextStatus === 'approved' ? 'تأكيد قبول طلب التسجيل؟' : 'تأكيد رفض طلب التسجيل؟')) return;
       button.disabled = true;
+      const { data: authData } = await db.auth.getUser();
       const { error: updateError } = await db.from('institute_applications').update({
-        status: nextStatus, reviewed_by: (await db.auth.getUser()).data.user.id,
+        status: nextStatus, manager_note: note || null, reviewed_by: authData.user.id,
         reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString()
       }).eq('id', id);
       if (updateError) {
         console.error('Application review failed', updateError);
-        alert('تعذر تحديث حالة الطلب. تأكد من تطبيق ترحيل قاعدة البيانات.');
+        alert('تعذر تحديث حالة الطلب.');
         button.disabled = false;
         return;
       }
       await loadApplications();
+      await loadManagerMetrics();
+      await loadStudents();
     }));
   }
 
@@ -271,6 +282,7 @@
       document.querySelectorAll('.manager-panel').forEach(item => item.classList.toggle('hidden', item.id !== 'panel-' + panel));
       document.querySelectorAll('.manager-nav-item').forEach(item => item.classList.toggle('active', item.dataset.panel === panel));
       if (panel === 'applications') loadApplications();
+      if (panel === 'students') loadStudents();
       if (panel === 'teachers') loadTeachers();
       if (panel === 'overview') loadManagerMetrics();
     });
