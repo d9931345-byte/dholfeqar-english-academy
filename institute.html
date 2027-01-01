@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102746">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>GEEL AL-MUSTAQBAL INSTITUTE | لوحة الإدارة</title>
+  <link rel="stylesheet" href="institute.css?v=11">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <main id="accessCheck" class="access-screen">
+    <section class="access-card">
+      <div class="brand-mark"><i data-lucide="graduation-cap"></i></div>
+      <h1>معهد جيل المستقبل</h1>
+      <p id="accessMessage">جارٍ التحقق من صلاحية الدخول...</p>
+      <form id="managerLoginForm" class="manager-login-form hidden">
+        <label for="managerLoginEmail">البريد الإلكتروني لحساب المنصة</label>
+        <input id="managerLoginEmail" type="email" autocomplete="username" required placeholder="البريد الإلكتروني">
+        <label for="managerLoginPassword">كلمة المرور</label>
+        <input id="managerLoginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
+        <button type="submit" id="managerLoginButton">دخول المدير</button>
+        <p id="managerLoginStatus" role="status" aria-live="polite"></p>
+      </form>
+      <a class="back-link" href="index.html">العودة إلى المنصة</a>
+    </section>
+  </main>
+
+  <div id="instituteApp" class="app-shell hidden" aria-hidden="true">
+    <header class="topbar">
+      <a class="back-link" href="index.html">← العودة إلى المنصة</a>
+      <div class="brand-copy"><span>GEEL AL-MUSTAQBAL INSTITUTE</span><h1>معهد جيل المستقبل</h1></div>
+      <div class="private-label"><i data-lucide="shield-check"></i><span>لوحة مدير المعهد</span></div><button type="button" class="manager-logout" id="managerLogoutButton">تسجيل الخروج</button>
+    </header>
+
+    <section class="welcome">
+      <div><span class="eyebrow">INSTITUTE MANAGEMENT</span><h2>لوحة إدارة المعهد</h2><p>مركز موحد لمتابعة التسجيلات والطلاب والمدرسين والمواد والحسابات، مع فصل كامل عن بيانات الأكاديمية.</p></div>
+      <div class="welcome-icon" aria-hidden="true"><i data-lucide="sparkles"></i></div>
+    </section>
+
+    <section class="manager-notice">
+      <strong>لوحة الإدارة — بيانات المعهد فقط</strong>
+      <p>تُعرض هنا سجلات المعهد المستقلة. الأقسام غير المفعّلة لن تسجل عمليات مالية أو إدارية قبل تجهيز جداولها وصلاحياتها واختبارها.</p>
+    </section>
+
+    <section class="manager-metrics" aria-label="ملخص المعهد">
+      <article><span>طلبات التسجيل الجديدة</span><b>—</b><small>جارٍ تحميل العدد</small></article>
+      <article><span>الطلاب المقبولون</span><b>—</b><small>طلبات مقبولة</small></article>
+      <article><span>المدرسون النشطون</span><b>—</b><small>مدرسون نشطون</small></article>
+      <article><span>طلبات مرفوضة</span><b>—</b><small>طلبات مرفوضة</small></article>
+    </section>
+
+    <div class="manager-layout">
+      <nav class="manager-nav" aria-label="أقسام إدارة المعهد">
+        <button class="manager-nav-item active" data-panel="overview"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span class="nav-label">نظرة عامة</span></button>
+        <button class="manager-nav-item" data-panel="applications"><i data-lucide="clipboard-list" aria-hidden="true"></i><span class="nav-label">طلبات التسجيل <span>مراجعة</span></span></button>
+        <button class="manager-nav-item" data-panel="students"><i data-lucide="users" aria-hidden="true"></i><span class="nav-label">الطلاب</span></button>
+        <button class="manager-nav-item" data-panel="teachers"><i data-lucide="graduation-cap" aria-hidden="true"></i><span class="nav-label">المدرسون</span></button>
+        <button class="manager-nav-item" data-panel="academic"><i data-lucide="book-open" aria-hidden="true"></i><span class="nav-label">المواد والشُعب</span></button>
+        <button class="manager-nav-item" data-panel="assessments"><i data-lucide="clipboard-check" aria-hidden="true"></i><span class="nav-label">الامتحانات والنتائج</span></button>
+        <button class="manager-nav-item" data-panel="finance"><i data-lucide="wallet" aria-hidden="true"></i><span class="nav-label">الاشتراكات والحسابات</span></button>
+        <button class="manager-nav-item" data-panel="receipts"><i data-lucide="receipt-text" aria-hidden="true"></i><span class="nav-label">وصولات القبض</span></button>
+        <button class="manager-nav-item" data-panel="expenses"><i data-lucide="hand-coins" aria-hidden="true"></i><span class="nav-label">المصروفات والرواتب</span></button>
+        <button class="manager-nav-item" data-panel="reports"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i><span class="nav-label">التقارير</span></button>
+        <button class="manager-nav-item" data-panel="alerts"><i data-lucide="bell-ring" aria-hidden="true"></i><span class="nav-label">تنبيهات المتابعة <span>تلقائي</span></span></button>
+      </nav>
+
+      <main class="manager-content">
+        <section class="manager-panel" id="panel-overview">
+          <div class="manager-panel-heading"><div><h2>نظرة عامة</h2><p>ملخص عمل المعهد ومؤشرات الإدارة.</p></div></div>
+          <div class="manager-shortcuts">
+            <button data-open-panel="applications"><i data-lucide="clipboard-check" aria-hidden="true"></i><b>طلبات التسجيل</b><small>مراجعة الطلبات وقبولها أو رفضها</small></button>
+            <button data-open-panel="students"><i data-lucide="users-round" aria-hidden="true"></i><b>ملفات الطلاب</b><small>البيانات الدراسية والشُعب والمواد</small></button>
+            <button data-open-panel="finance"><i data-lucide="wallet-cards" aria-hidden="true"></i><b>الحسابات</b><small>الأقساط والمقبوضات ومستحقات المدرسين</small></button>
+            <button data-open-panel="reports"><i data-lucide="chart-column" aria-hidden="true"></i><b>التقارير</b><small>ملخصات مالية وإدارية قابلة للطباعة</small></button>
+            <button data-open-panel="alerts"><i data-lucide="bell" aria-hidden="true"></i><b>تنبيهات متابعة الطلاب</b><small>الغياب المتكرر وانخفاض الدرجات وإشعار الطالب وولي الأمر</small></button>
+          </div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-applications">
+          <div class="manager-panel-heading"><div><h2>طلبات التسجيل</h2><p>الطلبات الجديدة للسنة الدراسية في المعهد فقط.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-filter-row"><input id="applicationSearch" type="search" placeholder="بحث باسم الطالب أو الهاتف"><select id="applicationStatus"><option value="all">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option></select><button type="button" id="refreshApplications">تحديث</button></div>
+          <div id="instituteApplicationsList" class="manager-empty"><b>جارٍ تحميل طلبات التسجيل...</b></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-students">
+          <div class="manager-panel-heading"><div><h2>إدارة الطلاب</h2><p>ملفات طلاب المعهد المقبولين فقط، دون استيراد طلاب الأكاديمية.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-filter-row"><input id="studentSearch" type="search" placeholder="ابحث بالاسم أو الهاتف"><select id="studentStage"><option value="all">كل المراحل</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select><button type="button" id="refreshStudents">تحديث</button></div>
+          <p class="small-help">يمكن توزيع الطالب المقبول على شعبة، ثم تحديد مدرس مستقل لكل مادة اختارها.</p><div id="studentAllocationList" class="manager-applications-list"><div class="manager-empty"><b>جارٍ تحميل بيانات التوزيع...</b></div></div>
+          <div id="instituteStudentsList" class="manager-applications-list"><b>جارٍ تحميل الطلاب المقبولين...</b></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-teachers">
+          <div class="manager-panel-heading"><div><h2>إدارة المدرسين</h2><p>ربط كل مدرس بمواده وطلابه الفعليين ومستحقاته.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <section class="teacher-editor" aria-labelledby="teacherApplicationsHeading">
+  <h3 id="teacherApplicationsHeading">طلبات تسجيل المدرسين</h3>
+  <p class="small-help">طلبات الزوار تظهر هنا. الموافقة تنشئ حساباً مستقلاً للمدرس وتعرض كلمة مرور مؤقتة مرة واحدة لتسليمها له عبر قناة خاصة.</p>
+  <button type="button" id="refreshTeacherApplications">تحديث طلبات المدرسين</button>
+  <div id="teacherApplicationsList" class="manager-applications-list"><div class="manager-empty">جارٍ التحقق من خدمة طلبات المدرسين...</div></div>
+</section>
+<section class="teacher-editor" aria-labelledby="teacherAccountHeading">
+  <h3 id="teacherAccountHeading">ربط حساب المدرس بالمنصة</h3>
+  <p class="small-help">اربط سجل المدرس بحساب المنصة الصحيح. أدخل Auth User UUID كما يظهر في سجل المستخدم داخل Supabase Authentication بعد التأكد من هوية الحساب. لا تطلب من المدرس كلمة المرور أو رمز التحقق، ولا تعتمد على تشابه الاسم أو رقم الهاتف. يجب أن يكون الحساب موجوداً مسبقاً.</p>
+  <form id="teacherAccountEditor">
+    <div class="manager-filter-row">
+      <select id="teacherAccountTeacher" required><option value="">اختر المدرس</option></select>
+      <input id="teacherAccountUserId" required inputmode="text" autocomplete="off" maxlength="36" placeholder="Auth User UUID">
+      <button type="submit" id="saveTeacherAccount">ربط الحساب</button>
+    </div>
+    <p id="teacherAccountStatus" class="small-help" role="status" aria-live="polite"></p>
+  </form>
+  <div id="teacherAccountList" class="manager-applications-list"><div class="manager-empty">قائمة ربط الحسابات بانتظار التحميل.</div></div>
+</section>
+<form id="teacherEditor" class="teacher-editor">
+<div class="manager-filter-row"><input id="teacherName" required minlength="3" maxlength="120" placeholder="اسم المدرس"><select id="teacherSubject" required><option value="">اختر المادة</option><option>اللغة الإنكليزية</option><option>الرياضيات</option><option>الفيزياء</option><option>الكيمياء</option><option>الأحياء</option><option>اللغة العربية</option><option>التربية الإسلامية</option></select><button type="submit" id="saveTeacher">إضافة مدرس للمادة</button></div>
+<p class="small-help">يمكن إضافة أكثر من مدرس للمادة الواحدة. يمكنك تعديل الاسم أو المادة أو إيقاف ظهور المدرس في استمارة التسجيل. ربط حساب الدخول يتم من القسم أعلاه.</p>
+</form>
+<div id="teacherDirectoryList" class="manager-applications-list"><b>جارٍ تحميل قائمة المدرسين...</b></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-academic">
+          <div class="manager-panel-heading"><div><h2>المواد والشُعب</h2><p>تنظيم المراحل والمواد والمدرسين والشُعب.</p></div><span class="manager-tag">قيد الربط</span></div>
+          <div class="manager-info-grid"><article><b>السادس الإعدادي</b><p>بنين وبنات · وزاري</p></article><article><b>الثالث المتوسط</b><p>بنين وبنات · وزاري</p></article><article><b>سعة الشعبة الافتراضية</b><p>25 طالباً</p></article><article><b>اختيار المدرس</b><p>لكل مادة بصورة مستقلة</p></article></div>
+          <form id="classEditor" class="teacher-editor">
+            <div class="manager-filter-row">
+              <input id="classYear" required maxlength="20" placeholder="السنة الدراسية، مثال: 2026-2027">
+              <select id="classStage" required><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select>
+              <select id="classGender" required><option value="boys">بنين</option><option value="girls">بنات</option></select>
+              <select id="classBranch" aria-label="فرع السادس الإعدادي"><option value="">اختر الفرع (للسادس فقط)</option><option value="scientific">علمي</option><option value="literary">أدبي</option></select>
+              <input id="className" required maxlength="40" placeholder="اسم الشعبة، مثال: A">
+              <input id="classCapacity" type="number" min="1" max="60" value="25" required aria-label="سعة الشعبة">
+              <button type="submit" id="saveClass">إنشاء الشعبة</button>
+            </div>
+            <p class="small-help">السعة الافتراضية 25 طالباً. لا يمكن تقليل السعة عن عدد الطلاب المسجلين حالياً.</p>
+          </form>
+          <div id="instituteClassesList" class="manager-applications-list"><div class="manager-empty"><b>جارٍ تحميل الشعب...</b></div></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-assessments">
+          <div class="manager-panel-heading"><div><h2>الامتحانات والنتائج</h2><p>متابعة امتحانات المعهد الورقية والحضور والدرجات المسجلة.</p></div><button type="button" id="refreshManagerAssessments">تحديث القائمة</button></div>
+          <p class="small-help">تعرض هذه الصفحة الامتحانات المنشورة والمغلقة فقط. اختر امتحاناً لعرض سجل الطلبة المجمد ودرجاتهم وحضور الامتحان، ويمكن فتح سجل تدقيق تغييرات الدرجات.</p>
+          <div id="managerAssessmentList" class="manager-applications-list"><div class="manager-empty">جارٍ تحميل الامتحانات...</div></div>
+          <div id="managerAssessmentResults" class="manager-applications-list"><div class="manager-empty">اختر امتحاناً لعرض النتائج.</div></div>
+          <div id="managerAssessmentAudit" class="manager-applications-list"></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-finance">
+          <div class="manager-panel-heading"><div><h2>الصندوق والملخص المالي</h2><p>أرقام فعلية من سجل المعهد، مع فصل حصة المعهد عن رصيد الصندوق.</p></div><button type="button" id="refreshFinance">تحديث الأرقام</button></div>
+          <div id="financeReportStatus" class="manager-empty" role="status">جارٍ التحقق من توفر التقارير المالية...</div>
+          <div id="financeDashboardCards" class="manager-info-grid"></div>
+          <div class="manager-info-grid">
+            <article><b>حصة المدرسين</b><p>60% من المبالغ الموزعة والمقبوضة فعلياً</p></article>
+            <article><b>حصة المعهد</b><p>40% من المبالغ الموزعة والمقبوضة فعلياً</p></article>
+            <article><b>السعر الافتراضي للمادة</b><p>200,000 د.ع شهرياً</p></article>
+            <article><b>المقدمة الافتراضية</b><p>100,000 د.ع وتُحتسب ضمن الاشتراك</p></article>
+          </div>
+          <p class="small-help">رصيد النقد وMastercard لا يمثل صافي حصة المعهد. الأرصدة الافتتاحية غير مدرجة حتى اعتماد قيد افتتاحي موثق.</p>
+          <section class="teacher-editor" aria-labelledby="monthlyFeeHeading">
+            <h3 id="monthlyFeeHeading">إصدار الاشتراك الشهري</h3>
+            <p class="small-help">إصدار كشف لطالب واحد في كل مرة. يعتمد السعر والمدرسين الفعليين المسجلين لذلك الطالب، ولا يسمح بإصدار الشهر نفسه مرتين.</p>
+            <form id="monthlyFeeForm">
+              <div class="manager-filter-row">
+                <label>الطالب<select id="monthlyFeeMembership" required><option value="">اختر الطالب</option></select></label>
+                <label>الشهر<input id="monthlyFeeMonth" type="month" required></label>
+                <button type="submit" id="generateMonthlyFeeButton">إصدار الكشف</button>
+              </div>
+              <p id="monthlyFeeStatus" class="small-help" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="teacher-editor" aria-labelledby="teacherPayoutHeading">
+            <h3 id="teacherPayoutHeading">صرف مستحقات مدرس</h3>
+            <p class="small-help">يسجل الصرف من مستحقات المدرس المقبوضة فعلياً، ويمنع تجاوز الرصيد المستحق.</p>
+            <form id="teacherPayoutForm">
+              <div class="manager-filter-row">
+                <label>المدرس<select id="payoutTeacher" required><option value="">اختر المدرس</option></select></label>
+                <label>المبلغ بالدينار<input id="payoutAmount" type="number" min="1" step="1" required></label>
+                <label>طريقة الدفع<select id="payoutMethod"><option value="cash">نقداً</option><option value="mastercard">Mastercard</option></select></label>
+                <label id="payoutReferenceWrap" class="hidden">مرجع Mastercard<input id="payoutReference" maxlength="160"></label>
+                <label id="payoutVerifyWrap" class="hidden"><input id="payoutVerified" type="checkbox"> أؤكد التحقق من عملية Mastercard</label>
+                <label>ملاحظات<input id="payoutNotes" maxlength="1000"></label>
+                <button type="submit" id="postTeacherPayoutButton">تسجيل الصرف</button>
+              </div>
+              <p id="teacherPayoutStatus" class="small-help" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="teacher-editor" aria-labelledby="expenseHeading">
+            <h3 id="expenseHeading">تسجيل مصروف تشغيلي</h3>
+            <p class="small-help">يخصم المصروف من حصة المعهد المتاحة فقط، ويتطلب توفر رصيد فعلي في حساب النقد أو Mastercard.</p>
+            <form id="expenseForm">
+              <div class="manager-filter-row">
+                <label>التصنيف<select id="expenseCategory"><option value="gas">غاز</option><option value="electricity">كهرباء</option><option value="generator">مولدة</option><option value="maintenance">صيانة</option><option value="water">ماء</option><option value="cleaning">تنظيف</option><option value="internet">إنترنت</option><option value="stationery">قرطاسية</option><option value="purchases">مشتريات</option><option value="other">أخرى</option></select></label>
+                <label>التفاصيل<input id="expenseDescription" minlength="2" maxlength="1000" required></label>
+                <label>المبلغ بالدينار<input id="expenseAmount" type="number" min="1" step="1" required></label>
+                <label>طريقة الدفع<select id="expenseMethod"><option value="cash">نقداً</option><option value="mastercard">Mastercard</option></select></label>
+                <label id="expenseReferenceWrap" class="hidden">مرجع Mastercard<input id="expenseReference" maxlength="160"></label>
+                <label id="expenseVerifyWrap" class="hidden"><input id="expenseVerified" type="checkbox"> أؤكد التحقق من عملية Mastercard</label>
+                <button type="submit" id="postExpenseButton">تسجيل المصروف</button>
+              </div>
+              <p id="expenseStatus" class="small-help" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+        <section class="manager-panel hidden" id="panel-receipts">
+          <div class="manager-panel-heading"><div><h2>وصولات القبض</h2><p>تسجيل الدفعات الفعلية وإصدار وصل مرقّم قابل للطباعة.</p></div><button type="button" id="refreshReceipts">تحديث الوصولات</button></div>
+          <form id="receiptForm" class="teacher-editor receipt-form">
+            <div class="manager-filter-row">
+              <label>الطالب المعتمد<select id="receiptMembership" required><option value="">اختر الطالب</option></select></label>
+              <label>المبلغ بالدينار العراقي<input id="receiptAmount" type="number" min="1" step="1" required placeholder="مثال: 100000"></label>
+              <label>طريقة الدفع<select id="receiptMethod" required><option value="cash">نقداً</option><option value="mastercard">Mastercard</option></select></label>
+              <label id="receiptReferenceWrap" class="hidden">رقم مرجع Mastercard<input id="receiptReference" maxlength="160" placeholder="رقم العملية"></label>
+              <label>اسم الدافع<input id="receiptPayer" maxlength="160" placeholder="اختياري"></label>
+              <label>ملاحظات<input id="receiptNotes" maxlength="1000" placeholder="اختياري"></label>
+            </div>
+            <label class="receipt-verify hidden" id="receiptVerifyWrap"><input type="checkbox" id="receiptMastercardVerified"> أؤكد أنني تحققت من عملية Mastercard خارجياً.</label>
+            <p class="small-help">يمكن تسجيل أي مبلغ موجب. يوزع النظام الدفعة على أقدم المستحقات أولاً، وأي فائض يبقى رصيداً للطالب.</p>
+            <button type="submit" id="postReceiptButton">تسجيل القبض وإصدار الوصل</button>
+            <p id="receiptFormStatus" role="status" aria-live="polite"></p>
+          </form>
+          <div id="receiptPrintArea" class="receipt-print-area hidden"></div>
+          <div id="financePrintArea" class="receipt-print-area hidden"></div>
+          <h3>سجل الوصولات</h3>
+          <div id="instituteReceiptsList" class="manager-applications-list"><b>جارٍ تحميل الوصولات...</b></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-expenses">
+          <div class="manager-panel-heading"><div><h2>الموظفون والرواتب</h2><p>تعريف الموظف، تثبيت استحقاق الشهر، ثم تسجيل دفعات الراتب الفعلية.</p></div><button type="button" id="refreshPayroll">تحديث السجلات</button></div>
+          <section class="teacher-editor">
+            <h3>إضافة موظف</h3>
+            <form id="employeeForm">
+              <div class="manager-filter-row">
+                <label>اسم الموظف<input id="employeeName" minlength="2" maxlength="160" required></label>
+                <label>الوظيفة<input id="employeeJob" minlength="2" maxlength="120" required></label>
+                <label>الراتب الشهري الافتراضي<input id="employeeSalary" type="number" min="0" step="1" value="250000" required></label>
+                <button type="submit" id="saveEmployeeButton">حفظ الموظف</button>
+              </div>
+              <p id="employeeStatus" class="small-help" role="status"></p>
+            </form>
+          </section>
+          <section class="teacher-editor">
+            <h3>إصدار استحقاق راتب شهري</h3>
+            <p class="small-help">يُثبت الراتب لهذا الشهر مرة واحدة؛ تعديل الراتب الافتراضي لاحقاً لا يغير الأشهر السابقة.</p>
+            <form id="payrollPeriodForm">
+              <div class="manager-filter-row">
+                <label>الموظف<select id="payrollEmployee" required><option value="">اختر الموظف</option></select></label>
+                <label>الشهر<input id="payrollMonth" type="month" required></label>
+                <label>استحقاق هذا الشهر<input id="payrollDue" type="number" min="0" step="1" placeholder="اتركه فارغاً لاستخدام الراتب الافتراضي"></label>
+                <button type="submit" id="createPayrollPeriodButton">تثبيت الاستحقاق</button>
+              </div>
+              <p id="payrollPeriodStatus" class="small-help" role="status"></p>
+            </form>
+          </section>
+          <section class="teacher-editor">
+            <h3>صرف راتب</h3>
+            <form id="payrollPaymentForm">
+              <div class="manager-filter-row">
+                <label>استحقاق الموظف<select id="payrollPeriod" required><option value="">اختر الاستحقاق</option></select></label>
+                <label>المبلغ المدفوع<input id="payrollAmount" type="number" min="1" step="1" required></label>
+                <label>طريقة الدفع<select id="payrollMethod"><option value="cash">نقداً</option><option value="mastercard">Mastercard</option></select></label>
+                <label id="payrollReferenceWrap" class="hidden">مرجع Mastercard<input id="payrollReference" maxlength="160"></label>
+                <label id="payrollVerifyWrap" class="hidden"><input id="payrollVerified" type="checkbox"> أؤكد التحقق من عملية Mastercard</label>
+                <label>ملاحظات<input id="payrollNotes" maxlength="1000"></label>
+                <button type="submit" id="payPayrollButton">تسجيل دفعة الراتب</button>
+              </div>
+              <p id="payrollPaymentStatus" class="small-help" role="status"></p>
+            </form>
+          </section>
+          <h3>سجل استحقاقات الرواتب</h3>
+          <div id="payrollPeriodsList" class="manager-applications-list"><b>لم يتم تحميل سجل الرواتب بعد.</b></div>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-alerts">
+          <div class="manager-panel-heading"><div><h2>تنبيهات متابعة الطلاب</h2><p>رصد تلقائي للغياب المتكرر والدرجات المنخفضة وإشعار المعنيين.</p></div><span class="manager-tag">تصميم أولي</span></div>
+          <div class="manager-info-grid">
+            <article><b>تنبيه الغياب</b><p>اقتراح افتراضي: 3 غيابات خلال 30 يوماً، أو انخفاض نسبة الحضور عن 80%.</p></article>
+            <article><b>تنبيه الدرجات</b><p>اقتراح افتراضي: درجتان متتاليتان أقل من 50%، أو معدل أقل من 50%.</p></article>
+            <article><b>من يستلم التنبيه؟</b><p>الطالب وولي الأمر المرتبط به، مع ظهور نسخة للمدير في لوحة الإدارة.</p></article>
+            <article><b>منع التكرار والمتابعة</b><p>تجميع التنبيهات المتشابهة، وتسجيل وقت الإرسال والاطلاع، وإتاحة متابعة الحالة للمدير.</p></article>
+          </div>
+          <div class="manager-empty"><b>التنبيهات التلقائية غير مفعّلة بعد</b><p>تحتاج أولاً إلى ربط سجل الحضور والدرجات الفعلية، ثم إعداد قواعد قابلة للتعديل واختبار إشعارات الطالب وولي الأمر. لن تُرسل تنبيهات اعتماداً على بيانات افتراضية.</p></div>
+          <section class="teacher-editor" aria-labelledby="guardianLinkReviewHeading">
+            <h3 id="guardianLinkReviewHeading">طلبات ربط أولياء الأمور بالطلاب</h3>
+            <p class="small-help">لا تظهر بيانات الطالب لولي الأمر قبل موافقة المدير. راجع الطلب وتأكد من العلاقة قبل اعتماد الربط.</p>
+            <div class="manager-filter-row">
+              <select id="guardianLinkStatus"><option value="pending">بانتظار المراجعة</option><option value="verified">موثقة</option><option value="rejected">مرفوضة</option><option value="revoked">ملغاة</option><option value="all">كل الحالات</option></select>
+              <button type="button" id="refreshGuardianLinks">تحديث الطلبات</button>
+            </div>
+            <div id="guardianLinkList" class="manager-applications-list"><div class="manager-empty">جارٍ تحميل طلبات الربط...</div></div>
+          </section>
+        </section>
+
+        <section class="manager-panel hidden" id="panel-reports">
+          <div class="manager-panel-heading"><div><h2>التقارير والإحصائيات</h2><p>ملخص شهري من الحركات المالية المسجلة.</p></div><button type="button" id="refreshMonthlyFinance">تحديث التقارير</button></div>
+          <div id="monthlyFinanceStatus" class="manager-empty" role="status">لم يتم تحميل التقرير الشهري بعد.</div>
+          <div id="monthlyFinanceTable" class="manager-applications-list"></div>
+        </section>
+      </main>
+    </div>
+    <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
+  </div>
+  <script src="institute.js?v=23"></script>
+  <script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide?.createIcons)window.lucide.createIcons();});</script>
+</body>
+</html>
