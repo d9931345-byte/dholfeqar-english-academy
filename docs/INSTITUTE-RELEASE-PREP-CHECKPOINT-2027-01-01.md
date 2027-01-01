@@ -259,3 +259,11 @@ The manager clarified that compound names are common and the registration rule i
 - Confirmed the teacher registration review creates objects already present in production and replaces a shared auth trigger; it cannot be replayed without live-definition reconciliation.
 - Documented one canonical guardian-link model requirement, transaction-boundary extraction, dependency-ordered migration phases, and required preflight/RLS/financial gates in `docs/INSTITUTE-MIGRATION-CONSOLIDATION-PLAN-2027-01-01.md`.
 - No consolidated migration has been generated or executed in this pass. No production schema/data, deployment or merge changed.
+
+
+## Fifteenth-pass UI-to-schema consolidation refinement — 2027-01-01
+
+- Compared the canonical membership CREATE TABLE bodies in the foundation and canonical-membership review files; they match. Consolidation must retain one definition, not both.
+- Checked current manager RPC call sites: the UI calls `institute_approve_student_application` and `institute_reject_student_application`; it does not call the older `institute_approve_application` fragment. The foundation approval family is the current candidate to retain.
+- Checked guardian RPC call sites: the manager uses `institute_review_guardian_link`, `institute_revoke_guardian_link`, and `institute_list_manager_guardian_links_v2`; parent reads use scoped guardian result/fee/receipt RPCs. The intended table candidate is `institute_guardian_student_links`; the separate `institute_guardian_links` review is a competing older model and is excluded unless compatibility evidence appears.
+- Refined `docs/INSTITUTE-MIGRATION-CONSOLIDATION-PLAN-2027-01-01.md`. Static source review only; no SQL execution, production mutation, merge or deployment.
