@@ -6,7 +6,7 @@
 <title>استمارة التسجيل | معهد جيل المستقبل</title>
 <link rel="stylesheet" href="institute.css?v=5">
 <style>
-.application-shell{max-width:900px;margin:auto;padding:20px 18px 40px}.application-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px}.application-card h2{color:var(--navy);margin:0 0 8px}.application-intro{color:var(--muted);line-height:1.9}.notice{border-radius:12px;padding:14px 16px;line-height:1.8;margin:18px 0;background:#eef4fb;border:1px solid #d8e4f1}.notice.error{background:#fff0ef;border-color:#efcfcb}.notice.success{background:#edf8f0;border-color:#cce8d2}.application-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.application-field{display:flex;flex-direction:column;gap:7px}.application-field.full{grid-column:1/-1}.application-field label{font-size:13px;font-weight:750;color:var(--navy)}.application-field input,.application-field select,.application-field textarea{width:100%;font:inherit;padding:12px;border:1px solid #dce3eb;border-radius:10px;background:#fff;color:var(--ink);min-width:0}.application-field textarea{min-height:90px;resize:vertical}.application-fieldset{border:0;padding:0;margin:22px 0 0}.application-fieldset legend{font-size:17px;font-weight:800;color:var(--navy);margin-bottom:14px}.subject-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.subject-option{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid #dce3eb;border-radius:10px}.subject-option input{width:auto}.application-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.application-actions button,.application-actions a{display:inline-block;text-decoration:none;border:0;border-radius:10px;padding:12px 17px;font:inherit;font-weight:750;cursor:pointer}.primary-link{background:var(--navy);color:#fff}.secondary-link{background:#f1f4f7;color:var(--navy)}button:disabled{opacity:.55;cursor:not-allowed}.small-help{font-size:12px;color:var(--muted)}@media(max-width:600px){.application-shell{padding:14px}.application-card{padding:17px}.application-grid,.subject-list{grid-template-columns:1fr}.application-field.full{grid-column:auto}}
+.application-shell{max-width:900px;margin:auto;padding:20px 18px 40px}.application-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px}.application-card h2{color:var(--navy);margin:0 0 8px}.application-intro{color:var(--muted);line-height:1.9}.notice{border-radius:12px;padding:14px 16px;line-height:1.8;margin:18px 0;background:#eef4fb;border:1px solid #d8e4f1}.notice.error{background:#fff0ef;border-color:#efcfcb}.notice.success{background:#edf8f0;border-color:#cce8d2}.application-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.application-field{display:flex;flex-direction:column;gap:7px}.application-field.full{grid-column:1/-1}.application-field label{font-size:13px;font-weight:750;color:var(--navy)}.application-field input,.application-field select,.application-field textarea{width:100%;font:inherit;padding:12px;border:1px solid #dce3eb;border-radius:10px;background:#fff;color:var(--ink);min-width:0}.application-field textarea{min-height:90px;resize:vertical}.application-fieldset{border:0;padding:0;margin:22px 0 0}.application-fieldset legend{font-size:17px;font-weight:800;color:var(--navy);margin-bottom:14px}.subject-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.subject-option{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid #dce3eb;border-radius:10px}.subject-option input{width:auto}.teacher-choices{display:grid;gap:12px;margin-top:16px}.teacher-subject-card{border:1px solid #dce3eb;border-radius:13px;padding:14px}.teacher-subject-card h3{margin:0 0 10px;color:var(--navy);font-size:15px}.teacher-check-list{display:flex;flex-wrap:wrap;gap:8px}.teacher-check{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:9px;background:#f4f7fa;border:1px solid #e0e7ef}.teacher-check input{width:auto}.teacher-empty{color:var(--muted);font-size:13px}.application-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.application-actions button,.application-actions a{display:inline-block;text-decoration:none;border:0;border-radius:10px;padding:12px 17px;font:inherit;font-weight:750;cursor:pointer}.primary-link{background:var(--navy);color:#fff}.secondary-link{background:#f1f4f7;color:var(--navy)}button:disabled{opacity:.55;cursor:not-allowed}.small-help{font-size:12px;color:var(--muted)}@media(max-width:600px){.application-shell{padding:14px}.application-card{padding:17px}.application-grid,.subject-list{grid-template-columns:1fr}.application-field.full{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -34,7 +34,7 @@
 <div class="application-field"><label for="guardianPhone">رقم هاتف ولي الأمر</label><input id="guardianPhone" inputmode="numeric" pattern="07[0-9]{9}" maxlength="11" placeholder="07xxxxxxxxx" required></div>
 </div></fieldset>
 <fieldset class="application-fieldset"><legend>المواد المطلوبة والمدرس المفضل</legend>
-<p class="application-intro">اختر مادة واحدة أو أكثر. يمكنك كتابة اسم المدرس الذي تفضله لكل مادة؛ ويظل التوزيع النهائي خاضعاً لتنظيم الإدارة.</p>
+<p class="application-intro">اختر المواد المطلوبة، وستظهر أسماء المدرسين المتاحين لكل مادة. يمكنك اختيار أكثر من مدرس للمادة الواحدة.</p>
 <div class="subject-list" id="subjectList">
 <label class="subject-option"><input type="checkbox" value="اللغة الإنكليزية"> اللغة الإنكليزية</label>
 <label class="subject-option"><input type="checkbox" value="الرياضيات"> الرياضيات</label>
@@ -44,7 +44,7 @@
 <label class="subject-option"><input type="checkbox" value="اللغة العربية"> اللغة العربية</label>
 <label class="subject-option"><input type="checkbox" value="التربية الإسلامية"> التربية الإسلامية</label>
 </div>
-<div class="application-field full" style="margin-top:14px"><label for="preferredTeachers">المدرس المفضل لكل مادة (اختياري)</label><textarea id="preferredTeachers" maxlength="700" placeholder="مثال: الإنكليزي — أ. أحمد؛ الرياضيات — أ. علي"></textarea><span class="small-help">تُراجع الإدارة توفر المدرس وتثبت التوزيع النهائي.</span></div>
+<div id="teacherChoices" class="teacher-choices" aria-live="polite"><p class="small-help">اختر المواد لعرض قائمة المدرسين.</p></div>
 </fieldset>
 <div class="application-actions">
 <button class="primary-link" id="submitApplication" type="submit" disabled>إرسال طلب التسجيل</button>
@@ -74,6 +74,18 @@
  const setNotice=(text,type='')=>{notice.textContent=text;notice.className='notice'+(type?' '+type:'')};
  const val=id=>document.getElementById(id).value.trim();
  const digits=s=>s.replace(/\D/g,'');
+ const teacherChoices=document.getElementById('teacherChoices');
+ let teacherDirectory=[];
+ function renderTeacherChoices(){
+  const selected=[...document.querySelectorAll('#subjectList input:checked')].map(x=>x.value);
+  if(!selected.length){teacherChoices.innerHTML='<p class="small-help">اختر المواد لعرض قائمة المدرسين.</p>';return}
+  teacherChoices.innerHTML=selected.map(subject=>{
+   const teachers=teacherDirectory.filter(t=>t.subject===subject&&t.is_active);
+   const options=teachers.length?teachers.map(t=>'<label class="teacher-check"><input type="checkbox" value="'+t.id+'"> '+t.full_name+'</label>').join(''):'<span class="teacher-empty">لا يوجد مدرس مضاف لهذه المادة حالياً.</span>';
+   return '<section class="teacher-subject-card"><h3>'+subject+'</h3><div class="teacher-check-list">'+options+'</div></section>';
+  }).join('');
+ }
+ document.querySelectorAll('#subjectList input').forEach(input=>input.addEventListener('change',renderTeacherChoices));
  (async()=>{
   try{
    if(!window.supabase?.createClient)throw new Error('تعذر تحميل خدمة التسجيل.');
@@ -81,17 +93,24 @@
    const {data,error}=await db.auth.getUser();if(error)throw error;
    user=data?.user||null;
    if(!user){setNotice('سجّل الدخول إلى المنصة أولاً، ثم ارجع إلى استمارة المعهد. لم تُرسل أي بيانات.','error');return}
-   setNotice('تم التحقق من حسابك. أكمل الحقول ثم أرسل طلبك إلى إدارة المعهد.');
+   const {data:teachers,error:teacherError}=await db.from('institute_teachers').select('id,full_name,subject,is_active').eq('is_active',true).order('full_name');
+   if(teacherError)throw teacherError;
+   teacherDirectory=teachers||[];
+   renderTeacherChoices();
+   setNotice('تم التحقق من حسابك. اختر المواد والمدرسين المفضلين ثم أرسل طلبك.');
    submit.disabled=false;
-  }catch(e){setNotice(e.message||'تعذر التحقق من تسجيل الدخول.','error')}
+  }catch(e){setNotice(e.message||'تعذر تحميل بيانات التسجيل والمدرسين.','error')}
  })();
  form.addEventListener('submit',async e=>{
   e.preventDefault();
   if(!user||!db)return;
   if(!form.reportValidity())return;
-  const subjects=[...document.querySelectorAll('#subjectList input:checked')].map(x=>({subject:x.value,preferred_teacher:null}));
-  if(!subjects.length){setNotice('اختر مادة واحدة على الأقل.','error');return}
-  const preferredLines=val('preferredTeachers').split(/[؛;\\n]+/).map(line=>line.trim()).filter(Boolean);\n  const preferredBySubject={};\n  preferredLines.forEach(line=>{const parts=line.split(/[—:-]/);if(parts.length>1){const key=parts.shift().trim();preferredBySubject[key]=parts.join('—').trim()}});
+  const selected=[...document.querySelectorAll('#subjectList input:checked')].map(x=>x.value);
+  if(!selected.length){setNotice('اختر مادة واحدة على الأقل.','error');return}
+  const subjects=selected.map(subject=>{
+   const chosen=[...teacherChoices.querySelectorAll('input[type="checkbox"]:checked')].map(input=>teacherDirectory.find(t=>t.id===input.value)).filter(t=>t&&t.subject===subject).map(t=>({id:t.id,name:t.full_name}));
+   return {subject,preferred_teachers:chosen};
+  });
   const payload={
    user_id:user.id,
    student_name:val('studentName'),
@@ -103,13 +122,13 @@
    home_address:val('homeAddress'),
    guardian_name:val('guardianName'),
    guardian_phone:digits(val('guardianPhone')),
-   subject_choices:subjects.map(x=>({...x,preferred_teacher:Object.entries(preferredBySubject).find(([key])=>key.includes(x.subject)||x.subject.includes(key))?.[1]||null}))
+   subject_choices:subjects
   };
   submit.disabled=true;submit.textContent='جارٍ إرسال الطلب...';
   try{
    const {data,error}=await db.from('institute_applications').insert(payload).select('id,status,created_at').single();
    if(error)throw error;
-   form.reset();toggleBranch();
+   form.reset();toggleBranch();renderTeacherChoices();
    setNotice('تم إرسال طلبك بنجاح. رقم الطلب: '+data.id+' — الحالة: بانتظار موافقة الإدارة.','success');
   }catch(err){
    const msg=err?.code==='23505'?'لديك طلب تسجيل قيد المراجعة لهذه السنة بالفعل.':err?.message||'تعذر إرسال الطلب.';
