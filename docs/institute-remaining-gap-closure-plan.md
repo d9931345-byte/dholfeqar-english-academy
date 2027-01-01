@@ -104,3 +104,11 @@ This addendum supersedes older checklist statements above where later branch wor
 - Keep all SQL as review-only until the exact consolidated migration is presented and explicitly approved.
 - No production SQL, merge to main, or deployment without separate explicit approval.
 - A feature is not production-ready until schema, secure RPCs, read models, UI integration, and automated tests are complete.
+
+
+### Main-branch divergence review — 2027-01-01
+- [x] Inspected the six commits present on main after the common merge base.
+- [x] The six commits concern Institute page/script source additions, gap-register documentation/revert history, and finance/payout review documentation. No production database migration or live schema change was identified in those six commit diffs.
+- [x] Confirmed the gap-register deletion on main was subsequently reverted by a later main-side commit; the feature branch retains its own gap-closure register and later updates.
+- [ ] Do not merge or rebase automatically: GitHub connector exposes compare and PR operations but no safe conflict-resolving rebase/merge-tree workflow in this session. A manual conflict-resolved integration still needs review before any PR can be considered.
+- No default-branch mutation, pull request merge, production SQL, or deployment was performed during this review.
