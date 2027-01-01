@@ -106,3 +106,13 @@ A number of manager/identity/finance review files end with `COMMIT`, while timet
 
 ### UI integration release gate
 Before calling any dashboard integrated, compare each browser RPC call's exact argument names/types and expected result columns with the final SQL signature/return table, verify every direct `.from(...)` read against RLS and grants, and run role-based browser tests. Name matching alone is insufficient.
+
+
+## Fifth-pass Supabase test-project check
+Supabase project inventory shows a separate project named `dholfeqar-registration-test` (`ugvqkeaupjggpllfzupp`) in addition to production `DHOLFEQAR-ACADEMY` (`zgaedqrrbneesvlsuylp`).
+Read-only inspection found:
+- no `public.institute_%` tables in the registration-test project;
+- existing registration-test tables `registration_test_attempts` and `registration_test_profiles`;
+- one estimated live row in `registration_test_attempts`.
+
+Therefore, the registration-test project is not an empty institute sandbox. It must not be reset or repurposed by dropping/overwriting its existing test tables. No DDL or data mutation was run in either Supabase project. A dedicated clean sandbox or an explicitly approved isolated schema/project is still required for full migration execution and RLS testing.
