@@ -90,3 +90,12 @@ A student chooses the subjects they want to study and selects a preferred teache
 ## Release boundary
 
 This document is a design contract only. Do not apply migrations, change production RLS, connect live roster queries, merge to `main`, or deploy without explicit approval and passing the acceptance tests.
+
+
+## Minimal teacher roster projection — review addition
+
+A separate review-only SQL proposal, `docs/sql/institute-teacher-roster-projection-review.sql`, defines a minimal projection maintained by database triggers. It exposes only the student's name, stage, current class label, subject, and the mapped teacher's current assignment. It deliberately excludes student/guardian phone numbers, home address, payment information, and manager notes.
+
+The projection is synchronized after subject-assignment changes, class-assignment changes, and manager edits to the student's display-safe application fields. The teacher's SELECT policy is tied to the active teacher-account mapping and never trusts a teacher ID supplied by the browser.
+
+This is still a proposal, not a live database feature. It must be reviewed together with its dependencies, tested with separate teacher accounts, and explicitly approved before production execution. The teacher dashboard remains disconnected until then.
