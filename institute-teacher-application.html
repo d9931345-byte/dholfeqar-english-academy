@@ -46,7 +46,7 @@
 (() => {
  const form=document.getElementById('teacherApplicationForm'), button=document.getElementById('teacherApplySubmit'), notice=document.getElementById('teacherApplyNotice');
  const SUPABASE_URL='https://zgaedqrrbneesvlsuylp.supabase.co', API_KEY='sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
- const digits=v=>String(v||'').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)>=0x6f0?d.charCodeAt(0)-0x6f0:d.charCodeAt(0)-0x660)).replace(/\\D/g,'');
+ const digits=v=>String(v||'').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)>=0x6f0?d.charCodeAt(0)-0x6f0:d.charCodeAt(0)-0x660)).replace(/\D/g,'');
  form.addEventListener('submit',async event=>{
   event.preventDefault(); if(!form.reportValidity())return;
   const subjects=[...form.querySelectorAll('.teacher-subjects input:checked')].map(x=>x.value);
