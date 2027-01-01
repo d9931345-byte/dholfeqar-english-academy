@@ -91,3 +91,13 @@ All SQL files listed above are review-only. No production SQL, merge, deployment
 - The prepare-stage lock is only a momentary validation; a draft does not reserve funds. Confirmation rechecks the balance under the same lock and remains the only operation that posts the payout.
 - Consolidation must preserve this exact lock key in every account-balance/outflow/reversal writer. New outflow code that omits it would reopen the race.
 - SQL remains review-only; no production SQL, merge, deployment, or tests were performed. The deferred comprehensive test phase must still verify concurrent contention across payout, expense, payroll, and reversal paths.
+
+
+## 2027-01-01 — manager UI switched to signed payout vouchers
+
+- Replaced the manager's previous post-then-print handler. The form now calls `institute_prepare_teacher_payout_v2()` to create a non-financial draft voucher and prints the unique voucher number, teacher, amount, payment method/reference, acknowledgement declaration, and signature/date fields.
+- Added a manager voucher list with reprint, cancel-with-reason, and signed-confirmation actions. Confirmation requires a date and an explicit manager checkbox attesting that the paper receipt is physically signed, then calls `institute_confirm_teacher_payout_v2()`.
+- The manager UI refreshes voucher history after prepare/cancel/confirm and refreshes finance totals only after final confirmation. It no longer calls the legacy `institute_pay_teacher()` from the payout form.
+- Updated the manager script cache reference to v25.
+- This is branch-only UI integration against review-only RPCs. It will not operate until the SQL is consolidated, reviewed and separately approved. No production SQL, merge, deployment, or tests were performed.
+- Remaining review: confirm schema compatibility for the payout `paid_at` and cash-ledger `occurred_at` columns, ensure reprint labeling and actual date semantics match the paper workflow, and run the deferred full concurrency/security test suite.
