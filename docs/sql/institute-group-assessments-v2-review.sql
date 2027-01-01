@@ -783,4 +783,5 @@ grant execute on function public.institute_list_my_group_assessments_v2(date,dat
 revoke all on function public.institute_list_manager_assessments_v2() from public,anon,authenticated;
 grant execute on function public.institute_list_manager_assessments_v2() to authenticated;
 
+-- Keep ACL review inside the same transaction as the function definitions.
 rollback;
