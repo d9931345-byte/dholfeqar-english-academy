@@ -17,6 +17,9 @@ create table public.institute_assessments_v2 (
   assessment_date date not null,
   max_score numeric(7,2) not null check (max_score > 0),
   instructions text,
+  assessment_mode text not null default 'paper_in_person'
+    check (assessment_mode in ('paper_in_person','online')),
+  room_label text check (room_label is null or char_length(btrim(room_label)) <= 80),
   status text not null default 'draft' check (status in ('draft','published','closed','cancelled')),
   created_by uuid not null references auth.users(id) on delete restrict,
   published_by uuid references auth.users(id) on delete restrict,
@@ -46,6 +49,20 @@ create table public.institute_assessment_roster_v2 (
   added_at timestamptz not null default statement_timestamp(),
   primary key (assessment_id,student_membership_id),
   unique (assessment_id,student_subject_assignment_id)
+);
+
+-- Exam-sitting attendance is separate from lesson attendance and result grading.
+create table public.institute_assessment_attendance_v2 (
+  assessment_id uuid not null references public.institute_assessments_v2(id) on delete restrict,
+  student_membership_id uuid not null references public.institute_memberships(id) on delete restrict,
+  attendance_status text not null default 'unmarked'
+    check (attendance_status in ('unmarked','present','absent','excused')),
+  marked_by uuid references auth.users(id) on delete restrict,
+  marked_at timestamptz,
+  note text check (note is null or char_length(note) <= 500),
+  primary key (assessment_id,student_membership_id),
+  check ((attendance_status='unmarked' and marked_by is null and marked_at is null)
+      or (attendance_status<>'unmarked' and marked_by is not null and marked_at is not null))
 );
 
 create table public.institute_assessment_results_v2 (
@@ -88,10 +105,11 @@ create index institute_assessment_result_audit_v2_result_idx
 
 alter table public.institute_assessments_v2 enable row level security;
 alter table public.institute_assessment_roster_v2 enable row level security;
+alter table public.institute_assessment_attendance_v2 enable row level security;
 alter table public.institute_assessment_results_v2 enable row level security;
 alter table public.institute_assessment_result_audit_v2 enable row level security;
 revoke all on public.institute_assessments_v2,public.institute_assessment_roster_v2,
-  public.institute_assessment_results_v2,public.institute_assessment_result_audit_v2
+  public.institute_assessment_attendance_v2,public.institute_assessment_results_v2,public.institute_assessment_result_audit_v2
   from public,anon,authenticated;
 
 -- Shared authorization helper: teacher identity must be active and match.
@@ -118,7 +136,7 @@ revoke all on function public.institute_assessment_actor_can_manage_v2(uuid,uuid
 create function public.institute_save_group_assessment_v2(
   p_assessment_id uuid,p_academic_year text,p_class_id uuid,p_subject_id uuid,
   p_teacher_id uuid,p_title text,p_type text,p_date date,p_max_score numeric,
-  p_instructions text default null
+  p_instructions text default null,p_assessment_mode text default 'paper_in_person',p_room_label text default null
 )
 returns uuid
 language plpgsql
@@ -136,7 +154,9 @@ begin
   if nullif(btrim(coalesce(p_title,'')),'') is null or char_length(btrim(p_title))>160
      or p_type is null or p_type not in ('monthly_exam','midterm_exam','final_exam','quiz','homework','oral','participation','other')
      or p_date is null or p_max_score is null or p_max_score<=0
-     or char_length(coalesce(p_instructions,''))>2000 then
+     or char_length(coalesce(p_instructions,''))>2000
+     or p_assessment_mode is null or p_assessment_mode not in ('paper_in_person','online')
+     or char_length(coalesce(p_room_label,''))>80 then
     raise exception 'Invalid assessment details' using errcode='22023';
   end if;
   select * into v_class from public.institute_classes
@@ -154,14 +174,16 @@ begin
   if p_assessment_id is null then
     insert into public.institute_assessments_v2
       (academic_year,class_id,subject_id,teacher_id,title,assessment_type,assessment_date,
-       max_score,instructions,created_by)
+       max_score,instructions,assessment_mode,room_label,created_by)
     values (p_academic_year,p_class_id,p_subject_id,p_teacher_id,btrim(p_title),p_type,p_date,
-       p_max_score,nullif(btrim(coalesce(p_instructions,'')),''),v_actor)
+       p_max_score,nullif(btrim(coalesce(p_instructions,'')),''),p_assessment_mode,
+       nullif(btrim(coalesce(p_room_label,'')),''),v_actor)
     returning id into v_id;
   else
     update public.institute_assessments_v2
        set title=btrim(p_title),assessment_type=p_type,assessment_date=p_date,
            max_score=p_max_score,instructions=nullif(btrim(coalesce(p_instructions,'')),''),
+           assessment_mode=p_assessment_mode,room_label=nullif(btrim(coalesce(p_room_label,'')),''),
            updated_at=statement_timestamp()
      where id=p_assessment_id and status='draft'
        and class_id=p_class_id and subject_id=p_subject_id and teacher_id=p_teacher_id
@@ -209,6 +231,11 @@ begin
    on conflict (assessment_id,student_membership_id) do nothing;
   get diagnostics v_count=row_count;
   if v_count=0 then raise exception 'No eligible students for this class, subject and teacher'; end if;
+  insert into public.institute_assessment_attendance_v2(assessment_id,student_membership_id)
+  select r.assessment_id,r.student_membership_id
+    from public.institute_assessment_roster_v2 r
+   where r.assessment_id=v_a.id
+  on conflict (assessment_id,student_membership_id) do nothing;
   insert into public.institute_assessment_results_v2(assessment_id,student_membership_id)
   select r.assessment_id,r.student_membership_id
     from public.institute_assessment_roster_v2 r
@@ -367,7 +394,7 @@ end;
 $function$;
 
 -- No direct table privileges; all reads and writes must use narrowly scoped RPCs.
-revoke all on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text) from public,anon;
+revoke all on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text,text,text) from public,anon;
 grant execute on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text) to authenticated;
 revoke all on function public.institute_publish_group_assessment_v2(uuid) from public,anon;
 grant execute on function public.institute_publish_group_assessment_v2(uuid) to authenticated;
@@ -381,11 +408,12 @@ revoke all on function public.institute_list_my_group_assessments_v2(date,date) 
 grant execute on function public.institute_list_my_group_assessments_v2(date,date) to authenticated;
 
 -- Review blockers:
+-- * Add manager/teacher exam-attendance marking and role-safe attendance readers.
 -- * Add guardian result reader with current verified-link checks and identical
 --   feedback privacy filtering; no guardian can call the student-only reader.
 -- * Add manager/teacher result list and manager-only audit reader.
--- * Audit the initial pending->graded/absent/excused transition as well as all
---   later changes (current table records only subsequent changes).
+-- * Keep exam attendance and academic result independent; attendance is not
+--   automatically converted to a score or lesson attendance status.
 -- * Confirm publication snapshot is non-empty and idempotent under concurrency.
 -- * Validate teacher assignment eligibility against current class roster policy.
 -- * Test lifecycle races, status transitions, score bounds, teacher transfer,
