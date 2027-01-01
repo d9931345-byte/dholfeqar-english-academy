@@ -74,7 +74,7 @@
  let db=null,user=null;
  const setNotice=(text,type='')=>{notice.textContent=text;notice.className='notice'+(type?' '+type:'')};
  const val=id=>document.getElementById(id).value.trim();
- const digits=s=>s.replace(/\D/g,'');
+ const digits=s=>s.replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)>=0x6f0?d.charCodeAt(0)-0x6f0:d.charCodeAt(0)-0x660)).replace(/\D/g,'');
  const teacherChoices=document.getElementById('teacherChoices');
  let teacherDirectory=[];
  function renderTeacherChoices(){
@@ -106,8 +106,12 @@
   e.preventDefault();
   if(!user||!db)return;
   if(!form.reportValidity())return;
+  const nameParts=val('studentName').split(/\s+/).filter(Boolean);
+  if(nameParts.length!==4){setNotice('يرجى كتابة الاسم الرباعي بأربعة أسماء بالضبط.','error');return}
+  const studentPhone=digits(val('studentPhone')), guardianPhone=digits(val('guardianPhone'));
+  if(!/^07\\d{9}$/.test(studentPhone)||!/^07\\d{9}$/.test(guardianPhone)){setNotice('تأكد من أن رقم هاتف الطالب وولي الأمر يتكون من 11 رقماً ويبدأ بـ 07.','error');return}
   const selected=[...document.querySelectorAll('#subjectList input:checked')].map(x=>x.value);
-  if(!selected.length){setNotice('اختر مادة واحدة على الأقل.','error');return}
+  if(!selected.length||selected.length>7){setNotice('اختر من مادة واحدة إلى سبع مواد.','error');return}
   const subjects=selected.map(subject=>{
    const select=[...teacherChoices.querySelectorAll('select[data-subject]')].find(input=>input.dataset.subject===subject);
    const teacher=select?.value?teacherDirectory.find(t=>t.id===select.value):null;
@@ -123,10 +127,10 @@
    stage:stage.value,
    gender:document.getElementById('gender').value,
    branch:stage.value==='sixth_preparatory'?branch.value:null,
-   student_phone:digits(val('studentPhone')),
+   student_phone:studentPhone,
    home_address:val('homeAddress'),
    guardian_name:val('guardianName'),
-   guardian_phone:digits(val('guardianPhone')),
+   guardian_phone:guardianPhone,
    subject_choices:subjects
   };
   submit.disabled=true;submit.textContent='جارٍ إرسال الطلب...';
