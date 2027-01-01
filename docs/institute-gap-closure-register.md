@@ -114,3 +114,5 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Updated the manager UI's application and accepted-student loaders to use this RPC rather than issuing direct client SELECT queries against the sensitive `institute_applications` table.
 - This is a branch-only integration. The RPC is in `docs/sql/institute-manager-application-read-v2-review.sql`; it has not been executed, consolidated, or deployed. No tests were run, per the deferred comprehensive test phase.
 - Remaining manager privacy review: replace or confirm all direct table reads for metrics, teacher/class/assignment directories and finance against the final RLS model; ensure all manager write paths are manager-authorized at the database boundary.
+
+- Added `institute_get_manager_dashboard_metrics_v2()` as a bounded manager-only SECURITY DEFINER RPC and changed the overview counters to use it, removing direct application-table count queries from the browser. Review SQL: `docs/sql/institute-manager-dashboard-metrics-v2-review.sql`. Not executed or tested.
