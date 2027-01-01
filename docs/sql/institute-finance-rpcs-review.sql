@@ -12,11 +12,11 @@ create or replace function public.institute_post_student_receipt(
   p_membership_id uuid,
   p_amount_iqd integer,
   p_payment_method text,
+  p_idempotency_key uuid,
   p_external_reference text default null,
   p_payer_name text default null,
   p_notes text default null,
-  p_mastercard_verified boolean default false,
-  p_idempotency_key uuid
+  p_mastercard_verified boolean default false
 )
 returns table (
   receipt_id uuid,
@@ -53,6 +53,21 @@ begin
   if p_membership_id is null then
     raise exception 'Student membership is required';
   end if;
+  if p_amount_iqd is null or p_amount_iqd <= 0 then
+    raise exception 'Receipt amount must be a positive IQD integer';
+  end if;
+  if p_payment_method is null or p_payment_method not in ('cash', 'mastercard') then
+    raise exception 'Unsupported payment method';
+  end if;
+  if p_payment_method = 'mastercard' then
+    if nullif(btrim(coalesce(p_external_reference, '')), '') is null
+       or p_mastercard_verified is distinct from true then
+      raise exception 'Mastercard receipt requires a reference and manager verification'
+        using errcode = '22023';
+    end if;
+  elsif p_mastercard_verified then
+    raise exception 'Mastercard verification flag is only valid for Mastercard payments';
+  end if;
   if p_idempotency_key is null then
     raise exception 'A receipt request key is required';
   end if;
@@ -68,7 +83,11 @@ begin
        or v_existing.amount_iqd <> p_amount_iqd
        or v_existing.payment_method <> p_payment_method
        or coalesce(v_existing.external_reference,'') <>
-          coalesce(nullif(btrim(p_external_reference),''),'') then
+          coalesce(nullif(btrim(p_external_reference),''),'')
+       or coalesce(v_existing.payer_name,'') <>
+          coalesce(nullif(btrim(p_payer_name),''),'')
+       or coalesce(v_existing.notes,'') <>
+          coalesce(nullif(btrim(p_notes),''),'') then
       raise exception 'Receipt request key was already used with different details'
         using errcode = '22023';
     end if;
@@ -85,22 +104,6 @@ begin
       v_existing_allocated, v_existing_credit;
     return;
   end if;
-  if p_amount_iqd is null or p_amount_iqd <= 0 then
-    raise exception 'Receipt amount must be a positive IQD integer';
-  end if;
-  if p_payment_method is null or p_payment_method not in ('cash', 'mastercard') then
-    raise exception 'Unsupported payment method';
-  end if;
-  if p_payment_method = 'mastercard' then
-    if nullif(btrim(coalesce(p_external_reference, '')), '') is null
-       or p_mastercard_verified is distinct from true then
-      raise exception 'Mastercard receipt requires a reference and manager verification'
-        using errcode = '22023';
-    end if;
-  elsif p_mastercard_verified then
-    raise exception 'Mastercard verification flag is only valid for Mastercard payments';
-  end if;
-
   -- Serialize all receipts for this student. This prevents two concurrent
   -- payments from allocating against the same remaining fee balance.
   select *
@@ -236,10 +239,10 @@ end;
 $func$;
 
 revoke all on function public.institute_post_student_receipt(
-  uuid, integer, text, text, text, text, boolean, uuid
+  uuid, integer, text, uuid, text, text, text, boolean
 ) from public, anon;
 grant execute on function public.institute_post_student_receipt(
-  uuid, integer, text, text, text, text, boolean, uuid
+  uuid, integer, text, uuid, text, text, text, boolean
 ) to authenticated;
 
 -- REVIEW / TEST GATES BEFORE LIVE USE:
