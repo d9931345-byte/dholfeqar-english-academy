@@ -115,3 +115,10 @@ Operational procedure:
 The dashboard checks that the mapping table is available and reports clearly when its migration has not been applied. The form does not create Auth users and cannot recover an unknown UUID. This avoids unsafe matching by display name or phone number.
 
 The manager UI is still gated by the manager session and database RLS. The new UI is not live until the review-only mapping SQL is approved and applied. The teacher portal still needs its own authenticated session gate and the minimal roster read integration before teachers can use it.
+
+
+## Teacher subject cardinality — manager decision (2027-01-01)
+
+A teacher teaches one subject only. The public teacher application therefore presents a single subject selector, and the Edge Function independently rejects requests containing zero or multiple subjects. Approval creates one teacher record and one Auth-account mapping. The manager review screen displays the single subject. This does not limit a student to one subject: a student can select several subjects and receive a different teacher for each subject.
+
+The existing mapping table's unique teacher_id constraint remains in place. A partial unique index on active user_id is proposed in the review SQL only, with a duplicate preflight. No production index or function has been changed. Reassignment and account replacement still require an audited workflow.
