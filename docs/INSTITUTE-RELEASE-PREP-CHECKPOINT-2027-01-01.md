@@ -267,3 +267,11 @@ The manager clarified that compound names are common and the registration rule i
 - Checked current manager RPC call sites: the UI calls `institute_approve_student_application` and `institute_reject_student_application`; it does not call the older `institute_approve_application` fragment. The foundation approval family is the current candidate to retain.
 - Checked guardian RPC call sites: the manager uses `institute_review_guardian_link`, `institute_revoke_guardian_link`, and `institute_list_manager_guardian_links_v2`; parent reads use scoped guardian result/fee/receipt RPCs. The intended table candidate is `institute_guardian_student_links`; the separate `institute_guardian_links` review is a competing older model and is excluded unless compatibility evidence appears.
 - Refined `docs/INSTITUTE-MIGRATION-CONSOLIDATION-PLAN-2027-01-01.md`. Static source review only; no SQL execution, production mutation, merge or deployment.
+
+
+## Sixteenth-pass duplicate finance-options RPC fix — 2027-01-01
+
+- Found two definitions of `institute_list_manager_finance_options_v2()`. The older finance-read definition returned students and teachers only; the employee-capable definition returned students, teachers and active employees, which the current manager UI explicitly consumes to populate payroll employee selection.
+- Removed the older duplicate function and its ACL statements from `institute-manager-finance-read-v2-review.sql`. Kept the employee-capable definition as the single authoritative source in `institute-manager-finance-options-employees-v2-review.sql`.
+- Documented the dependency and source-of-truth choice in `docs/INSTITUTE-MIGRATION-CONSOLIDATION-PLAN-2027-01-01.md`.
+- Source-level correction only. No production SQL, merge, deployment or database testing occurred.
