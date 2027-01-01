@@ -145,7 +145,7 @@
       return;
     }
     const [cl, tr, su] = await Promise.all([
-      db.from('institute_classes').select('id,academic_year,stage,gender,class_name,capacity,status').
+      db.from('institute_classes').select('id,academic_year,stage,gender,class_name,capacity,status'),
       db.from('institute_teachers').select('id,full_name,subject,is_active').order('full_name'),
       db.from('institute_subjects').select('id,subject_name,stage,is_active').eq('is_active',true)
     ]);
