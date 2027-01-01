@@ -940,23 +940,9 @@
 
 
   async function loadReceiptStudents() {
-    const select = document.getElementById('receiptMembership');
-    if (!db || !select) return;
-    select.innerHTML = '<option value="">جارٍ تحميل الطلاب...</option>';
-    const { data, error } = await db.from('institute_memberships')
-      .select('id,application:institute_applications(student_name,student_phone)')
-      .eq('membership_type', 'student').eq('status', 'approved').order('created_at', { ascending: false }).limit(1000);
-    if (error) {
-      console.error('Receipt membership list failed', error);
-      select.innerHTML = '<option value="">تعذر تحميل الطلاب — تحقق من تفعيل جداول العضويات</option>';
-      return;
-    }
-    select.innerHTML = '<option value="">اختر الطالب</option>' + (data || []).map(row => {
-      const app = Array.isArray(row.application) ? row.application[0] : row.application;
-      const name = app?.student_name || 'طالب دون اسم ظاهر';
-      const phone = app?.student_phone ? ' — ' + app.student_phone : '';
-      return '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(name + phone) + '</option>';
-    }).join('');
+    // Reuse the manager-only finance options RPC; never read application
+    // identity fields directly from the browser for the receipt selector.
+    await loadFinanceActionOptions();
   }
 
   async function loadReceipts() {
