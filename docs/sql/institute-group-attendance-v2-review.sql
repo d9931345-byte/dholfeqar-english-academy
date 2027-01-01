@@ -57,11 +57,6 @@ begin
          where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
            and tm.membership_type = 'teacher' and tm.status = 'approved'
       )
-      and exists (
-        select 1 from public.institute_memberships tm
-         where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
-           and tm.membership_type = 'teacher' and tm.status = 'approved'
-      )
   ) then
     raise exception 'Only this session teacher or institute manager may mark attendance'
       using errcode = '42501';
@@ -136,6 +131,11 @@ begin
      join public.institute_teachers t on t.id = a.teacher_id
     where a.user_id = v_actor and a.is_active and t.is_active
       and a.teacher_id = v_session.teacher_id
+      and exists (
+        select 1 from public.institute_memberships tm
+         where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
+           and tm.membership_type = 'teacher' and tm.status = 'approved'
+      )
   ) then
     raise exception 'Only the session teacher or institute manager may correct attendance'
       using errcode = '42501';
