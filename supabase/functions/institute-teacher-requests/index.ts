@@ -130,6 +130,7 @@ Deno.serve(async req => {
       const temp=temporaryPassword();
       const email=username+"@teachers.dholfeqar.invalid";
       let authId:string|null=null, teacherId:string|null=null;
+      let finalizationUncertain=false;
       try {
         const {data:authData,error:authError}=await admin.auth.admin.createUser({
           email,password:temp,email_confirm:true,
@@ -148,12 +149,16 @@ Deno.serve(async req => {
         const {data:approved,error:updateError}=await admin.from("institute_teacher_applications").update({
           status:"approved",teacher_id:teacherId,auth_user_id:authId,updated_at:new Date().toISOString()
         }).eq("id",id).eq("status","provisioning").select("id").maybeSingle();
-        if(updateError) throw updateError;
+        if(updateError) { finalizationUncertain=true; throw updateError; }
         if(!approved) throw new Error("Application approval finalization did not update the claimed provisioning row");
         return reply(200,{success:true,teacher:{id:teacherId,username,temporary_password:temp},message:"تم إنشاء حساب المدرس. سلّم بيانات الدخول له عبر قناة خاصة، واطلب منه تغيير كلمة المرور فور الدخول."},origin);
       } catch(provisionError) {
         console.error("teacher provisioning failed",provisionError);
         const cleanupErrors: string[] = [];
+        if(finalizationUncertain) {
+          console.error("teacher approval finalization outcome is uncertain; preserving provisioned records for manager reconciliation");
+          return reply(503,{error:"تعذر تأكيد نتيجة اعتماد الطلب. أبقينا الحساب والسجلات كما هي لتجنب حذف حساب قد يكون اعتُمد؛ يلزم فحص المدير قبل أي إعادة محاولة."},origin);
+        }
         if(authId) {
           const {error:e}=await admin.from("institute_teacher_logins").delete().eq("user_id",authId);
           if(e) cleanupErrors.push("login mapping: "+e.message);
