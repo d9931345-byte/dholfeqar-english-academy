@@ -49,8 +49,8 @@ create table if not exists public.institute_attendance (
   teacher_note text,
   recorded_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  );
+  updated_at timestamptz not null default now()
+);
 create unique index if not exists institute_attendance_one_record_per_session
   on public.institute_attendance(membership_id, coalesce(student_subject_id, '00000000-0000-0000-0000-000000000000'::uuid), attendance_date, coalesce(session_label, ''));
 create index if not exists institute_attendance_student_date_idx
