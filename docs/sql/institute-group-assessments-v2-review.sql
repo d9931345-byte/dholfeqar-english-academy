@@ -780,7 +780,7 @@ grant execute on function public.institute_list_my_group_assessments_v2(date,dat
 --   historical gradebook ownership remains frozen in the assessment teacher_id.
 -- * Review SECURITY DEFINER ownership, fixed search_path, ACLs, and helper
 --   invocation model in one consolidated migration.
-rollback;
-
 revoke all on function public.institute_list_manager_assessments_v2() from public,anon,authenticated;
 grant execute on function public.institute_list_manager_assessments_v2() to authenticated;
+
+rollback;
