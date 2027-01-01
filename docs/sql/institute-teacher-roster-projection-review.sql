@@ -1,8 +1,11 @@
 -- REVIEW ONLY — DO NOT RUN ON PRODUCTION.
 -- Minimal, automatically maintained teacher roster projection.
 -- Depends on:
---   docs/sql/institute-academic-organization-review.sql
---   docs/sql/institute-teacher-identity-roster-review.sql
+--   docs/sql/institute-phase1-foundation-review.sql (canonical membership)
+--   docs/sql/institute-academic-organization-review.sql (classes/assignments)
+--   docs/sql/institute-teacher-identity-roster-review.sql (teacher mapping)
+-- The academic organization review intentionally no longer creates its own
+-- incompatible student-only institute_memberships table.
 -- The projection deliberately excludes student/guardian phone numbers,
 -- home addresses, payment data, and application notes.
 
