@@ -93,9 +93,22 @@
 
         <section class="manager-panel hidden" id="panel-teachers">
           <div class="manager-panel-heading"><div><h2>إدارة المدرسين</h2><p>ربط كل مدرس بمواده وطلابه الفعليين ومستحقاته.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <form id="teacherEditor" class="teacher-editor">
+          <section class="teacher-editor" aria-labelledby="teacherAccountHeading">
+  <h3 id="teacherAccountHeading">ربط حساب المدرس بالمنصة</h3>
+  <p class="small-help">أدخل معرّف حساب المستخدم (Auth UID) الذي يرسله المدرس بعد تسجيل الدخول. لا تستخدم كلمة المرور أو رمز التحقق. يجب أن يكون الحساب موجوداً مسبقاً.</p>
+  <form id="teacherAccountEditor">
+    <div class="manager-filter-row">
+      <select id="teacherAccountTeacher" required><option value="">اختر المدرس</option></select>
+      <input id="teacherAccountUserId" required inputmode="text" autocomplete="off" maxlength="36" placeholder="Auth User UUID">
+      <button type="submit" id="saveTeacherAccount">ربط الحساب</button>
+    </div>
+    <p id="teacherAccountStatus" class="small-help" role="status" aria-live="polite"></p>
+  </form>
+  <div id="teacherAccountList" class="manager-applications-list"><div class="manager-empty">قائمة ربط الحسابات بانتظار التحميل.</div></div>
+</section>
+<form id="teacherEditor" class="teacher-editor">
 <div class="manager-filter-row"><input id="teacherName" required minlength="3" maxlength="120" placeholder="اسم المدرس"><select id="teacherSubject" required><option value="">اختر المادة</option><option>اللغة الإنكليزية</option><option>الرياضيات</option><option>الفيزياء</option><option>الكيمياء</option><option>الأحياء</option><option>اللغة العربية</option><option>التربية الإسلامية</option></select><button type="submit" id="saveTeacher">إضافة مدرس للمادة</button></div>
-<p class="small-help">يمكن إضافة أكثر من مدرس للمادة الواحدة. يمكنك تعديل الاسم أو المادة أو إيقاف ظهور المدرس في استمارة التسجيل.</p>
+<p class="small-help">يمكن إضافة أكثر من مدرس للمادة الواحدة. يمكنك تعديل الاسم أو المادة أو إيقاف ظهور المدرس في استمارة التسجيل. ربط حساب الدخول يتم من القسم أعلاه.</p>
 </form>
 <div id="teacherDirectoryList" class="manager-applications-list"><b>جارٍ تحميل قائمة المدرسين...</b></div>
         </section>
