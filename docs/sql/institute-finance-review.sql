@@ -14,7 +14,6 @@ create table if not exists public.institute_fee_rules (
   id uuid primary key default gen_random_uuid(),
   subject_id uuid not null references public.institute_subjects(id) on delete restrict,
   monthly_fee_iqd integer not null default 200000 check (monthly_fee_iqd > 0),
-  deposit_iqd integer not null default 100000 check (deposit_iqd >= 0 and deposit_iqd <= monthly_fee_iqd),
   valid_from date not null,
   valid_to date,
   created_by uuid not null references auth.users(id) on delete restrict,
@@ -23,6 +22,17 @@ create table if not exists public.institute_fee_rules (
 );
 create index if not exists institute_fee_rules_subject_dates_idx
   on public.institute_fee_rules(subject_id, valid_from desc);
+
+-- One-time registration deposit per membership. It is a first payment
+-- toward the student's existing tuition balance, never an extra fee.
+create table if not exists public.institute_student_fee_terms (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null unique references public.institute_memberships(id) on delete restrict,
+  registration_deposit_iqd integer not null default 100000 check (registration_deposit_iqd >= 0),
+  effective_at timestamptz not null default now(),
+  created_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
 
 create table if not exists public.institute_student_monthly_fees (
   id uuid primary key default gen_random_uuid(),
@@ -45,7 +55,6 @@ create table if not exists public.institute_student_monthly_fee_items (
   subject_id uuid not null references public.institute_subjects(id) on delete restrict,
   teacher_id uuid not null references public.institute_teachers(id) on delete restrict,
   fee_iqd integer not null check (fee_iqd > 0),
-  deposit_due_iqd integer not null default 0 check (deposit_due_iqd >= 0 and deposit_due_iqd <= fee_iqd),
   created_at timestamptz not null default now(),
   unique (monthly_fee_id, student_subject_id)
 );
@@ -220,6 +229,7 @@ declare
 begin
   foreach t in array array[
     'institute_fee_rules',
+    'institute_student_fee_terms',
     'institute_student_monthly_fees',
     'institute_student_monthly_fee_items',
     'institute_receipts',
@@ -251,10 +261,14 @@ begin
 end
 $rls$;
 
--- Fee rules and employee master data are configuration, so manager updates
+-- Fee rules, student fee terms and employee master data are configuration, so manager updates
 -- are allowed; delete remains revoked. Historical fee snapshots/payments stay immutable.
-grant update on public.institute_fee_rules, public.institute_employees to authenticated;
+grant update on public.institute_fee_rules, public.institute_student_fee_terms, public.institute_employees to authenticated;
 create policy institute_fee_rules_manager_update on public.institute_fee_rules
+  for update to authenticated
+  using ((select public.is_institute_admin()))
+  with check ((select public.is_institute_admin()));
+create policy institute_student_fee_terms_manager_update on public.institute_student_fee_terms
   for update to authenticated
   using ((select public.is_institute_admin()))
   with check ((select public.is_institute_admin()));
@@ -274,21 +288,24 @@ commit;
 --    ensure allocations belong to the receipt student, ensure SUM(allocations)
 --    equals receipt.amount_iqd, and create teacher earnings + ledger entry
 --    in the same transaction.
--- 3. Default allocation: distribute each received amount across the student's
+-- 3. The one-time registration deposit is part of the student's existing
+--    tuition balance, not an additional charge. It is not repeated monthly.
+--    Its payment must be allocated to fee items like any other installment.
+-- 4. Default allocation: distribute each received amount across the student's
 --    unpaid subject fee items proportionally to their frozen fee amounts;
 --    manager may provide an explicit item allocation. Persist every amount.
--- 4. For each allocation, calculate 60% teacher share and 40% institute share
+-- 5. For each allocation, calculate 60% teacher share and 40% institute share
 --    using deterministic integer rounding; store both shares so totals reconcile.
--- 5. Do not treat a Mastercard payment as received until the manager verifies
+-- 6. Do not treat a Mastercard payment as received until the manager verifies
 --    its external reference. No gateway/API integration is implied by this schema.
--- 6. Expenses and payroll are charged only to the institute's 40% share;
+-- 7. Expenses and payroll are charged only to the institute's 40% share;
 --    teacher 60% earnings are not reduced by institute operating costs.
--- 7. Teacher payout allocations must not exceed unpaid teacher earnings;
+-- 8. Teacher payout allocations must not exceed unpaid teacher earnings;
 --    payroll payments must not exceed frozen payroll due.
--- 8. Ledger source uniqueness, reversal entries and audit rows must be tested
+-- 9. Ledger source uniqueness, reversal entries and audit rows must be tested
 --    under concurrent requests before production.
--- 9. Add separate RLS policies for teacher earnings (own teacher only),
+-- 10. Add separate RLS policies for teacher earnings (own teacher only),
 --    student receipts/fees (own student only), and verified guardian reads
 --    (linked children only). Until then, these tables remain manager-only.
--- 10. Never delete posted financial events. Correct through reversal/adjustment
+-- 11. Never delete posted financial events. Correct through reversal/adjustment
 --     records and corresponding ledger entries.
