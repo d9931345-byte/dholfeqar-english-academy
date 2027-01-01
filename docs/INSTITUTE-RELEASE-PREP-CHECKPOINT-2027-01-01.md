@@ -319,3 +319,26 @@ The manager clarified that compound names are common and the registration rule i
 
 ### Current release decision
 NOT READY FOR LIVE INSTITUTE TESTING. The next valid test is an isolated end-to-end rehearsal after resolving the migration blockers. No production database changes or deployment were made in this pass.
+
+
+## Live Phase 1 applied — 2027-01-01
+Owner explicitly approved beginning the real production institute setup. Applied Supabase migration `institute_phase1_membership_and_student_approval_20270101` to production project `zgaedqrrbneesvlsuylp`.
+
+### Objects added / enabled
+- Canonical `public.institute_memberships` table with four membership types, approval metadata constraints, unique application/teacher-year links, RLS enabled, and owner-or-manager SELECT policy.
+- Database-level four-or-more-name check on `public.institute_applications`; preflight found no existing application rows violating it.
+- Manager-only RPCs: `institute_list_manager_applications_v2`, `institute_get_manager_dashboard_metrics_v2`, `institute_approve_student_application`, `institute_reject_student_application`.
+- All four RPCs use SECURITY DEFINER with empty search_path, revoke PUBLIC/anon execution, grant authenticated execution, and check `public.is_institute_admin()` inside the function.
+
+### Post-migration verification
+- Membership table exists; RLS enabled and one SELECT policy exists.
+- Four RPCs exist with expected argument signatures and empty search_path.
+- `anon` cannot execute these RPCs; `authenticated` can invoke them but each function independently checks manager authority.
+- Four-name constraint exists with expected expression.
+- Security Advisor still reports pre-existing academy SECURITY DEFINER and no-policy findings. The new manager-only RPCs are also counted by the generic authenticated SECURITY DEFINER lint; the actual function bodies contain manager checks. Do not blanket-revoke authenticated EXECUTE, which would break the intended manager UI.
+- No student/application/teacher/finance records were inserted or changed by this migration.
+
+### Immediate operational blockers
+- Production has one active teacher record and it is for English only; no teacher account mapping exists yet. Student application UI previously required a preferred teacher for every selected subject. Release-prep branch now allows the preferred teacher to remain empty so applications can be submitted and the manager can assign teachers later. This UI change is on the release-prep branch only and has not been deployed.
+- The full manager UI still calls additional class, teacher-account, guardian, finance, receipt, payroll, and assessment RPCs that have not yet been installed. Those panels are not ready for live transactions.
+- This Phase 1 is not a claim that the institute is fully operational. Next: validate manager browser access to the new application list/metrics, then implement and verify academic class management and teacher account mapping. Finance remains disabled until its separate audited workflow is complete.
