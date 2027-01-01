@@ -63,3 +63,22 @@ No posted event may be deleted or silently overwritten. Future correction RPCs m
 ## Status
 
 This document is a design specification only. It adds no SQL, does not execute a database change, and does not activate financial corrections. The exact migration remains subject to review and explicit approval before any production execution.
+
+
+## Follow-up static review — teacher payout voucher reprints
+
+- Reprint now preserves the voucher's actual state: awaiting signature, paid/acknowledged, or cancelled.
+- A paid reprint displays the recorded teacher receipt date returned by the manager voucher-list RPC.
+- A cancelled reprint is explicitly marked **cancelled — not valid for payment**, does not display an acknowledgement of receipt, and omits signature fields so it cannot be mistaken for a valid paid voucher.
+- This is a source-level UI correction only. The underlying list RPC already returns status and teacher receipt date. No tests, SQL execution, merge or deployment were performed.
+
+## Reversal policy remains a manager decision
+
+A receipt reversal can occur after some of the teacher's 60% earning has already been paid. The current schema has no teacher recovery/offset ledger, so a naive negative earning or direct deduction would risk silently changing an already acknowledged payout.
+
+Two safe policy choices require the Institute manager's explicit decision before reversal SQL is authored:
+
+1. **Future-earnings offset:** record an audited recoverable balance against the affected teacher and offset it only against later earnings, with a visible statement and a manager-approved cap/rule. Never create a negative payout or alter the historic signed receipt.
+2. **No automatic teacher recovery:** reverse the student's receipt and Institute share, but hold the teacher-paid portion as a separately audited Institute loss/receivable pending a separately approved settlement. This avoids automatic deductions from future teacher earnings.
+
+Until a policy is selected, receipt reversals that touch already-paid teacher earnings remain blocked. No reversal RPC has been implemented.
