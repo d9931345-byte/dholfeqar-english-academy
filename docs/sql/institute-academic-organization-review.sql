@@ -121,8 +121,7 @@ create policy institute_student_subjects_manager_all on public.institute_student
   using ((select public.is_institute_admin()))
   with check ((select public.is_institute_admin()));
 
-commit;
-
+-- Keep all schema and function definitions in one review transaction.
 -- Before production use:
 -- 1. Add transactional validation that class capacity is not exceeded and
 --    class stage/gender/branch matches the student's approved application.
@@ -162,8 +161,8 @@ begin
       using errcode = '42501';
   end if;
 
-  if jsonb_typeof(p_subject_assignments) <> 'array'
-     or jsonb_array_length(p_subject_assignments) = 0 then
+  if jsonb_typeof(p_subject_assignments) is distinct from 'array'
+     or jsonb_array_length(p_subject_assignments) not between 1 and 7 then
     raise exception 'At least one subject and teacher assignment is required';
   end if;
 
@@ -325,8 +324,8 @@ begin
       using errcode = '42501';
   end if;
 
-  if jsonb_typeof(p_subject_assignments) <> 'array'
-     or jsonb_array_length(p_subject_assignments) = 0 then
+  if jsonb_typeof(p_subject_assignments) is distinct from 'array'
+     or jsonb_array_length(p_subject_assignments) not between 1 and 7 then
     raise exception 'A complete subject and teacher assignment is required';
   end if;
 
@@ -452,3 +451,5 @@ grant execute on function public.institute_transfer_student(uuid, uuid, jsonb)
 
 -- Test transfer into a full class, same-class teacher change, repeated transfer,
 -- mismatched stage/gender/branch, and rollback after an invalid teacher before production.
+
+rollback;
