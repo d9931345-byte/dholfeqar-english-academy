@@ -83,3 +83,10 @@ The teacher portal UI now includes:
 - Teacher note reading through `institute_list_teacher_notes_v2`, filtered to the selected student's current assignment in the UI.
 
 These are UI integrations against review-only RPC definitions. They are not live-ready until the dependent SQL is consolidated, reviewed, explicitly approved, and applied; no tests were run in this work batch. Teacher attendance marking/correction UI, safe student profile/subject detail projection, and finance read-model verification remain open.
+
+## Teacher attendance correction UI — 2027-01-01
+
+- The teacher attendance read RPC review now includes `attendance_record_id` for existing attendance rows while retaining the same role-scoped query and date bounds.
+- The teacher portal now displays a correction control only when a record already exists. The teacher must supply a reason; the UI calls `institute_correct_group_attendance_v2` and refreshes the attendance view after success.
+- Review-only dependency: the read RPC and correction RPC must be included together in the consolidated migration, with the v2 attendance table/FK and audit table in place.
+- No SQL was executed and no tests were run, per the agreed deferred test phase. This is branch-only code, not a live feature.
