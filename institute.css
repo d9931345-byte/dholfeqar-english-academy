@@ -33,3 +33,38 @@
 .application-review-actions button[data-review="rejected"]{background:#f4eeee;color:#8b3030}
 
 .teacher-editor{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:16px}.teacher-editor .manager-filter-row{display:flex;gap:10px;flex-wrap:wrap}.teacher-editor input,.teacher-editor select{flex:1;min-width:180px}.teacher-editor button{border:0;border-radius:9px;background:var(--navy);color:#fff;padding:11px 15px;font:inherit;font-weight:750;cursor:pointer}.manager-application-card .application-review-actions button[data-delete-teacher]{background:#f4eeee;color:#8b3030}
+
+
+/* Manager sign-in on the isolated institute preview */
+.manager-login-form {
+  display: grid;
+  gap: 10px;
+  margin: 22px auto 18px;
+  max-width: 440px;
+  text-align: right;
+}
+.manager-login-form label { font-weight: 700; color: #172b4d; }
+.manager-login-form input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #d7deea;
+  border-radius: 12px;
+  background: #fff;
+  color: #172b4d;
+  font: inherit;
+}
+.manager-login-form button {
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 18px;
+  background: #d9b96c;
+  color: #102746;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.manager-login-form button:disabled { opacity: .65; cursor: wait; }
+#managerLoginStatus { min-height: 1.4em; margin: 4px 0; color: #58677f; }
