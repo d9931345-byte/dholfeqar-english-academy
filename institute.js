@@ -410,6 +410,7 @@
         <div class="application-review-actions">
           <button type="button" data-class-capacity="${escapeHtml(row.id)}">تعديل السعة</button>
           <button type="button" data-class-toggle="${escapeHtml(row.id)}">${row.status === 'active' ? 'إيقاف الشعبة' : 'تفعيل الشعبة'}</button>
+          <button type="button" data-class-delete="${escapeHtml(row.id)}" style="background:#8b3030;color:#fff">حذف الشعبة وبيانات توزيعها</button>
         </div>
       </article>`;
     }).join('');
@@ -428,6 +429,15 @@
       });
       if (updateError) { console.error(updateError); alert('تعذر تحديث السعة.'); button.disabled = false; return; }
       await loadClasses();
+    }));
+    target.querySelectorAll('[data-class-delete]').forEach(button => button.addEventListener('click', async () => {
+      const row = data.find(item => item.id === button.dataset.classDelete);
+      if (!confirm(`تأكيد حذف شعبة "${row.class_name}"؟ سيتم حذف سجل الشعبة وتوزيعات الطلاب المرتبطة بها نهائياً. لا يمكن التراجع عن هذا الإجراء.`)) return;
+      button.disabled = true;
+      const { error: deleteError } = await db.rpc('institute_delete_class_v2', { p_class_id: row.id });
+      if (deleteError) { console.error(deleteError); alert('تعذر حذف الشعبة.'); button.disabled = false; return; }
+      await loadClasses();
+      alert('تم حذف الشعبة وتوزيعاتها المرتبطة.');
     }));
     target.querySelectorAll('[data-class-toggle]').forEach(button => button.addEventListener('click', async () => {
       const row = data.find(item => item.id === button.dataset.classToggle);
