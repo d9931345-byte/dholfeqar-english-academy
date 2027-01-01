@@ -93,7 +93,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const branchNames={scientific:"علمي",literary:"أدبي"};
       profileStatus.textContent="العام الدراسي: "+profile.academic_year;
       profileDetails.innerHTML='<p><b>الاسم:</b> '+escapeHtml(profile.student_name)+'</p><p><b>المدرسة:</b> '+escapeHtml(profile.school_name)+'</p><p><b>المرحلة:</b> '+escapeHtml(stageNames[profile.stage]||profile.stage)+'</p><p><b>القسم:</b> '+escapeHtml(genderNames[profile.gender]||profile.gender)+(profile.branch?' · '+escapeHtml(branchNames[profile.branch]||profile.branch):'')+'</p><p><b>الشعبة:</b> '+escapeHtml(profile.class_name||"لم يحددها المدير بعد")+'</p>';
-      const subjectRows=profileRows.filter(x=>x.subject_name);
+      const subjectRows=profileRows.filter(x=>x.membership_id===profile.membership_id&&x.subject_name);
       subjectsStatus.textContent=subjectRows.length?"عدد المواد المعتمدة: "+subjectRows.length:"لم يعتمد المدير توزيع المواد والمدرسين بعد.";
       subjectsList.innerHTML=subjectRows.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name)+'</b><p>المدرس: '+escapeHtml(x.teacher_name||"لم يحدد بعد")+'</p></article>').join("");
     }
