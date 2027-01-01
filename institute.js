@@ -1129,6 +1129,59 @@
     await loadReceipts();
   });
 
+
+  async function loadManagerAssessments() {
+    const list = document.getElementById('managerAssessmentList');
+    const results = document.getElementById('managerAssessmentResults');
+    const audit = document.getElementById('managerAssessmentAudit');
+    if (!list || !db) return;
+    list.innerHTML = '<div class="manager-empty">جارٍ تحميل الامتحانات...</div>';
+    results.innerHTML = '<div class="manager-empty">اختر امتحاناً لعرض النتائج.</div>';
+    audit.innerHTML = '';
+    const { data, error } = await db.rpc('institute_list_manager_assessments_v2');
+    if (error) {
+      console.error('Manager assessment list failed', error);
+      list.innerHTML = '<div class="manager-empty"><b>تعذر تحميل الامتحانات.</b><p>قد لا تكون إجراءات قاعدة البيانات الخاصة بهذه الميزة قد جُهزت بعد.</p></div>';
+      return;
+    }
+    if (!data?.length) {
+      list.innerHTML = '<div class="manager-empty">لا توجد امتحانات منشورة أو مغلقة حالياً.</div>';
+      return;
+    }
+    list.innerHTML = data.map(row => '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>'+escapeHtml(row.title)+'</h3><p>'+escapeHtml(row.class_name)+' · '+escapeHtml(row.subject_name)+' · '+escapeHtml(row.teacher_name)+'</p></div><span class="manager-tag">'+(row.assessment_status==='closed'?'مغلق':'منشور')+'</span></div><p>'+escapeHtml(row.assessment_date)+' · '+(row.assessment_mode==='online'?'إلكتروني':'حضوري ورقي')+' · الدرجة من '+escapeHtml(row.max_score)+'</p><button type="button" data-manager-assessment="'+escapeHtml(row.assessment_id)+'">عرض سجل الطلبة والدرجات</button></article>').join('');
+    list.querySelectorAll('[data-manager-assessment]').forEach(button => button.addEventListener('click', () => loadManagerAssessmentResults(button.dataset.managerAssessment)));
+  }
+
+  async function loadManagerAssessmentResults(assessmentId) {
+    const target = document.getElementById('managerAssessmentResults');
+    const audit = document.getElementById('managerAssessmentAudit');
+    if (!target || !db) return;
+    target.innerHTML = '<div class="manager-empty">جارٍ تحميل سجل النتائج...</div>';
+    audit.innerHTML = '';
+    const { data, error } = await db.rpc('institute_list_manager_group_results_v2', { p_assessment_id: assessmentId });
+    if (error) {
+      console.error('Manager assessment results failed', error);
+      target.innerHTML = '<div class="manager-empty">تعذر تحميل نتائج هذا الامتحان.</div>';
+      return;
+    }
+    if (!data?.length) {
+      target.innerHTML = '<div class="manager-empty">لا توجد سجلات لهذا الامتحان.</div>';
+      return;
+    }
+    const first = data[0];
+    target.innerHTML = '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>'+escapeHtml(first.assessment_title)+'</h3><p>'+escapeHtml(first.class_name)+' · '+escapeHtml(first.subject_name)+' · '+escapeHtml(first.teacher_name)+'</p></div><span class="manager-tag">'+(first.assessment_status==='closed'?'مغلق':'منشور')+'</span></div><p><b>التاريخ:</b> '+escapeHtml(first.assessment_date)+' · <b>الدرجة الكاملة:</b> '+escapeHtml(first.max_score)+'</p><div class="table-scroll"><table><thead><tr><th>الطالب</th><th>حضور الامتحان</th><th>حالة النتيجة</th><th>الدرجة</th><th>ظهور الملاحظة</th><th>ملاحظة المدرس</th></tr></thead><tbody>'+data.map(row=>'<tr><td>'+escapeHtml(row.student_name)+'</td><td>'+escapeHtml(row.exam_attendance||'غير محدد')+'</td><td>'+escapeHtml(row.result_status)+'</td><td>'+escapeHtml(row.score??'—')+'</td><td>'+escapeHtml(row.feedback_visibility)+'</td><td>'+escapeHtml(row.teacher_feedback||'—')+'</td></tr>').join('')+'</tbody></table></div><button type="button" id="loadAssessmentAudit">عرض سجل تدقيق الدرجات</button></article>';
+    document.getElementById('loadAssessmentAudit')?.addEventListener('click', async () => {
+      audit.innerHTML = '<div class="manager-empty">جارٍ تحميل سجل التدقيق...</div>';
+      const { data: events, error: auditError } = await db.rpc('institute_list_group_result_audit_v2', { p_assessment_id: assessmentId });
+      if (auditError) {
+        console.error('Manager result audit failed', auditError);
+        audit.innerHTML = '<div class="manager-empty">تعذر تحميل سجل التدقيق.</div>';
+        return;
+      }
+      audit.innerHTML = '<article class="manager-application-card"><h3>سجل تدقيق تغييرات الدرجات</h3>'+(events?.length ? '<div class="table-scroll"><table><thead><tr><th>الطالب</th><th>الحالة السابقة</th><th>الحالة الجديدة</th><th>الدرجة السابقة</th><th>الدرجة الجديدة</th><th>السبب</th><th>التاريخ</th></tr></thead><tbody>'+events.map(event=>'<tr><td>'+escapeHtml(data.find(row=>row.student_membership_id===event.student_membership_id)?.student_name||'—')+'</td><td>'+escapeHtml(event.old_status||'—')+'</td><td>'+escapeHtml(event.new_status||'—')+'</td><td>'+escapeHtml(event.old_score??'—')+'</td><td>'+escapeHtml(event.new_score??'—')+'</td><td>'+escapeHtml(event.reason||'—')+'</td><td>'+escapeHtml(new Date(event.changed_at).toLocaleString('ar-IQ'))+'</td></tr>').join('')+'</tbody></table></div>' : '<p>لا توجد تغييرات مسجلة.</p>')+'</article>';
+    });
+  }
+
   async function init() {
     if (!window.supabase?.createClient) { deny('تعذر تحميل خدمة التحقق. أعد تحميل الصفحة.'); return; }
     db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -1165,6 +1218,7 @@
       if (panel === 'students') loadStudents();
       if (panel === 'teachers') { loadTeachers(); loadTeacherAccounts(); }
       if (panel === 'academic') loadClasses();
+      if (panel === 'assessments') loadManagerAssessments();
       if (panel === 'overview') loadManagerMetrics();
       if (panel === 'finance') { loadFinanceDashboard(); loadFinanceActionOptions(); }
       if (panel === 'expenses') loadPayrollData();
@@ -1172,6 +1226,8 @@
       if (panel === 'receipts') { loadReceiptStudents(); loadReceipts(); }
     });
   });
+  document.getElementById('refreshManagerAssessments')?.addEventListener('click', loadManagerAssessments);
+
   loginForm?.addEventListener('submit', async event => {
     event.preventDefault();
     if (!db) return;
