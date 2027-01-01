@@ -72,23 +72,17 @@
       if (nextStatus === 'approved') {
         // Approval must create the institute membership transactionally.
         // This RPC is intentionally paired with the review-only SQL workflow.
-        const { error } = await db.rpc('institute_approve_application', {
+        const { error } = await db.rpc('institute_approve_student_application', {
           p_application_id: id,
           p_manager_note: null
         });
         reviewError = error;
       } else {
-        const { data: authData, error: userError } = await db.auth.getUser();
-        if (userError || !authData?.user?.id) {
-          reviewError = userError || new Error('No authenticated manager session');
-        } else {
-          const { error } = await db.from('institute_applications').update({
-            status: 'rejected', manager_note: note || null,
-            reviewed_by: authData.user.id,
-            reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString()
-          }).eq('id', id).eq('status', 'pending');
-          reviewError = error;
-        }
+        const { error } = await db.rpc('institute_reject_student_application', {
+          p_application_id: id,
+          p_manager_note: note || null
+        });
+        reviewError = error;
       }
       if (reviewError) {
         console.error('Application review failed', reviewError);
