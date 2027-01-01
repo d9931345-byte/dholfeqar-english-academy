@@ -2,6 +2,10 @@
 
 Status: branch-only engineering review. No production SQL, merge, or deployment has been performed.
 
+## Latest engineering decisions — 2027-01-01
+- Rejected the single-student-subject assessment draft for release: assessments are class + subject + teacher events and require a frozen student roster at publication. See `docs/institute-group-assessment-model-review.md`.
+- The existing assessment RPC draft is now explicitly superseded; do not consolidate it. Rebuild the assessment schema/RPCs against the group model, including absent/excused states, close/cancel, privacy-safe reads, and audited corrections.
+
 ## Completed in this review batch
 - Guardian link request, manager verification/rejection, and manager revocation RPC draft.
 - Guardian duplicate pending requests are now serialized with an advisory transaction lock and guarded by a partial unique index.
@@ -34,7 +38,7 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 8. **Schema ordering:** consolidate dependencies so the migration creates memberships before academic organization, then timetable/attendance/notes, then RPCs/views/policies. Remove duplicate or conflicting definitions.
 
 ### P1 — academic operations
-9. Assessment creation, publication, grading, score bounds, and correction-audit RPC drafts now exist. Still missing: close/cancel, absent/excused result handling, published-only student/guardian read models, teacher feedback privacy, and isolated tests.
+9. Assessment lifecycle design is now corrected to class + subject + teacher with an immutable publication roster. The old single-student-assignment SQL/RPC drafts are superseded and must not be deployed. New group-based schema/RPCs, absent/excused handling, close/cancel, published-only student/guardian reads, teacher feedback privacy, and isolated tests remain to be built.
 10. Implement schedule display and conflict tests after the timetable model redesign.
 11. Add absence and low-score notification event generation, user preferences, delivery retries, and provider-cost controls. No attendance notifications.
 12. Implement teacher roster read projection and ensure it contains only minimal student details.
