@@ -299,3 +299,23 @@ The manager clarified that compound names are common and the registration rule i
 - Identified a blocking schema mismatch: v2 attendance RPCs write to `institute_attendance_records`, but its storage-draft `session_id` FK points to v1 `institute_timetable_sessions`, while v2 sessions live in `institute_timetable_sessions_v2`. This requires explicit final migration design and preflight; do not assume inserts will work.
 - Marked the legacy attendance RPC fragment as superseded by v2 and excluded from the v2 release candidate. Note audit table must precede save/archive/read RPCs.
 - Static source review only. No production database changes, merge, or deployment.
+
+
+## UI and operational readiness pass — 2027-01-01
+
+### Verified source-level observations
+- Manager browser code directly reads/writes selected academic tables (memberships, classes, teachers, subjects, class assignments, student-subject assignments, payroll periods, and receipts). These direct calls require explicit table grants and manager-only RLS policies; RPC name coverage alone is not sufficient. The final ACL matrix must be generated from every `db.from(...)` call in `institute.js`, not just RPCs.
+- Student and guardian pages contain real Supabase calls for finance, assessments, timetable, attendance, notes, and verified children, but their ability to work depends on the corresponding v2 RPCs being installed with exact signatures and matching return columns. The source pages cannot function against the current production project because the canonical institute membership table and institute RPC family were absent in the earlier read-only production catalog inspection.
+- The parent page correctly gates children behind `institute_list_my_verified_children_v2`; this is a source-level design check, not proof that guardian-link authorization works in a live database.
+- The teacher page includes a required-first-login password change screen and a separate dashboard, but the current UI still contains placeholder/unfinished areas. It is not yet an end-to-end validated teacher workflow.
+- Fixed one navigation issue in `institute-teacher.html`: the back link previously pointed directly to `institute.html` (manager dashboard). It now returns to `institute-portal.html`. This is navigation hygiene only and is not an authorization boundary.
+
+### Additional blocking checks
+- Attendance v2 remains blocked by the v1 foreign key on `institute_attendance_records.session_id`; do not enable attendance marking until the v2 FK strategy and existing-data handling are implemented and tested.
+- The academic organization script's `CREATE TABLE IF NOT EXISTS` clauses do not validate pre-existing object shape. Final migration must fail closed on mismatched columns/types/constraints, and must not assume existing teacher-account tables match the proposed definitions.
+- The proposed teacher registration fragment contains `CREATE TABLE IF NOT EXISTS` definitions for teacher applications/accounts/logins even though those objects already exist in production. Exclude table creation and preserve the live `handle_new_student()` trigger/function; use a separately reviewed provisioning change only if required.
+- Finance UI still has direct table reads after receipt posting and direct payroll-period insertion. These must be explicitly included in the RLS/grant audit and tested as manager-only; do not assume RPC-only access.
+- No real collection, teacher payout, attendance, exam mark entry, or guardian production test is authorized by this source pass. Finance and academic workflows remain blocked until a dedicated isolated project is available and the consolidated migration passes database and browser tests.
+
+### Current release decision
+NOT READY FOR LIVE INSTITUTE TESTING. The next valid test is an isolated end-to-end rehearsal after resolving the migration blockers. No production database changes or deployment were made in this pass.
