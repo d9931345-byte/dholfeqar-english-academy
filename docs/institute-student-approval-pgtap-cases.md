@@ -23,3 +23,16 @@ The tests target `public.institute_approve_student_application(uuid,text)` after
 17. The function is called through Supabase RPC with actual JWT claims; do not simulate manager status by setting a client-controlled profile field.
 
 Do not mark any test passed until it has been run and its output recorded.
+
+
+## Registration and rejection workflow additions
+
+18. The application database rejects a student name with fewer than four whitespace-separated name parts, even when a request bypasses the browser.
+19. Arabic-Indic and Persian-Indic phone digits are normalized to ASCII digits by the form before submission; both student and guardian numbers must satisfy the 11-digit Iraqi mobile format.
+20. The form accepts one through seven subject choices only; every preferred teacher ID is treated as a preference and must be revalidated by the manager's later allocation workflow before it becomes an active assignment.
+21. Only a manager can execute `institute_reject_student_application`; anon, applicant, and unrelated authenticated users are denied.
+22. Rejection updates only a pending application, records the authenticated manager and timestamp, trims/caps the note, and does not create a membership.
+23. A concurrent approval/rejection race results in exactly one terminal decision; the losing operation fails without overwriting the winning state.
+24. Manager UI approval calls `institute_approve_student_application`, and rejection calls `institute_reject_student_application`; no direct client UPDATE is used for application decisions.
+
+All cases remain unexecuted specifications until run against an isolated Supabase environment.
