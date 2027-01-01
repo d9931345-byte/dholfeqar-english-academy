@@ -174,3 +174,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Added a reversal design specification covering receipts, expenses, payouts, payroll, append-only audit and transaction safety.
 - [ ] Implement and test reversal RPCs only after the teacher payout recovery/offset policy is resolved and included in the consolidated migration.
 - No production SQL or deployment was performed.
+
+
+## Teacher signed payout acknowledgement — 2027-01-01
+
+- [x] Added `docs/institute-teacher-payout-acknowledgement-workflow-review.md` defining a two-stage workflow: prepare/print a uniquely numbered voucher, obtain the teacher's handwritten signature and actual receipt date, then manager-confirm and post the payout atomically.
+- [x] Specified that unsigned drafts do not reduce teacher balances or appear as paid; final confirmation alone creates payout allocations and the cash/Mastercard ledger outflow.
+- [ ] Replace the current post-then-print payout flow with draft, print/reprint, cancel/expire, and signed-confirmation RPCs plus UI integration.
+- [ ] Reconcile voucher schema and payout table/account mapping columns before migration consolidation; run the listed transaction/security tests in the deferred comprehensive test phase.
+- Current code still posts the payout before printing; the signed acknowledgement workflow is a design specification only, not active behavior.
