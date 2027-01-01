@@ -51,13 +51,22 @@ begin
   select * into v_assignment from public.institute_student_subjects
    where id = v_note.student_subject_id;
 
-  if not (select public.is_institute_admin()) and not exists (
-    select 1 from public.institute_teacher_accounts a
-     join public.institute_teachers t on t.id = a.teacher_id
-    where a.user_id = v_actor and a.is_active and t.is_active
-      and a.teacher_id = v_assignment.teacher_id
+  if not (select public.is_institute_admin()) and not (
+    v_assignment.status = 'active'
+    and v_assignment.valid_to is null
+    and exists (
+      select 1 from public.institute_teacher_accounts a
+       join public.institute_teachers t on t.id = a.teacher_id
+      where a.user_id = v_actor and a.is_active and t.is_active
+        and a.teacher_id = v_assignment.teacher_id
+        and exists (
+          select 1 from public.institute_memberships tm
+           where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
+             and tm.membership_type = 'teacher' and tm.status = 'approved'
+        )
+    )
   ) then
-    raise exception 'Only assigned teacher or manager may archive this note'
+    raise exception 'Only the currently assigned approved teacher or manager may archive this note'
       using errcode = '42501';
   end if;
 
