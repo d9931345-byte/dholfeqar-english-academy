@@ -81,7 +81,11 @@
 
         <section class="manager-panel hidden" id="panel-teachers">
           <div class="manager-panel-heading"><div><h2>إدارة المدرسين</h2><p>ربط كل مدرس بمواده وطلابه الفعليين ومستحقاته.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <div class="manager-empty"><b>قائمة المدرسين غير متصلة بعد</b><p>سيكون لكل مدرس ملف مستقل ومواد وطلاب مرتبطون به.</p></div>
+          <form id="teacherEditor" class="teacher-editor">
+<div class="manager-filter-row"><input id="teacherName" required minlength="3" maxlength="120" placeholder="اسم المدرس"><select id="teacherSubject" required><option value="">اختر المادة</option><option>اللغة الإنكليزية</option><option>الرياضيات</option><option>الفيزياء</option><option>الكيمياء</option><option>الأحياء</option><option>اللغة العربية</option><option>التربية الإسلامية</option></select><button type="submit" id="saveTeacher">إضافة مدرس للمادة</button></div>
+<p class="small-help">يمكن إضافة أكثر من مدرس للمادة الواحدة. يمكنك تعديل الاسم أو المادة أو إيقاف ظهور المدرس في استمارة التسجيل.</p>
+</form>
+<div id="teacherDirectoryList" class="manager-applications-list"><b>جارٍ تحميل قائمة المدرسين...</b></div>
         </section>
 
         <section class="manager-panel hidden" id="panel-academic">
