@@ -171,7 +171,7 @@
           </section>
           <section class="teacher-editor" aria-labelledby="teacherPayoutHeading">
             <h3 id="teacherPayoutHeading">صرف مستحقات مدرس</h3>
-            <p class="small-help">يسجل الصرف من مستحقات المدرس المقبوضة فعلياً، ويمنع تجاوز الرصيد المستحق.</p>
+            <p class="small-help">ينشئ النظام وصل مسودة غير مدفوع. اطبعه وخذ توقيع المدرس وتاريخ الاستلام الفعلي، ثم أكّد الاستلام لتسجيل الصرف نهائياً.</p>
             <form id="teacherPayoutForm">
               <div class="manager-filter-row">
                 <label>المدرس<select id="payoutTeacher" required><option value="">اختر المدرس</option></select></label>
@@ -180,10 +180,14 @@
                 <label id="payoutReferenceWrap" class="hidden">مرجع Mastercard<input id="payoutReference" maxlength="160"></label>
                 <label id="payoutVerifyWrap" class="hidden"><input id="payoutVerified" type="checkbox"> أؤكد التحقق من عملية Mastercard</label>
                 <label>ملاحظات<input id="payoutNotes" maxlength="1000"></label>
-                <button type="submit" id="postTeacherPayoutButton">تسجيل الصرف</button>
+                <button type="submit" id="postTeacherPayoutButton">إنشاء وصل مسودة للطباعة</button>
               </div>
               <p id="teacherPayoutStatus" class="small-help" role="status" aria-live="polite"></p>
             </form>
+            <h4>وصولات الصرف بانتظار التوقيع</h4>
+            <p class="small-help">لا تخصم المسودة من مستحقات المدرس ولا تُحتسب كصرف حتى تأكيد التوقيع.</p>
+            <button type="button" id="refreshTeacherPayoutVouchers">تحديث الوصولات</button>
+            <div id="teacherPayoutVoucherList" class="manager-applications-list"><b>جارٍ تحميل الوصولات...</b></div>
           </section>
           <section class="teacher-editor" aria-labelledby="expenseHeading">
             <h3 id="expenseHeading">تسجيل مصروف تشغيلي</h3>
