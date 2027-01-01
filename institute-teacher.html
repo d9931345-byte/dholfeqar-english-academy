@@ -41,6 +41,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   </style>
 </head>
 <body>
+<section id="teacherAccess" class="teacher-auth" aria-labelledby="teacherAccessTitle">
+  <h2 id="teacherAccessTitle">دخول المدرس</h2>
+  <p>استخدم اسم المستخدم وكلمة المرور نفسيهما الخاصين بمنصة أ. ذوالفقار التعليمية.</p>
+  <label for="teacherUsername">اسم المستخدم</label>
+  <input id="teacherUsername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <label for="teacherPassword">كلمة المرور</label>
+  <input id="teacherPassword" type="password" autocomplete="current-password">
+  <button id="teacherSignIn" type="button">تسجيل الدخول</button>
+  <p id="teacherAccessStatus" class="teacher-auth-status" role="status" aria-live="polite"></p>
+</section>
+<div id="teacherDashboard" class="teacher-hidden">
 <header class="top"><div><strong>GEEL AL-MUSTAQBAL INSTITUTE</strong><h1>لوحة المدرس</h1></div><a class="back" href="institute.html">العودة إلى لوحة الإدارة</a></header>
 <main>
   <section class="intro"><h2>مرحباً بك في لوحة المدرس</h2><p>مساحة خاصة لمتابعة المواد والطلاب والحضور والدرجات والمستحقات، مع إظهار بيانات المدرس وطلابه المرتبطين به فقط.</p></section>
@@ -71,5 +82,64 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   </div>
 </main>
 <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
-<script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide?.createIcons)window.lucide.createIcons();});</script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  if (window.lucide?.createIcons) window.lucide.createIcons();
+  const status = document.getElementById("teacherAccessStatus");
+  const access = document.getElementById("teacherAccess");
+  const dashboard = document.getElementById("teacherDashboard");
+  const button = document.getElementById("teacherSignIn");
+  const db = window.supabase.createClient(
+    "https://zgaedqrrbneesvlsuylp.supabase.co",
+    "sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV",
+    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
+  );
+  async function verifyTeacher(session) {
+    if (!session?.user) return false;
+    const { data, error } = await db.from("institute_teacher_accounts")
+      .select("id,is_active").eq("user_id", session.user.id).eq("is_active", true).maybeSingle();
+    if (error) {
+      status.textContent = "تعذر التحقق من ربط حساب المدرس. قد تحتاج قاعدة البيانات إلى تفعيل جدول ربط المدرسين أولاً.";
+      console.error("Teacher account verification failed", error);
+      return false;
+    }
+    if (!data) {
+      status.textContent = "هذا الحساب غير مرتبط بمدرس في معهد جيل المستقبل. راجع الإدارة.";
+      return false;
+    }
+    access.classList.add("teacher-hidden");
+    dashboard.classList.remove("teacher-hidden");
+    return true;
+  }
+  const { data: current } = await db.auth.getSession();
+  if (current.session) await verifyTeacher(current.session);
+  button.addEventListener("click", async () => {
+    const identifier = document.getElementById("teacherUsername").value.trim();
+    const password = document.getElementById("teacherPassword").value;
+    if (!identifier || !password) { status.textContent = "أدخل اسم المستخدم وكلمة المرور."; return; }
+    button.disabled = true; status.textContent = "جارٍ التحقق من بيانات الدخول...";
+    try {
+      const { data, error } = await db.functions.invoke("student-auth", {
+        body: { action: "login", identifier, password }
+      });
+      if (error || !data?.session) {
+        status.textContent = data?.error || "اسم المستخدم أو كلمة المرور غير صحيحة.";
+        return;
+      }
+      const { data: sessionData, error: sessionError } = await db.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token
+      });
+      if (sessionError || !sessionData?.session) {
+        status.textContent = "تعذر إنشاء جلسة الدخول الآمنة. حاول مجدداً.";
+        return;
+      }
+      await verifyTeacher(sessionData.session);
+    } catch (error) {
+      console.error("Teacher sign-in failed", error);
+      status.textContent = "تعذر تسجيل الدخول حالياً. حاول مرة أخرى.";
+    } finally { button.disabled = false; }
+  });
+});
+</script>
 </body></html>
