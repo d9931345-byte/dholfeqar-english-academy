@@ -1,0 +1,74 @@
+# Institute gap-closure register — 2027-01-01
+
+Branch: `feature/future-generation-institute-private`
+
+Status: engineering review and branch-only work. This document does not authorize or perform production SQL, merge, or deployment.
+
+## Verified implementation boundary
+
+The repository contains the four Institute page shells, student and teacher entry flows, manager application UI, teacher provisioning Edge Function source, several review-only SQL designs, and financial UI/RPC drafts. The canonical membership and academic organization designs are not deployed. A dashboard that queries a proposed table is not considered operational until the table, grants, RLS, and end-to-end tests exist.
+
+## Release blockers — in dependency order
+
+### A. Consolidate the database foundation
+- [ ] Produce one ordered migration set, not several overlapping review scripts.
+- [ ] Reconcile all references to canonical `institute_memberships` and `institute_student_subjects`; remove obsolete `*_proposed` names where they conflict with canonical objects.
+- [ ] Add and review guardian membership provisioning and manager-verified guardian-to-student links, including revocation and audit history.
+- [ ] Add employee membership/provisioning only if employee login is part of the first release.
+- [ ] Reconcile teacher identity, membership, roster projection, class/subject assignments, attendance, assessment, finance and reporting objects into a single dependency order.
+- [ ] Verify every SECURITY DEFINER function owner, fixed search_path, EXECUTE ACL, manager check, and concurrency invariant.
+
+### B. Academic operations
+- [ ] Complete student and teacher scoped SELECT policies for memberships, classes, assignments and roster.
+- [ ] Add attendance sessions and per-student attendance records. Only the assigned teacher for that subject/class may record attendance; manager can review/correct with audit.
+- [ ] Add timetable/session management with class, subject, assigned teacher, room, start/end, and academic-year validation. Prevent conflicting teacher/class bookings.
+- [ ] Complete assessment publishing, grading, correction-with-reason audit, and student/verified-parent read views.
+- [ ] Complete teacher notes with manager visibility and verified-parent visibility; no teacher access to guardian contact/address data.
+- [ ] Ensure student and parent dashboards display confirmed assignments, not pending teacher preferences.
+
+### C. Guardian and parent
+- [ ] Implement guardian login/identity and canonical guardian membership.
+- [ ] Manager verifies each child link using a controlled workflow; pending/revoked links expose no student information.
+- [ ] Allow one guardian to link multiple children and multiple verified guardians per child if manager approves.
+- [ ] Parent dashboard reads only verified children, including attendance, grades, timetable, teacher notes, fees and receipts.
+- [ ] Add portal entry point only after authentication and link checks are live.
+
+### D. Finance
+- [ ] Reconcile fee issuance to confirmed active subject-teacher assignments.
+- [ ] Complete audited credit application, manual allocation if retained, and reversal/correction entries; never delete posted financial events.
+- [ ] Define and post an approved opening cash balance before treating the cash ledger as a real cash balance.
+- [ ] Confirm monthly reporting timezone and period boundaries.
+- [ ] Keep Mastercard as manager-verified manual reference only; do not imply gateway integration.
+- [ ] Verify receipt and payout print layouts on the actual printer. Browser print is not silent thermal printing.
+- [ ] Run isolated transaction tests for FIFO, rounding, 60/40 split, credit, retries, concurrent receipts, payouts, expenses, payroll and reconciliation.
+
+### E. Security and acceptance
+- [ ] Run policy tests as anon, unrelated authenticated user, Student A/B, Teacher A/B, Guardian A/B, and manager.
+- [ ] Verify no teacher can read application records, guardian phone, home address, financial records belonging to another teacher, or another teacher's roster.
+- [ ] Verify student A cannot read student B's records and guardian A cannot read unlinked/revoked child records.
+- [ ] Verify manager actions are atomic, idempotent where appropriate, and audited.
+- [ ] Run browser tests on iPhone and desktop for each role, including expired sessions and denied access.
+- [ ] Review exact migration files with the manager before any production execution.
+
+## UI integration status from source review
+
+| Area | Current source status | Required completion |
+|---|---|---|
+| Manager | Application and teacher-request sections exist; several modules target future tables | Connect every module only after schema/RLS and test pass |
+| Teacher | Login and first-password-change flow exist; roster/finance query proposed views; other modules are placeholders | Live scoped roster, timetable, attendance, assessments, notes and finance |
+| Student | Membership and finance queries exist; profile, subjects, class, attendance, grades are placeholders | Live own-membership view and all academic modules |
+| Parent | Static placeholder; no authenticated child data | Guardian auth, verified links, scoped read views, then UI |
+| Portal | Student and teacher routes exist; parent route intentionally absent | Add parent entry after backend security is ready |
+
+## Financial invariants to preserve
+
+- Teacher share: 60%.
+- Institute share: 40%.
+- Institute expenses are deducted from the Institute's 40% only.
+- Cash and Mastercard manual verification remain separate methods.
+- Default teacher salary is 250,000 IQD and manager-adjustable; historical payroll snapshots must not be rewritten.
+- No payment gateway is assumed.
+
+## Release decision
+
+The Institute is not yet production-ready. The work may continue on this branch, but no SQL is run against the production Supabase project, no merge to `main`, and no production deploy occurs until the exact migration and test evidence are reviewed and explicitly approved.
