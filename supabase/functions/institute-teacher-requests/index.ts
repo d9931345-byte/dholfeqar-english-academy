@@ -77,7 +77,7 @@ Deno.serve(async req => {
     }
 
     if(action==="change_own_password") {
-      const token=req.headers.get("Authorization")?.replace(/^Bearer\\s+/i,"")||"";
+      const token=req.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||"";
       if(!token) return reply(401,{error:"سجّل الدخول أولاً."},origin);
       const {data:auth,error:authError}=await admin.auth.getUser(token);
       if(authError||!auth.user||auth.user.app_metadata?.account_type!=="institute_teacher")
