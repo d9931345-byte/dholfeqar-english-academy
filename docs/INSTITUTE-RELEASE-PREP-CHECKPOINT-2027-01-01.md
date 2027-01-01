@@ -51,3 +51,23 @@ This file records the release-preparation findings only. It is not a migration, 
 
 ## Branch activity
 A dedicated branch `institute-release-prep-2027-01-01` was created from `feature/future-generation-institute-private`. This checkpoint was committed there. The source review branch and production remain unchanged.
+
+
+## Second-pass dependency and transaction audit
+Reviewed six additional source artifacts: academic organization, teacher identity, guardian-link RPCs, timetable v2, attendance v2, and teacher-note save/audit.
+
+### New concrete blockers
+- `institute-teacher-identity-roster-review.sql` is labelled review-only but ends in `COMMIT`, unlike most review scripts that end in `ROLLBACK`. It must never be treated as a harmless inspection script or executed against production. Extract its definitions into the consolidated migration only after dependency and behavior review; do not copy its transaction boundary.
+- `institute-guardian-link-rpcs-review.sql` defines request/review/revoke RPCs that reference `public.institute_guardian_student_links`, but this file does not create that table. The authoritative table definition and its constraints, indexes, RLS, and audit semantics remain to be located/reconciled before the guardian RPCs can be assembled. Do not create a guessed table shape.
+- `institute-academic-organization-review.sql` uses `CREATE TABLE IF NOT EXISTS` for its academic tables. This is not a schema reconciliation mechanism: an existing table with a different shape would be silently left unchanged and later statements may fail or, worse, run against an unintended structure. The final migration needs explicit preflight assertions for existing objects and columns.
+- The academic organization source grants direct table privileges for selected academic tables while also defining manager-only policies and security-definer RPCs. Reconcile the exact browser call sites and least-privilege requirement; prefer RPC-only access where the UI does not need direct table operations.
+- The teacher identity source commits its own transaction. The final migration must have exactly one outer transaction and all DDL, policies, function definitions, and ACLs must be assembled in dependency order.
+
+### Dependency snapshot
+- Academic organization depends on the canonical membership foundation and teacher identity.
+- Guardian RPCs depend on both canonical guardian/student memberships and the missing guardian-link table.
+- Timetable, attendance, and teacher notes depend on academic classes/assignments and the canonical membership model.
+- These six files are not independently deployable as a batch; they are source fragments only.
+
+### Release-preparation status
+The dedicated branch now contains findings from two static source passes. No source SQL was changed, no migration candidate is declared ready, and no production database was modified.
