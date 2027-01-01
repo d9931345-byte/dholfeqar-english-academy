@@ -214,8 +214,49 @@
         </section>
 
         <section class="manager-panel hidden" id="panel-expenses">
-          <div class="manager-panel-heading"><div><h2>المصروفات والرواتب</h2><p>مصروفات التشغيل تُخصم من حصة المعهد فقط.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <div class="manager-empty"><b>سجل المصروفات غير متصل بعد</b><p>ستُحفظ الرواتب والمصروفات والمدفوع والمتبقي لكل شهر دون تغيير السجلات السابقة.</p></div>
+          <div class="manager-panel-heading"><div><h2>الموظفون والرواتب</h2><p>تعريف الموظف، تثبيت استحقاق الشهر، ثم تسجيل دفعات الراتب الفعلية.</p></div><button type="button" id="refreshPayroll">تحديث السجلات</button></div>
+          <section class="teacher-editor">
+            <h3>إضافة موظف</h3>
+            <form id="employeeForm">
+              <div class="manager-filter-row">
+                <label>اسم الموظف<input id="employeeName" minlength="2" maxlength="160" required></label>
+                <label>الوظيفة<input id="employeeJob" minlength="2" maxlength="120" required></label>
+                <label>الراتب الشهري الافتراضي<input id="employeeSalary" type="number" min="0" step="1" value="250000" required></label>
+                <button type="submit" id="saveEmployeeButton">حفظ الموظف</button>
+              </div>
+              <p id="employeeStatus" class="small-help" role="status"></p>
+            </form>
+          </section>
+          <section class="teacher-editor">
+            <h3>إصدار استحقاق راتب شهري</h3>
+            <p class="small-help">يُثبت الراتب لهذا الشهر مرة واحدة؛ تعديل الراتب الافتراضي لاحقاً لا يغير الأشهر السابقة.</p>
+            <form id="payrollPeriodForm">
+              <div class="manager-filter-row">
+                <label>الموظف<select id="payrollEmployee" required><option value="">اختر الموظف</option></select></label>
+                <label>الشهر<input id="payrollMonth" type="month" required></label>
+                <label>استحقاق هذا الشهر<input id="payrollDue" type="number" min="0" step="1" placeholder="اتركه فارغاً لاستخدام الراتب الافتراضي"></label>
+                <button type="submit" id="createPayrollPeriodButton">تثبيت الاستحقاق</button>
+              </div>
+              <p id="payrollPeriodStatus" class="small-help" role="status"></p>
+            </form>
+          </section>
+          <section class="teacher-editor">
+            <h3>صرف راتب</h3>
+            <form id="payrollPaymentForm">
+              <div class="manager-filter-row">
+                <label>استحقاق الموظف<select id="payrollPeriod" required><option value="">اختر الاستحقاق</option></select></label>
+                <label>المبلغ المدفوع<input id="payrollAmount" type="number" min="1" step="1" required></label>
+                <label>طريقة الدفع<select id="payrollMethod"><option value="cash">نقداً</option><option value="mastercard">Mastercard</option></select></label>
+                <label id="payrollReferenceWrap" class="hidden">مرجع Mastercard<input id="payrollReference" maxlength="160"></label>
+                <label id="payrollVerifyWrap" class="hidden"><input id="payrollVerified" type="checkbox"> أؤكد التحقق من عملية Mastercard</label>
+                <label>ملاحظات<input id="payrollNotes" maxlength="1000"></label>
+                <button type="submit" id="payPayrollButton">تسجيل دفعة الراتب</button>
+              </div>
+              <p id="payrollPaymentStatus" class="small-help" role="status"></p>
+            </form>
+          </section>
+          <h3>سجل استحقاقات الرواتب</h3>
+          <div id="payrollPeriodsList" class="manager-applications-list"><b>لم يتم تحميل سجل الرواتب بعد.</b></div>
         </section>
 
         <section class="manager-panel hidden" id="panel-alerts">
