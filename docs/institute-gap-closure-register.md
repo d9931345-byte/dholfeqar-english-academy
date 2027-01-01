@@ -131,3 +131,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Updated the manager class panel to use the manager-scoped read model and guarded RPCs instead of separate per-class count queries and direct class writes.
 - Tightened the teacher directory UI: manager edits the teacher's name without changing their single-subject identity; destructive teacher deletion was removed so historical assignments and assessment teacher-of-record references are not put at risk. Deactivation remains available.
 - Review SQL: `docs/sql/institute-manager-class-management-v2-review.sql`. Not executed, consolidated, or deployed. No tests were run.
+
+## Manager identity and guardian-link oversight — 2027-01-01
+
+- Added manager-only bounded read RPCs for teacher account mappings and guardian-to-student link requests. Both use SECURITY DEFINER, fixed empty search_path, explicit manager authorization, bounded results, and authenticated-only EXECUTE grants.
+- Changed the teacher account list to use the manager read RPC and changed account linking to call the existing manager-only `institute_link_teacher_account` RPC rather than inserting directly into the mapping table from the browser.
+- Added a manager panel to review guardian-link requests, verify or reject pending requests, and revoke a previously verified link with a required reason. The UI reads only the manager-scoped RPC projection; the existing review/revoke RPCs remain the only write paths.
+- Review SQL: `docs/sql/institute-manager-identity-oversight-v2-review.sql`. Depends on the guardian-link table and canonical membership/application tables from the foundation review.
+- This remains branch-only. SQL has not been consolidated, executed, or deployed; no tests were run.
