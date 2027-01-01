@@ -172,3 +172,11 @@ Compared the manager browser page's direct Supabase table operations with the li
 
 ### Status
 Read-only catalog, policy, and source inspection only. No production table, policy, grant, function, record, or application deployment was changed.
+
+
+## Ninth-pass four-name registration rule check
+A read-only production constraint inspection found that `institute_applications.student_name` currently has only a minimum-length check (`char_length(btrim(student_name)) >= 5`); the live production schema does not yet enforce exactly four whitespace-separated name parts.
+- Production currently has zero rows in `institute_applications`, so there are no existing application rows that would fail a prospective validation at the time of this check.
+- The reviewed foundation source contains a proposed `NOT VALID` then `VALIDATE CONSTRAINT` four-part check using PostgreSQL whitespace splitting. It has not been applied.
+- Before applying, verify the registration page's client-side validation and user-facing error handling so students receive a clear message instead of a generic database error. Then add the database constraint as a narrow, additive migration; do not change other application fields or existing academy registration.
+- No production change was made in this pass.
