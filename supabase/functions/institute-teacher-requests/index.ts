@@ -145,20 +145,41 @@ Deno.serve(async req => {
         if(accountError) throw accountError;
         const {error:loginError}=await admin.from("institute_teacher_logins").insert({user_id:authId,username,created_by:manager.id});
         if(loginError) throw loginError;
-        const {error:updateError}=await admin.from("institute_teacher_applications").update({
+        const {data:approved,error:updateError}=await admin.from("institute_teacher_applications").update({
           status:"approved",teacher_id:teacherId,auth_user_id:authId,updated_at:new Date().toISOString()
-        }).eq("id",id).eq("status","provisioning");
+        }).eq("id",id).eq("status","provisioning").select("id").maybeSingle();
         if(updateError) throw updateError;
+        if(!approved) throw new Error("Application approval finalization did not update the claimed provisioning row");
         return reply(200,{success:true,teacher:{id:teacherId,username,temporary_password:temp},message:"تم إنشاء حساب المدرس. سلّم بيانات الدخول له عبر قناة خاصة، واطلب منه تغيير كلمة المرور فور الدخول."},origin);
       } catch(provisionError) {
         console.error("teacher provisioning failed",provisionError);
-        if(authId) await admin.from("institute_teacher_logins").delete().eq("user_id",authId);
-        if(authId) await admin.from("institute_teacher_accounts").delete().eq("user_id",authId);
-        if(teacherId) await admin.from("institute_teachers").delete().eq("id",teacherId);
-
-        if(authId) await admin.auth.admin.deleteUser(authId);
-        await admin.from("institute_teacher_applications").update({status:"pending",manager_note:"تعذر إكمال إنشاء الحساب؛ يمكن إعادة المحاولة.",updated_at:new Date().toISOString()}).eq("id",id).eq("status","provisioning");
-        return reply(503,{error:"تعذر إنشاء حساب المدرس بالكامل. أُعيد الطلب إلى قائمة الانتظار ولم تُعرض بيانات دخول."},origin);
+        const cleanupErrors: string[] = [];
+        if(authId) {
+          const {error:e}=await admin.from("institute_teacher_logins").delete().eq("user_id",authId);
+          if(e) cleanupErrors.push("login mapping: "+e.message);
+          const {error:a}=await admin.from("institute_teacher_accounts").delete().eq("user_id",authId);
+          if(a) cleanupErrors.push("teacher account mapping: "+a.message);
+        }
+        if(teacherId) {
+          const {error:t}=await admin.from("institute_teachers").delete().eq("id",teacherId);
+          if(t) cleanupErrors.push("teacher record: "+t.message);
+        }
+        if(authId) {
+          const {error:u}=await admin.auth.admin.deleteUser(authId);
+          if(u) cleanupErrors.push("Auth user: "+u.message);
+        }
+        const {error:resetError}=await admin.from("institute_teacher_applications").update({
+          status:cleanupErrors.length?"provisioning":"pending",
+          manager_note:cleanupErrors.length
+            ?"تعذر إكمال الإنشاء والتنظيف الآلي. يلزم تدخل المدير قبل إعادة المحاولة."
+            :"تعذر إكمال إنشاء الحساب؛ يمكن إعادة المحاولة.",
+          updated_at:new Date().toISOString()
+        }).eq("id",id).eq("status","provisioning");
+        if(resetError) cleanupErrors.push("application state: "+resetError.message);
+        if(cleanupErrors.length) console.error("teacher provisioning cleanup requires manager review",cleanupErrors);
+        return reply(503,{error:cleanupErrors.length
+          ?"تعذر إكمال إنشاء الحساب والتنظيف التلقائي. بقي الطلب محجوزاً للمراجعة الإدارية؛ لا تعاود الموافقة قبل فحص السجلات."
+          :"تعذر إنشاء حساب المدرس بالكامل. أُعيد الطلب إلى قائمة الانتظار ولم تُعرض بيانات دخول."},origin);
       }
     }
     return reply(400,{error:"Unsupported action"},origin);
