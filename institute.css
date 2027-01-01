@@ -170,3 +170,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .manager-nav-item span:not(.nav-label){display:none}
 }
 @media(max-width:420px){.manager-nav{grid-template-columns:1fr 1fr}.manager-nav-item{gap:7px;font-size:11px}}
+
+
+/* Public registration portal icon cards */
+.portal-choice{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:20px;background:linear-gradient(145deg,#fff,#fbfcfd);border:1px solid var(--line);border-radius:17px;box-shadow:0 6px 20px rgba(16,39,70,.045);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.portal-choice:hover{transform:translateY(-3px);border-color:#c6dedb;box-shadow:0 14px 28px rgba(16,39,70,.09)}
+.portal-choice .choice-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#eaf4f3;color:var(--teal)}
+.portal-choice .choice-icon svg{width:24px;height:24px;stroke-width:1.8}
+.portal-choice .choice-label{display:none}
+.portal-choice strong{color:var(--navy);font-size:16px}
+.portal-choice small{color:var(--muted)}
+.portal-choice>b{margin-top:8px;color:var(--teal)}
+.portal-header .brand-copy h1{color:var(--navy)}
+.portal-hero{background:linear-gradient(118deg,#102746 0%,#173b5d 62%,#176f73 120%);box-shadow:0 14px 32px rgba(16,39,70,.11)}
+.portal-steps,.portal-alert{border-radius:16px}
