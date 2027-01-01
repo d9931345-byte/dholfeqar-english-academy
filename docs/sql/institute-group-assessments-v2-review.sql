@@ -535,6 +535,37 @@ $function$;
 
 
 
+
+-- Assigned teacher assessment selector; returns only that teacher's published/closed work.
+create function public.institute_list_teacher_assessments_v2()
+returns table (
+  assessment_id uuid,title text,assessment_type text,assessment_date date,
+  max_score numeric,assessment_status text,class_name text,subject_name text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare v_actor uuid := (select auth.uid());
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  return query
+  select a.id,a.title,a.assessment_type,a.assessment_date,a.max_score,a.status,
+         c.class_name,s.subject_name
+    from public.institute_assessments_v2 a
+    join public.institute_classes c on c.id=a.class_id
+    join public.institute_subjects s on s.id=a.subject_id
+    join public.institute_teacher_accounts ta on ta.teacher_id=a.teacher_id
+   where ta.user_id=v_actor and ta.is_active
+     and exists(select 1 from public.institute_teachers t where t.id=a.teacher_id and t.is_active)
+     and a.status in ('published','closed')
+   order by a.assessment_date desc,a.created_at desc
+   limit 100;
+end;
+$function$;
+
+
 -- Verified guardian result reader. A guardian sees only currently verified links
 -- for approved memberships in the same academic year; private feedback is hidden.
 create function public.institute_list_guardian_group_results_v2(
@@ -638,6 +669,8 @@ grant execute on function public.institute_list_teacher_group_results_v2(uuid) t
 revoke all on function public.institute_list_group_result_audit_v2(uuid) from public,anon,authenticated;
 grant execute on function public.institute_list_group_result_audit_v2(uuid) to authenticated;
 
+revoke all on function public.institute_list_teacher_assessments_v2() from public,anon,authenticated;
+grant execute on function public.institute_list_teacher_assessments_v2() to authenticated;
 revoke all on function public.institute_list_guardian_group_results_v2(uuid,date,date) from public,anon,authenticated;
 grant execute on function public.institute_list_guardian_group_results_v2(uuid,date,date) to authenticated;
 revoke all on function public.institute_list_manager_group_results_v2(uuid) from public,anon,authenticated;
