@@ -66,6 +66,7 @@ begin
        or exists (
          select 1
            from public.institute_teacher_accounts a
+          join public.institute_teachers at on at.id = a.teacher_id and at.is_active
           where a.user_id = v_actor and a.is_active
             and a.teacher_id = s.teacher_id
        )
