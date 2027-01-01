@@ -36,7 +36,7 @@
     target.innerHTML = data.map(row => {
       const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
       const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
-      const subjects = Array.isArray(row.subject_choices) ? row.subject_choices.map(x => escapeHtml(x.subject)).join('، ') : '';
+      const subjects = Array.isArray(row.subject_choices) ? row.subject_choices.map(x => escapeHtml(x.subject) + (Array.isArray(x.preferred_teachers) && x.preferred_teachers.length ? ' — ' + x.preferred_teachers.map(t => escapeHtml(t.name)).join('، ') : '')).join(' | ') : '';
       const status = row.status === 'pending' ? 'بانتظار المراجعة' : row.status === 'approved' ? 'مقبول' : 'مرفوض';
       const actions = row.status === 'pending' ? `
         <div class="application-review-actions">
@@ -68,7 +68,6 @@
         return;
       }
       await loadApplications();
-    await loadTeachers();
     }));
   }
 
@@ -126,6 +125,7 @@
     if (isManager !== true) { deny('حسابك لا يملك صلاحية مدير المعهد.'); return; }
     allow();
     await loadApplications();
+    await loadTeachers();
   }
 
   document.querySelectorAll('[data-panel], [data-open-panel]').forEach(button => {
