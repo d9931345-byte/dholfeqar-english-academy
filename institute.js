@@ -145,8 +145,8 @@
       return;
     }
     const [cl, tr, su] = await Promise.all([
-      db.from('institute_classes').select('id,academic_year,stage,gender,class_name,capacity,status').eq('status','active'),
-      db.from('institute_teachers').select('id,full_name,subject,is_active').eq('is_active',true).order('full_name'),
+      db.from('institute_classes').select('id,academic_year,stage,gender,class_name,capacity,status').
+      db.from('institute_teachers').select('id,full_name,subject,is_active').order('full_name'),
       db.from('institute_subjects').select('id,subject_name,stage,is_active').eq('is_active',true)
     ]);
     if (cl.error || tr.error || su.error) {
@@ -167,12 +167,12 @@
     allocationTarget.innerHTML = ready.map(row => {
       const m = membershipMap.get(row.id), cur = currentMap.get(row.id);
       const choices = Array.isArray(row.subject_choices) ? row.subject_choices : [];
-      const matching = (cl.data || []).filter(c => c.academic_year === m.academic_year && c.stage === row.stage && c.gender === row.gender);
+      const matching = (cl.data || []).filter(c => c.status === 'active' && c.academic_year === m.academic_year && c.stage === row.stage && c.gender === row.gender);
       const classOpts = matching.map(c => '<option value="' + escapeHtml(c.id) + '" ' + (cur.classId === c.id ? 'selected' : '') + '>' + escapeHtml(c.class_name) + ' — ' + c.capacity + '</option>').join('');
       const subjectHtml = choices.map(choice => {
         const subject = (su.data || []).find(s => s.stage === row.stage && s.subject_name === choice.subject);
         const selected = subject ? cur.subjectRows.find(x => x.subject_id === subject.id)?.teacher_id : '';
-        const teacherOpts = (tr.data || []).filter(t => t.subject === choice.subject).map(t => '<option value="' + escapeHtml(t.id) + '" ' + (selected === t.id ? 'selected' : '') + '>' + escapeHtml(t.full_name) + '</option>').join('');
+        const teacherOpts = (tr.data || []).filter(t => t.is_active && t.subject === choice.subject).map(t => '<option value="' + escapeHtml(t.id) + '" ' + (selected === t.id ? 'selected' : '') + '>' + escapeHtml(t.full_name) + '</option>').join('');
         return '<label class="allocation-subject"><span>' + escapeHtml(choice.subject) + '</span><select data-subject-id="' + escapeHtml(subject?.id || '') + '" required><option value="">اختر المدرس</option>' + teacherOpts + '</select></label>';
       }).join('');
       const historyHtml = cur.historyError
