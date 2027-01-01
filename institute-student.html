@@ -17,9 +17,9 @@
 <section class="student-grid" aria-label="أقسام الطالب">
 <article class="student-card"><span class="ico"><i data-lucide="id-card"></i></span><h3>ملفي الدراسي</h3><p>المرحلة، المدرسة، الشعبة وحالة عضويتك بعد اعتماد الإدارة.</p><span class="empty">بانتظار الربط</span></article>
 <article class="student-card"><span class="ico"><i data-lucide="book-open"></i></span><h3>موادي ومدرسوني</h3><p>المواد المسجل بها والمدرس المرتبط بكل مادة.</p><span class="empty">بانتظار الربط</span></article>
-<article class="student-card"><span class="ico"><i data-lucide="calendar-days"></i></span><h3>الجدول الدراسي</h3><p>مواعيد المحاضرات الحضورية والقاعات والشُعب.</p><span class="empty">بانتظار الربط</span></article>
-<article class="student-card"><span class="ico"><i data-lucide="calendar-check"></i></span><h3>الحضور والغياب</h3><p>سجل حضورك لكل مادة ومحاضرة.</p><span class="empty">بانتظار الربط</span></article>
-<article class="student-card"><span class="ico"><i data-lucide="clipboard-list"></i></span><h3>الدرجات والمتابعة</h3><p>نتائج الاختبارات والملاحظات الدراسية والتنبيهات.</p><span class="empty">بانتظار الربط</span></article>
+<article class="student-card" style="grid-column:1/-1"><span class="ico"><i data-lucide="calendar-days"></i></span><h3>الجدول الدراسي الحضوري</h3><p>مواعيد محاضراتك وشعبك وقاعاتك المسجلة.</p><div id="studentTimetableStatus" class="empty" role="status">جارٍ تحميل الجدول...</div><div id="studentTimetableList"></div></article>
+<article class="student-card" style="grid-column:1/-1"><span class="ico"><i data-lucide="calendar-check"></i></span><h3>الحضور والغياب</h3><p>سجل حضورك لكل محاضرة؛ عدم وجود تسجيل لا يعني اعتبارك غائباً.</p><div id="studentAttendanceStatus" class="empty" role="status">جارٍ تحميل الحضور...</div><div id="studentAttendanceList"></div></article>
+<article class="student-card" style="grid-column:1/-1"><span class="ico"><i data-lucide="clipboard-list"></i></span><h3>ملاحظات المدرسين</h3><p>الملاحظات الدراسية المسموح بعرضها لك فقط.</p><div id="studentNotesStatus" class="empty" role="status">جارٍ تحميل الملاحظات...</div><div id="studentNotesList"></div></article>
 <article class="student-card" style="grid-column:1/-1"><span class="ico"><i data-lucide="wallet"></i></span><h3>الأقساط والوصولات</h3><p>هذا الكشف خاص بعضويتك المعتمدة فقط.</p><div id="studentFinanceCards" class="student-grid"></div><div id="studentReceiptsList"></div></article>
 </section>
 </main><footer>GEEL AL-MUSTAQBAL INSTITUTE · STUDENT PORTAL</footer>
@@ -79,6 +79,36 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!ids.length) {
     status.textContent = "لا توجد عضوية طالب معتمدة مرتبطة بهذا الحساب حالياً.";
     return;
+  }
+  // Student-scoped academic read models: the selected approved membership is the only scope.
+  const membership = memberships.slice().sort((a,b)=>String(b.academic_year).localeCompare(String(a.academic_year)))[0];
+  const academicFrom = new Date(Date.now()-92*86400000).toISOString().slice(0,10);
+  const academicTo = new Date(Date.now()+31*86400000).toISOString().slice(0,10);
+  const [timetableResult, attendanceResult, notesResult] = await Promise.all([
+    db.rpc("institute_list_timetable_v2",{p_from_date:academicFrom,p_to_date:academicTo,p_class_id:null}),
+    db.rpc("institute_list_group_attendance_v2",{p_from_date:academicFrom,p_to_date:to,p_class_id:null,p_student_membership_id:membership.id}),
+    db.rpc("institute_list_student_notes_v2",{p_student_membership_id:membership.id})
+  ]);
+  const timetableStatus=document.getElementById("studentTimetableStatus"), timetableList=document.getElementById("studentTimetableList");
+  if(timetableResult.error){timetableStatus.textContent="الجدول غير متاح حالياً؛ لم نعرض بيانات تقديرية.";}
+  else{
+    const items=timetableResult.data||[];
+    timetableStatus.textContent=items.length?"عدد المحاضرات: "+items.length:"لا توجد محاضرات مجدولة ضمن هذه الفترة.";
+    timetableList.innerHTML=items.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name||"المادة")+'</b><p>'+escapeHtml(x.class_name||"الشعبة")+' · '+escapeHtml(x.session_date||x.starts_at||"")+'</p><p>'+escapeHtml(x.starts_at||"")+' · '+escapeHtml(x.room_label||"لم تحدد القاعة")+'</p></article>').join("");
+  }
+  const attendanceStatus=document.getElementById("studentAttendanceStatus"), attendanceList=document.getElementById("studentAttendanceList");
+  if(attendanceResult.error){attendanceStatus.textContent="سجل الحضور غير متاح حالياً.";}
+  else{
+    const items=attendanceResult.data||[];
+    attendanceStatus.textContent=items.length?"عدد سجلات المحاضرات: "+items.length:"لا توجد سجلات حضور مدخلة ضمن هذه الفترة.";
+    attendanceList.innerHTML=items.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name||"المادة")+'</b><p>'+escapeHtml(x.session_date||x.attendance_date||"")+' · '+escapeHtml(x.class_name||"الشعبة")+'</p><p>'+({present:"حاضر",absent:"غائب",late:"متأخر",excused:"معذور"}[x.status]||"لم تسجل الحالة")+'</p></article>').join("");
+  }
+  const notesStatus=document.getElementById("studentNotesStatus"), notesList=document.getElementById("studentNotesList");
+  if(notesResult.error){notesStatus.textContent="ملاحظات المدرسين غير متاحة حالياً.";}
+  else{
+    const items=notesResult.data||[];
+    notesStatus.textContent=items.length?"عدد الملاحظات: "+items.length:"لا توجد ملاحظات منشورة لك حالياً.";
+    notesList.innerHTML=items.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name||"ملاحظة دراسية")+'</b><p>'+escapeHtml(x.note_text||x.note||"")+'</p><small>'+escapeHtml(x.created_at?new Date(x.created_at).toLocaleString("ar-IQ"):"")+'</small></article>').join("");
   }
   const { data: balances, error: balanceError } = await db.from("institute_student_balance_v")
     .select("membership_id,fee_month,total_due_iqd,paid_iqd,remaining_due_iqd")
