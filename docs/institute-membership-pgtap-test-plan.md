@@ -20,7 +20,7 @@ Create distinct test identities for manager, two students, two teachers, two gua
 5. Approved status requires approved_by and approved_at; every non-approved status requires both to be null.
 6. Suspended or archived membership grants no dashboard access.
 7. Student application user_id and academic_year must exactly match membership values; reject mismatches.
-8. Teacher membership user_id must match the active institute_teacher_accounts mapping for that teacher_id; reject inactive/missing mappings, mismatched users, and inactive teacher records. Do not require user_id to be unique across teacher records.
+8. Teacher membership user_id must match the active institute_teacher_accounts mapping for that teacher_id; reject inactive/missing mappings, mismatched users, and inactive teacher records. An Auth user may have at most one active teacher mapping because each teacher account represents one subject.
 9. A non-manager cannot insert, update, approve, suspend, archive, or delete membership rows.
 10. Cross-table checks are performed in manager-only RPCs, not falsely treated as table CHECK constraints.
 
@@ -105,9 +105,11 @@ been run against production.
 
 ## Teacher account cardinality and lifecycle tests
 
-21. One Auth user can have multiple active mapping rows for distinct teacher_id values (for example, English and Mathematics).
-22. The same teacher_id cannot have more than one mapping row, including inactive history, under the existing production UNIQUE constraint.
-23. A manager linking a teacher record already represented by an inactive mapping is rejected by the simple link RPC; no silent remapping occurs.
-24. A future audited reassignment workflow must record old user_id, new user_id, manager user_id, action, and timestamp atomically with the mapping update/reactivation.
-25. Deactivating one teacher_id mapping must not deactivate another subject-specific mapping owned by the same Auth user.
-26. Teacher roster access is evaluated per mapped teacher_id and subject, not merely by Auth user_id.
+21. Every teacher application contains exactly one valid subject; zero or multiple subjects are rejected server-side.
+22. Approval provisions exactly one institute_teachers row for the selected subject and exactly one active teacher-account mapping for the created Auth user.
+23. A second active mapping for the same Auth user is rejected, including when attempted through the manager linking RPC.
+24. The same teacher_id cannot have more than one mapping row, including inactive history, under the existing production UNIQUE constraint.
+25. A manager linking a teacher record already represented by an inactive mapping is rejected by the simple link RPC; no silent remapping occurs.
+26. A student may have different teachers across different subjects; the one-subject rule applies to each teacher account, not to the student's subject selections.
+27. A future audited reassignment workflow must record old user_id, new user_id, manager user_id, action, and timestamp atomically with the mapping update/reactivation.
+28. Teacher roster access is evaluated per mapped teacher_id and subject, not merely by student or class.
