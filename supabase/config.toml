@@ -1,0 +1,5 @@
+# Supabase CLI configuration for the independent guest teacher request endpoint.
+# JWT is validated inside the function: public submissions are rate-limited,
+# while manager actions require a verified bearer token and institute_admins membership.
+[functions.institute-teacher-requests]
+verify_jwt = false
