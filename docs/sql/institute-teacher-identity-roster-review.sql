@@ -22,6 +22,69 @@ create unique index if not exists institute_teacher_accounts_one_active_user
   on public.institute_teacher_accounts(user_id)
   where is_active;
 
+-- Append-only audit trail for activation/deactivation of an existing mapping.
+create table if not exists public.institute_teacher_account_events (
+  id uuid primary key default gen_random_uuid(),
+  mapping_id uuid not null,
+  teacher_id uuid not null,
+  user_id uuid not null,
+  changed_by uuid not null,
+  old_is_active boolean not null,
+  new_is_active boolean not null,
+  created_at timestamptz not null default statement_timestamp(),
+  constraint institute_teacher_account_events_transition_check
+    check (old_is_active <> new_is_active)
+);
+
+alter table public.institute_teacher_account_events enable row level security;
+revoke all on table public.institute_teacher_account_events from public, anon, authenticated;
+
+create or replace function public.institute_set_teacher_account_active(
+  p_mapping_id uuid, p_is_active boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_mapping public.institute_teacher_accounts%rowtype;
+begin
+  if (select auth.uid()) is null or not exists (
+    select 1 from public.institute_admins ia where ia.user_id = (select auth.uid())
+  ) then
+    raise exception 'Only an institute manager may change teacher account links' using errcode = '42501';
+  end if;
+  select * into v_mapping
+    from public.institute_teacher_accounts a
+   where a.id = p_mapping_id
+   for update;
+  if not found then
+    raise exception 'Teacher account mapping not found' using errcode = 'P0002';
+  end if;
+  if v_mapping.is_active = p_is_active then
+    return;
+  end if;
+  if p_is_active and not exists (
+    select 1 from public.institute_teachers t
+     where t.id = v_mapping.teacher_id and t.is_active
+  ) then
+    raise exception 'Cannot activate a mapping for an inactive teacher record';
+  end if;
+  update public.institute_teacher_accounts
+     set is_active = p_is_active, updated_at = statement_timestamp()
+   where id = p_mapping_id;
+  insert into public.institute_teacher_account_events
+    (mapping_id, teacher_id, user_id, changed_by, old_is_active, new_is_active)
+  values
+    (v_mapping.id, v_mapping.teacher_id, v_mapping.user_id,
+     (select auth.uid()), v_mapping.is_active, p_is_active);
+end;
+$function$;
+
+revoke all on function public.institute_set_teacher_account_active(uuid, boolean) from public, anon;
+grant execute on function public.institute_set_teacher_account_active(uuid, boolean) to authenticated;
+
 create or replace function public.institute_link_teacher_account(
   p_teacher_id uuid, p_user_id uuid
 )
@@ -74,8 +137,12 @@ commit;
 -- 6. One teacher application has exactly one subject; approval provisions
 --    exactly one institute_teachers row and exactly one account mapping.
 -- 7. A student may still have different teachers for different subjects.
--- 8. Deactivation/reassignment/relink is NOT implemented here. It requires
---    an append-only audit event and a separately reviewed manager-only procedure.
--- 9. Review function owner/EXECUTE ACL; add no client write grant.
+-- 8. Deactivation/reactivation uses institute_set_teacher_account_active and
+--    appends one event row for each real status transition; it never changes user_id.
+-- 9. Reactivation of a user already mapped to another active teacher is rejected
+--    by the partial unique index, and the failed RPC must leave no audit event.
+-- 10. Reassignment to a different Auth user remains intentionally unsupported;
+--     it requires a separately reviewed, audited manager-only procedure.
+-- 11. Review function owner/EXECUTE ACL; add no client write grant.
 --
 -- Review artifact only. This transaction is NOT authorized for production.
