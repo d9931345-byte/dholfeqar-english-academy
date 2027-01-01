@@ -669,6 +669,11 @@
     }
     const students = (data || []).filter(row => row.option_type === 'student');
     const teachers = (data || []).filter(row => row.option_type === 'teacher');
+    const employees = (data || []).filter(row => row.option_type === 'employee');
+    const payrollEmployee = document.getElementById('payrollEmployee');
+    if (payrollEmployee) payrollEmployee.innerHTML = '<option value="">اختر الموظف</option>' + employees.map(row =>
+      '<option value="' + escapeHtml(row.record_id) + '">' + escapeHtml(row.display_name + ' — ' + row.detail) + '</option>'
+    ).join('');
     const studentOptions = '<option value="">اختر الطالب</option>' + students.map(row =>
       '<option value="' + escapeHtml(row.record_id) + '">' + escapeHtml(row.display_name + ' — ' + row.detail) + '</option>'
     ).join('');
@@ -811,10 +816,7 @@
       return;
     }
     const rows = data || [];
-    const employees = [...new Map(rows.filter(row => row.is_active).map(row => [row.employee_id, row])).values()];
-    if (employeeSelect) employeeSelect.innerHTML = '<option value="">اختر الموظف</option>' + employees.map(row =>
-      '<option value="' + escapeHtml(row.employee_id) + '">' + escapeHtml(row.employee_name + ' — ' + row.job_title + ' — ' + formatIQD(row.default_salary_iqd)) + '</option>'
-    ).join('');
+    // Employee selector is populated by the manager-scoped finance options RPC, including employees with no payroll history yet.
     if (periodSelect) periodSelect.innerHTML = '<option value="">اختر استحقاق الراتب</option>' + rows.filter(row => Number(row.remaining_iqd) > 0).map(row =>
       '<option value="' + escapeHtml(row.period_id) + '">' + escapeHtml(row.employee_name + ' — ' + String(row.pay_month).slice(0,7) + ' — متبقي ' + formatIQD(row.remaining_iqd)) + '</option>'
     ).join('');
