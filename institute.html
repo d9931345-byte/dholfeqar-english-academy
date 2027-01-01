@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#102746">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>GEEL AL-MUSTAQBAL INSTITUTE | لوحة الإدارة</title>
-  <link rel="stylesheet" href="institute.css?v=9">
+  <link rel="stylesheet" href="institute.css?v=10">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -86,7 +86,7 @@
         <section class="manager-panel hidden" id="panel-students">
           <div class="manager-panel-heading"><div><h2>إدارة الطلاب</h2><p>ملفات طلاب المعهد المقبولين فقط، دون استيراد طلاب الأكاديمية.</p></div><span class="manager-tag">قيد الربط</span></div>
           <div class="manager-filter-row"><input id="studentSearch" type="search" placeholder="ابحث بالاسم أو الهاتف"><select id="studentStage"><option value="all">كل المراحل</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select><button type="button" id="refreshStudents">تحديث</button></div>
-          <p class="small-help">هذه قائمة الطلبات المقبولة، وليست بعدُ ملفات عضوية مكتملة أو توزيعاً على الشعب.</p>
+          <p class="small-help">يمكن توزيع الطالب المقبول على شعبة، ثم تحديد مدرس مستقل لكل مادة اختارها.</p><div id="studentAllocationList" class="manager-applications-list"><div class="manager-empty"><b>جارٍ تحميل بيانات التوزيع...</b></div></div>
           <div id="instituteStudentsList" class="manager-applications-list"><b>جارٍ تحميل الطلاب المقبولين...</b></div>
         </section>
 
@@ -152,6 +152,6 @@
     </div>
     <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
   </div>
-  <script src="institute.js?v=10"></script>
+  <script src="institute.js?v=11"></script>
 </body>
 </html>
