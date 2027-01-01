@@ -9,6 +9,8 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 ## Completed in this review batch
 - Added a bounded-date-range timetable v2 read RPC for manager, active assigned teacher, rostered student, and verified guardian.
 - Added a role-scoped group-attendance v2 read RPC; unmarked attendance remains NULL rather than being mislabeled absent.
+- Added a manager-only, bounded attendance correction-audit read RPC; direct audit-table access remains revoked.
+- Added a teacher-note read RPC: manager sees active notes; active teachers see notes only for their current assignments, including their own manager-only notes.
 - Guardian link request, manager verification/rejection, and manager revocation RPC draft.
 - Guardian duplicate pending requests are now serialized with an advisory transaction lock and guarded by a partial unique index.
 - Attendance marking and reasoned correction RPC draft with an audit table (still tied to the earlier timetable draft and must be rewritten for v2).
@@ -36,8 +38,8 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
    - test concurrent class and teacher overlaps using isolated identities.
 2. **Guardian request concurrency:** advisory lock and one-pending partial unique index are now in the review draft; still test concurrent retries in an isolated database.
 3. **Guardian lifecycle constraints:** verify/reject/revoke transitions and review metadata must agree with the table CHECK constraints. Decide whether rejected requests may be resubmitted and preserve request history without duplicate active links.
-4. **Attendance correction audit:** table and correction RPC drafts exist; still add manager-only audit read path, finalize historical assignment correction rules, and test manager override.
-5. **Teacher notes:** append-only audit table, archive/read RPC, and audited save RPC drafts now exist. Manager-only audit reads are now drafted. Still add a safe teacher note read model, verify active-assignment/teacher-of-record behavior, and test guardian-link revocation races and note visibility.
+4. **Attendance correction audit:** table, correction RPC, and manager-only audit read RPC drafts exist; still verify the audit table schema and v2 session FK alignment, finalize historical assignment correction rules, and test manager override.
+5. **Teacher notes:** append-only audit table, archive/read RPC, audited save RPC, manager audit reader, and role-scoped teacher read model drafts now exist. Still verify active-assignment/teacher-of-record behavior and test guardian-link revocation races, teacher transfer/deactivation, and note visibility.
 6. **Read models:** timetable v2 and group-attendance v2 now have review-only role-scoped read RPCs. Still missing approved read models for teacher notes, classes, subjects, results, finance, and receipts. Both RPCs need isolated role tests before release. Do not grant broad table access as a shortcut.
 7. **RPC consistency:** review all SECURITY DEFINER owners, fixed search_path, EXECUTE ACLs, input validation, locking, and cross-table invariants in one consolidated migration. Check that helper functions are not accidentally executable by anon/public.
 8. **Schema ordering:** consolidate dependencies so the migration creates memberships before academic organization, then timetable/attendance/notes, then RPCs/views/policies. Remove duplicate or conflicting definitions.
