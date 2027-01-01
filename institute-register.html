@@ -9,7 +9,7 @@
 <body><main class="wrap">
 <h1>التسجيل في معهد جيل المستقبل</h1>
 <p>استمارة التقديم للعام الدراسي 2026–2027</p>
-<div class="notice">إرسال الاستمارة لا يعني القبول النهائي ولا ينشئ حساب دخول. تتم مراجعة الطلب من مدير المعهد، وبعد الموافقة تُستكمل إجراءات إنشاء الحساب.</div>
+<div class="notice">إرسال الاستمارة لا يعني القبول النهائي ولا ينشئ حساب دخول. تتم مراجعة الطلب من مدير المعهد. <b>تنبيه: أسماء المدرسين المعروضة حالياً وهمية ومخصصة للفحص فقط.</b></div>
 <form id="registrationForm">
 <div class="hp"><label>اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <label for="student_name">اسم الطالب الرباعي أو أكثر</label><input id="student_name" name="student_name" required minlength="7" maxlength="150" autocomplete="name">
@@ -26,20 +26,33 @@
 <script>
 const URL='https://zgaedqrrbneesvlsuylp.supabase.co';
 const KEY='sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
-const subjects=['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
+const teachers={
+'اللغة الإنكليزية':['أ. أحمد علي (تجريبي)','أ. مصطفى حسن (تجريبي)'],
+'الرياضيات':['أ. علي كريم (تجريبي)','أ. حسن جاسم (تجريبي)'],
+'الفيزياء':['أ. محمد فاضل (تجريبي)','أ. قاسم ناصر (تجريبي)'],
+'الكيمياء':['أ. زيد محمود (تجريبي)','أ. مرتضى سالم (تجريبي)'],
+'الأحياء':['أ. سجاد حسين (تجريبي)','أ. رائد عباس (تجريبي)'],
+'اللغة العربية':['أ. حيدر جبار (تجريبي)','أ. عمار كاظم (تجريبي)'],
+'التربية الإسلامية':['أ. عبد الله حسن (تجريبي)','أ. ياسر علي (تجريبي)']
+};
+const subjects=Object.keys(teachers);
 const form=document.getElementById('registrationForm'),status=document.getElementById('status'),button=document.getElementById('submitButton');
-document.getElementById('subjects').innerHTML=subjects.map((s,i)=>'<label><input type="checkbox" value="'+s.replace(/"/g,'&quot;')+'"> '+s+'</label>').join('');
+document.getElementById('subjects').innerHTML=subjects.map((s,i)=>'<div class="subject-row"><label><input type="checkbox" class="subject-check" value="'+s+'"> '+s+'</label><select class="teacher-select" data-subject="'+s+'" disabled required><option value="">اختر المدرس</option>'+teachers[s].map(t=>'<option value="'+t+'">'+t+'</option>').join('')+'</select></div>').join('');
+document.querySelectorAll('.subject-check').forEach(check=>check.addEventListener('change',()=>{
+ const select=document.querySelector('.teacher-select[data-subject="'+check.value+'"]');
+ select.disabled=!check.checked;select.required=check.checked;if(!check.checked)select.value='';
+}));
 const stage=document.getElementById('stage'),branch=document.getElementById('branch'),branchWrap=document.getElementById('branchWrap');
 stage.addEventListener('change',()=>{const sixth=stage.value==='sixth_preparatory';branchWrap.hidden=!sixth;branch.required=sixth;if(!sixth)branch.value='';});
 branchWrap.hidden=true;
 const digits=v=>String(v||'').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)>=0x6f0?d.charCodeAt(0)-0x6f0:d.charCodeAt(0)-0x660)).replace(/\D/g,'');
 form.addEventListener('submit',async e=>{
  e.preventDefault();status.textContent='';const d=Object.fromEntries(new FormData(form).entries());
- const chosen=[...document.querySelectorAll('#subjects input:checked')].map(x=>x.value);
+ const chosen=[...document.querySelectorAll('#subjects .subject-check:checked')].map(x=>({subject:x.value,teacher_name:document.querySelector('.teacher-select[data-subject=\"'+x.value+'\"]').value,test_teacher:true}));
  d.student_phone=digits(d.student_phone);d.guardian_phone=digits(d.guardian_phone);
  if(d.student_name.trim().split(/\s+/).length<4){status.textContent='يرجى إدخال الاسم الرباعي أو أكثر.';return;}
  if(!/^07\d{9}$/.test(d.student_phone)||!/^07\d{9}$/.test(d.guardian_phone)){status.textContent='رقم الهاتف يجب أن يتكون من 11 رقماً ويبدأ بـ 07.';return;}
- if(!chosen.length){status.textContent='اختر مادة واحدة على الأقل.';return;}
+ if(!chosen.length){status.textContent='اختر مادة واحدة على الأقل.';return;}\n if(chosen.some(x=>!x.teacher_name)){status.textContent='يرجى اختيار مدرس لكل مادة اخترتها.';return;}
  d.subject_choices=chosen.map(subject=>({subject}));
  button.disabled=true;button.textContent='جارٍ إرسال الطلب...';
  try{
