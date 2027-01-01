@@ -273,3 +273,8 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Static source inspection confirms both attendance write RPCs now include the approved-membership predicate.
 - [ ] Recheck the complete consolidated migration and execute authorization, correction, and audit tests only in the deferred comprehensive test phase.
 - Review-only SQL on the feature branch; no production execution, tests, merge, or deployment.
+
+
+## Single source of truth for final closure
+
+The ordered release dependencies, review-artifact index, superseded-draft exclusions, acceptance matrix and release gates are consolidated in `docs/INSTITUTE-RELEASE-CLOSURE-MASTER-PLAN.md`. Use that master plan as the navigation index; this register remains the detailed record of individual source-level changes. Its checkboxes do not mean production activation.
