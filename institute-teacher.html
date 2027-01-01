@@ -147,7 +147,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const listEl = document.getElementById("teacherRosterList");
     statusEl.textContent = "جارٍ تحميل الطلاب المعتمدين...";
     const { data, error } = await db.from("institute_teacher_roster")
-      .select("assignment_id,membership_id,student_name,stage,class_name,subject_name")
+      .select("assignment_id,membership_id,student_name,stage,class_id,class_name,subject_name")
       .order("student_name", { ascending: true });
     if (error) {
       console.error("Teacher roster load failed", error);
@@ -182,7 +182,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const rows=timetable.data||[];
       ts.textContent=rows.length?"عدد محاضراتك: "+rows.length:"لا توجد محاضرات ضمن الفترة المحددة.";
       tl.innerHTML=rows.map(row=>{
-        const students=teacherRosterRows.filter(s=>s.class_name===row.class_name&&s.subject_name===row.subject_name);
+        const students=teacherRosterRows.filter(s=>s.class_id===row.class_id&&s.subject_name===row.subject_name);
         const roster=students.map(s=>'<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #edf1f5"><span>'+escapeHtml(s.student_name)+'</span><div style="display:flex;gap:6px;align-items:center"><select class="session-attendance-status" style="max-width:118px;padding:7px;border:1px solid #cbd6e2;border-radius:8px;font:inherit"><option value="present">حاضر</option><option value="absent">غائب</option><option value="late">متأخر</option><option value="excused">معذور</option></select><button type="button" class="session-attendance-save" data-session="'+escapeHtml(row.session_id)+'" data-membership="'+escapeHtml(s.membership_id)+'" style="padding:7px 9px;border:0;background:#187f82;color:#fff;font:inherit">حفظ</button></div></div>').join("");
         return '<article class="teacher-roster-row"><b>'+escapeHtml(row.subject_name)+' · '+escapeHtml(row.class_name)+'</b><div class="teacher-roster-meta">'+escapeHtml(row.session_date)+' · '+escapeHtml(row.teacher_name)+' · '+escapeHtml(row.room_label||"لم تحدد القاعة")+'</div><div class="teacher-roster-meta">'+escapeHtml(row.starts_at?new Date(row.starts_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' – '+escapeHtml(row.ends_at?new Date(row.ends_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' · '+escapeHtml(row.session_status)+'</div>'+(row.session_status==="scheduled"?(roster||'<p class="muted">لا توجد أسماء مطابقة في قائمة المدرس الحالية.</p>'):'<p class="muted">هذه المحاضرة غير قابلة لتسجيل الحضور حالياً.</p>')+'<p class="session-attendance-feedback muted" aria-live="polite"></p></article>';
       }).join("");
