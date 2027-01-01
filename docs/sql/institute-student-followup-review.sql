@@ -216,7 +216,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $func$
 declare
   max_allowed numeric(7,2);
 begin
@@ -232,7 +232,7 @@ begin
   end if;
   return new;
 end;
-$;
+$func$;
 revoke all on function public.institute_validate_grade_score() from public, anon, authenticated;
 
 drop trigger if exists institute_validate_grade_score_trg on public.institute_student_grades;
