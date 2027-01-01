@@ -108,6 +108,8 @@ The final migration must be assembled in this order. Each section must be static
 
 ## 3. Current review artifacts by domain
 
+The exact candidate ordering, per-file inclusion decisions, exclusions and static assembly checks are maintained in `docs/INSTITUTE-MIGRATION-ASSEMBLY-REGISTER.md`. That register is the working checklist for authoring the consolidated migration; this master plan remains the overall release index.
+
 The following files are inputs to reconciliation, not independent production migrations:
 
 - Foundation: `docs/sql/institute-phase1-foundation-review.sql`
@@ -119,7 +121,7 @@ The following files are inputs to reconciliation, not independent production mig
 - Notes: `docs/sql/institute-teacher-note-save-audit-v2-review.sql`, `docs/sql/institute-teacher-notes-teacher-read-v2-review.sql`, `docs/sql/institute-teacher-notes-audit-read-v2-review.sql`
 - Assessments: `docs/sql/institute-group-assessments-v2-review.sql`
 - Manager read/write support: `docs/sql/institute-manager-application-read-v2-review.sql`, `docs/sql/institute-manager-dashboard-metrics-v2-review.sql`, `docs/sql/institute-manager-class-management-v2-review.sql`, `docs/sql/institute-manager-identity-oversight-v2-review.sql`
-- Finance: `docs/sql/institute-finance-review.sql`, `docs/sql/institute-finance-rpcs-review.sql`, `docs/sql/institute-manager-finance-read-v2-review.sql`, `docs/sql/institute-manager-receipts-payroll-read-v2-review.sql`, `docs/sql/institute-manager-expense-history-v2-review.sql`, `docs/sql/institute-manager-payroll-setup-v2-review.sql`, `docs/sql/institute-parent-finance-read-v2-review.sql`, `docs/sql/institute-teacher-finance-self-read-v2-review.sql`, `docs/sql/institute-teacher-payout-history-self-read-v2-review.sql`
+- Finance: `docs/sql/institute-finance-review.sql`, `docs/sql/institute-finance-rpcs-review.sql`, `docs/sql/institute-finance-settlement-review.sql`, `docs/sql/institute-manager-finance-read-v2-review.sql`, `docs/sql/institute-manager-receipts-payroll-read-v2-review.sql`, `docs/sql/institute-manager-expense-history-v2-review.sql`, `docs/sql/institute-manager-payroll-setup-v2-review.sql`, `docs/sql/institute-parent-finance-read-v2-review.sql`, `docs/sql/institute-teacher-finance-self-read-v2-review.sql`, `docs/sql/institute-teacher-payout-history-self-read-v2-review.sql`
 - Signed teacher payout: `docs/sql/institute-teacher-payout-acknowledgement-v2-review.sql`, `docs/sql/institute-teacher-payout-retire-legacy-rpc-v2-review.sql`
 - Existing-schema reconciliation: `docs/sql/institute-schema-reconciliation-review.md`
 
