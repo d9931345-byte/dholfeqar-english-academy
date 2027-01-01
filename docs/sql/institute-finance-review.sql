@@ -90,6 +90,22 @@ create index if not exists institute_receipt_allocations_fee_item_idx
   on public.institute_receipt_allocations(fee_item_id);
 
 -- Earnings are snapshots generated only from actually received allocations.
+-- Student credit ledger for overpayments or amounts not yet assigned
+-- to a monthly fee item. Positive entries add credit; negative entries consume
+-- credit. The balance is the sum of entries and is never silently overwritten.
+create table if not exists public.institute_student_credit_ledger (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null references public.institute_memberships(id) on delete restrict,
+  receipt_id uuid references public.institute_receipts(id) on delete restrict,
+  amount_iqd integer not null check (amount_iqd <> 0),
+  entry_type text not null check (entry_type in ('unapplied_payment','credit_applied','manager_adjustment','reversal')),
+  description text not null,
+  created_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+create index if not exists institute_student_credit_member_date_idx
+  on public.institute_student_credit_ledger(membership_id, created_at desc);
+
 create table if not exists public.institute_teacher_earnings (
   id uuid primary key default gen_random_uuid(),
   receipt_allocation_id uuid not null unique references public.institute_receipt_allocations(id) on delete restrict,
@@ -234,6 +250,7 @@ begin
     'institute_student_monthly_fee_items',
     'institute_receipts',
     'institute_receipt_allocations',
+    'institute_student_credit_ledger',
     'institute_teacher_earnings',
     'institute_teacher_payouts',
     'institute_teacher_payout_allocations',
@@ -291,21 +308,28 @@ commit;
 -- 3. The one-time registration deposit is part of the student's existing
 --    tuition balance, not an additional charge. It is not repeated monthly.
 --    Its payment must be allocated to fee items like any other installment.
--- 4. Default allocation: distribute each received amount across the student's
---    unpaid subject fee items proportionally to their frozen fee amounts;
---    manager may provide an explicit item allocation. Persist every amount.
--- 5. For each allocation, calculate 60% teacher share and 40% institute share
+-- 4. Installment amounts are completely flexible: each receipt may be any
+--    positive IQD amount (e.g. 100000 one month and 150000 the next). Never
+--    require a fixed installment size or force equal monthly payments.
+-- 5. Allocate each receipt by default to the oldest unpaid fee items first
+--    (FIFO), splitting across items/months as necessary. The manager may
+--    override the allocation with an explicit audited item breakdown.
+--    Any amount left after all currently due fee items are paid is stored as
+--    student credit in institute_student_credit_ledger and applied to future
+--    dues. Never discard or silently absorb an overpayment. Persist every
+--    amount and ensure allocations plus new credit equal the receipt amount.
+-- 6. For each allocation, calculate 60% teacher share and 40% institute share
 --    using deterministic integer rounding; store both shares so totals reconcile.
--- 6. Do not treat a Mastercard payment as received until the manager verifies
+-- 7. Do not treat a Mastercard payment as received until the manager verifies
 --    its external reference. No gateway/API integration is implied by this schema.
--- 7. Expenses and payroll are charged only to the institute's 40% share;
+-- 8. Expenses and payroll are charged only to the institute's 40% share;
 --    teacher 60% earnings are not reduced by institute operating costs.
--- 8. Teacher payout allocations must not exceed unpaid teacher earnings;
+-- 9. Teacher payout allocations must not exceed unpaid teacher earnings;
 --    payroll payments must not exceed frozen payroll due.
--- 9. Ledger source uniqueness, reversal entries and audit rows must be tested
+-- 10. Ledger source uniqueness, reversal entries and audit rows must be tested
 --    under concurrent requests before production.
--- 10. Add separate RLS policies for teacher earnings (own teacher only),
+-- 11. Add separate RLS policies for teacher earnings (own teacher only),
 --    student receipts/fees (own student only), and verified guardian reads
 --    (linked children only). Until then, these tables remain manager-only.
--- 11. Never delete posted financial events. Correct through reversal/adjustment
+-- 12. Never delete posted financial events. Correct through reversal/adjustment
 --     records and corresponding ledger entries.
