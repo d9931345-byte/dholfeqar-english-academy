@@ -138,3 +138,18 @@ Inspected the full two-stage payout voucher source, including prepare, cancel, s
 
 ### Status
 This was a source-level review only. No production SQL, schema, records, or deployed code changed in this pass.
+
+
+## Seventh-pass production Supabase advisor snapshot
+Read-only Supabase advisor checks were run on the production academy project on 2027-01-01.
+
+### Security advisor findings
+- Four tables were reported with RLS enabled and no policies: `academy_content_push_events`, `institute_teacher_applications`, `institute_teacher_logins`, and `student_auth_rate_limits`. The institute teacher application/login tables were already intentionally kept without direct client policies in the prior access review; confirm their access is exclusively through trusted server-side flows before changing anything.
+- Four anonymous-callable SECURITY DEFINER RPCs were reported for direct-question/leaderboard functionality: `get_quick_question_leaderboard()`, `get_quick_question_leaderboard_by_stage(text)`, `get_quick_question_state(uuid,text)`, and `submit_quick_question_answer(uuid,integer[],text)`. These may be intentional public participation endpoints; inspect function bodies and abuse/rate-limit protections before changing grants.
+- Seventeen authenticated-callable SECURITY DEFINER functions were reported across academy admin, payment, exam, and quick-question features. Advisor warnings alone do not establish a vulnerability; each function must be checked for internal authorization and intended caller roles.
+- Leaked-password protection is disabled in Supabase Auth. This is an academy-wide Auth setting, not an institute schema dependency; do not change it as part of this institute release without a separate decision.
+- Health advisor returned no findings.
+
+### Scope decision
+Do not mass-revoke function execution or add blanket RLS policies based only on advisor warnings. That could break academy student workflows. Keep this as a separate security-review item after institute release work, and inspect institute-specific access paths individually.
+- Advisor snapshot is read-only; no settings, grants, policies, or data were changed.
