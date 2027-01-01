@@ -14,6 +14,11 @@ begin
     from public.institute_teacher_accounts ta
     join public.institute_teachers t on t.id = ta.teacher_id and t.is_active
    where ta.user_id = (select auth.uid()) and ta.is_active
+     and exists (
+       select 1 from public.institute_memberships tm
+        where tm.user_id = ta.user_id and tm.teacher_id = ta.teacher_id
+          and tm.membership_type = 'teacher' and tm.status = 'approved'
+     )
    limit 1;
   if v_teacher_id is null then
     raise exception 'Active teacher account required' using errcode = '42501';
