@@ -276,7 +276,7 @@
     list.innerHTML = '<div class="manager-empty">جارٍ تحميل روابط حسابات المدرسين...</div>';
     const [teachersResult, linksResult] = await Promise.all([
       db.from('institute_teachers').select('id,full_name,subject,is_active').order('full_name'),
-      db.from('institute_teacher_accounts').select('id,teacher_id,user_id,is_active,created_at').order('created_at',{ascending:false})
+      db.rpc('institute_list_manager_teacher_accounts_v2')
     ]);
     if (teachersResult.error) {
       list.innerHTML = '<div class="manager-empty">تعذر تحميل قائمة المدرسين.</div>'; return;
@@ -293,12 +293,12 @@
       list.innerHTML = '<div class="manager-empty">لا توجد حسابات مرتبطة بالمدرسين حالياً.</div>'; return;
     }
     list.innerHTML = links.map(link => {
-      const teacher = teachers.find(t=>t.id===link.teacher_id);
-      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>'+escapeHtml(teacher?.full_name || 'مدرس غير موجود')+'</h3><p>'+escapeHtml(teacher?.subject || '')+'</p></div><span class="manager-tag">'+(link.is_active?'مرتبط':'غير فعال')+'</span></div><p><b>Auth UID:</b> <code>'+escapeHtml(link.user_id)+'</code></p><button type="button" data-toggle-teacher-account="'+escapeHtml(link.id)+'" data-next-active="'+(!link.is_active)+'">'+(link.is_active?'إلغاء الربط':'إعادة الربط')+'</button></article>';
+      const teacher = {full_name:link.teacher_name,subject:link.subject};
+      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>'+escapeHtml(teacher?.full_name || 'مدرس غير موجود')+'</h3><p>'+escapeHtml(teacher?.subject || '')+'</p></div><span class="manager-tag">'+(link.is_active?'مرتبط':'غير فعال')+'</span></div><p><b>Auth UID:</b> <code>'+escapeHtml(link.user_id)+'</code></p><button type="button" data-toggle-teacher-account="'+escapeHtml(link.mapping_id)+'" data-next-active="'+(!link.is_active)+'">'+(link.is_active?'إلغاء الربط':'إعادة الربط')+'</button></article>';
     }).join('');
     list.querySelectorAll('[data-toggle-teacher-account]').forEach(button=>button.addEventListener('click',async()=>{
       const next=button.dataset.nextActive==='true';
-      const mapping=links.find(item=>item.id===button.dataset.toggleTeacherAccount);
+      const mapping=links.find(item=>item.mapping_id===button.dataset.toggleTeacherAccount);
       const teacher=mapping && teachers.find(item=>item.id===mapping.teacher_id);
       if(next && (!teacher || !teacher.is_active)){
         alert('لا يمكن إعادة ربط حساب مدرس غير نشط. فعّل سجل المدرس أولاً.');
@@ -503,6 +503,37 @@
     });
   }
 
+  async function loadGuardianLinks() {
+    const target = document.getElementById('guardianLinkList');
+    const status = document.getElementById('guardianLinkStatus')?.value || 'pending';
+    if (!db || !target) return;
+    target.innerHTML = '<div class="manager-empty">جارٍ تحميل طلبات الربط...</div>';
+    const { data, error } = await db.rpc('institute_list_manager_guardian_links_v2', { p_status: status, p_limit: 200 });
+    if (error) { console.error('Guardian link queue load failed', error); target.innerHTML = '<div class="manager-empty"><b>تعذر تحميل طلبات الربط.</b><p>تأكد من تجهيز إجراء قراءة طلبات أولياء الأمور.</p></div>'; return; }
+    if (!data?.length) { target.innerHTML = '<div class="manager-empty">لا توجد طلبات ضمن هذه الحالة.</div>'; return; }
+    target.innerHTML = data.map(row => {
+      const state = row.status === 'pending' ? 'بانتظار المراجعة' : row.status === 'verified' ? 'موثق' : row.status === 'rejected' ? 'مرفوض' : 'ملغى';
+      const actions = row.status === 'pending' ? '<div class="application-review-actions"><button type="button" data-guardian-decision="verified" data-link-id="' + escapeHtml(row.link_id) + '">توثيق الربط</button><button type="button" data-guardian-decision="rejected" data-link-id="' + escapeHtml(row.link_id) + '">رفض الطلب</button></div>' : row.status === 'verified' ? '<div class="application-review-actions"><button type="button" data-guardian-revoke="' + escapeHtml(row.link_id) + '">إلغاء الربط</button></div>' : '';
+      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.guardian_name) + '</h3><p>ولي الأمر · ' + escapeHtml(row.relationship) + '</p></div><span class="manager-tag">' + state + '</span></div><p><b>الطالب:</b> ' + escapeHtml(row.student_name || 'طالب غير متاح') + '</p><small>' + new Date(row.created_at).toLocaleString('ar-IQ') + '</small>' + (row.review_note ? '<p><b>ملاحظة:</b> ' + escapeHtml(row.review_note) + '</p>' : '') + actions + '</article>';
+    }).join('');
+    target.querySelectorAll('[data-guardian-decision]').forEach(button => button.addEventListener('click', async () => {
+      const decision = button.dataset.guardianDecision;
+      const note = decision === 'rejected' ? (prompt('سبب الرفض (اختياري):') || '').trim() : '';
+      if (!confirm(decision === 'verified' ? 'تأكيد توثيق ولي الأمر لهذا الطالب؟' : 'تأكيد رفض طلب الربط؟')) return;
+      button.disabled = true;
+      const { error: reviewError } = await db.rpc('institute_review_guardian_link', { p_link_id: button.dataset.linkId, p_decision: decision, p_review_note: note || null });
+      if (reviewError) { console.error(reviewError); alert('تعذر تحديث حالة طلب الربط.'); button.disabled = false; return; }
+      await loadGuardianLinks();
+    }));
+    target.querySelectorAll('[data-guardian-revoke]').forEach(button => button.addEventListener('click', async () => {
+      const reason = (prompt('سبب إلغاء الربط (إلزامي):') || '').trim();
+      if (!reason || !confirm('تأكيد إلغاء الربط؟ سيتوقف وصول ولي الأمر إلى بيانات هذا الطالب.')) return;
+      button.disabled = true;
+      const { error: revokeError } = await db.rpc('institute_revoke_guardian_link', { p_link_id: button.dataset.guardianRevoke, p_reason: reason });
+      if (revokeError) { console.error(revokeError); alert('تعذر إلغاء الربط.'); button.disabled = false; return; }
+      await loadGuardianLinks();
+    }));
+  }
   document.getElementById('teacherAccountEditor')?.addEventListener('submit', async event => {
     event.preventDefault();
     const teacherId=document.getElementById('teacherAccountTeacher').value;
@@ -530,8 +561,8 @@
     const {data:existing,error:readError}=await db.from('institute_teacher_accounts').select('id').eq('teacher_id',teacherId).eq('is_active',true).maybeSingle();
     if(readError){status.textContent='جدول الربط غير متاح أو تعذرت قراءة البيانات.';button.disabled=false;return;}
     if(existing){status.textContent='هذا المدرس لديه حساب نشط مرتبط. ألغِ الربط السابق أولاً إذا كان التغيير مقصوداً.';button.disabled=false;return;}
-    const {error}=await db.from('institute_teacher_accounts').insert({
-      teacher_id:teacherId,user_id:userId,is_active:true,created_by:managerData.user.id
+    const {error}=await db.rpc('institute_link_teacher_account',{
+      p_teacher_id:teacherId,p_user_id:userId
     });
     if(error){
       console.error('Teacher account link failed',error);
@@ -1214,6 +1245,7 @@
       if (panel === 'academic') loadClasses();
       if (panel === 'assessments') loadManagerAssessments();
       if (panel === 'overview') loadManagerMetrics();
+      if (panel === 'alerts') loadGuardianLinks();
       if (panel === 'finance') { loadFinanceDashboard(); loadFinanceActionOptions(); }
       if (panel === 'expenses') loadPayrollData();
       if (panel === 'reports') loadMonthlyFinanceReport();
@@ -1221,6 +1253,8 @@
     });
   });
   document.getElementById('refreshManagerAssessments')?.addEventListener('click', loadManagerAssessments);
+  document.getElementById('refreshGuardianLinks')?.addEventListener('click', loadGuardianLinks);
+  document.getElementById('guardianLinkStatus')?.addEventListener('change', loadGuardianLinks);
 
   loginForm?.addEventListener('submit', async event => {
     event.preventDefault();
