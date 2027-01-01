@@ -15,6 +15,7 @@ create or replace function public.institute_list_timetable_v2(
 returns table (
   session_id uuid,
   academic_year text,
+  class_id uuid,
   class_name text,
   stage text,
   gender text,
@@ -50,7 +51,7 @@ begin
   v_is_manager := (select public.is_institute_admin());
 
   return query
-  select s.id, s.academic_year, c.class_name, c.stage, c.gender, c.branch,
+  select s.id, s.academic_year, s.class_id, c.class_name, c.stage, c.gender, c.branch,
          sub.subject_name, t.full_name, s.session_date, s.starts_at, s.ends_at,
          s.room_label, s.session_status,
          (select count(*)::integer
