@@ -9,7 +9,7 @@ create table if not exists public.institute_teacher_applications (
   id uuid primary key default gen_random_uuid(),
   full_name text not null check (char_length(btrim(full_name)) between 3 and 120),
   phone text not null check (phone ~ '^07[0-9]{9}$'),
-  subjects text[] not null check (cardinality(subjects) between 1 and 7),
+  subjects text[] not null check (cardinality(subjects) = 1),
   stages text[] not null check (cardinality(stages) between 1 and 2),
   experience_years integer not null default 0 check (experience_years between 0 and 60),
   note text check (note is null or char_length(note) <= 1000),
