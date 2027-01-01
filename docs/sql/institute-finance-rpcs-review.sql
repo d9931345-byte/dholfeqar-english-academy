@@ -72,6 +72,13 @@ begin
     raise exception 'A receipt request key is required';
   end if;
 
+  -- Serialize every use of the same idempotency key across all students.
+  -- The membership row lock below protects FIFO allocation, but by itself it
+  -- cannot prevent two requests reusing one key against different memberships.
+  -- This transaction-scoped key lock makes the lookup-and-insert sequence atomic
+  -- for retries; a waiter sees the committed original row before proceeding.
+  perform pg_advisory_xact_lock(hashtextextended(p_idempotency_key::text, 0));
+
   -- A retry after a timeout returns the original posted receipt rather than
   -- creating a second financial event. Reusing the key with changed payload
   -- is rejected.
