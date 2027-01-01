@@ -1749,3 +1749,26 @@ button:focus-visible,.course:focus-visible{
 .student-signup-success .signup-success-confirmation{color:#14753b;font-weight:800;font-size:1.08em}
 .student-signup-success .gold{margin-top:14px;min-width:210px}
 @media(max-width:600px){.student-signup-success{padding:24px 16px;border-radius:20px}.student-signup-success .gold{width:100%}}
+
+
+/* Institute entry — polished home-page feature card */
+.institute-home-entry{
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;
+  margin:24px 0;padding:20px 22px;border:1px solid #d9e2ed;border-radius:20px;
+  background:linear-gradient(115deg,#102746 0%,#183b60 68%,#244b70 100%);
+  color:#fff;text-decoration:none;box-shadow:0 12px 28px #1027461c;
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.institute-home-entry:hover{transform:translateY(-2px);box-shadow:0 16px 34px #1027462a;border-color:#d8b66d}
+.institute-home-entry:focus-visible{outline:3px solid #d8b66d;outline-offset:4px}
+.institute-home-entry>span{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#ffffff18;border:1px solid #ffffff2c;font-size:29px}
+.institute-home-entry>div{min-width:0}
+.institute-home-entry strong{display:block;color:#fff;font-size:clamp(17px,3.8vw,21px);line-height:1.5}
+.institute-home-entry small{display:block;margin-top:4px;color:#d8e3ef;font-size:11px;line-height:1.7;letter-spacing:.25px}
+.institute-home-entry>b{justify-self:end;padding:10px 14px;border-radius:11px;background:#d8b66d;color:#102746;font-size:13px;white-space:nowrap}
+@media(max-width:600px){
+ .institute-home-entry{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:16px;margin:20px 0}
+ .institute-home-entry>span{width:48px;height:48px;font-size:24px}
+ .institute-home-entry>b{grid-column:1/-1;justify-self:stretch;text-align:center}
+ .institute-home-entry small{font-size:10px}
+}
