@@ -31,3 +31,5 @@
 .application-review-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .application-review-actions button{border:0;border-radius:9px;padding:10px 15px;font:inherit;font-weight:750;cursor:pointer;background:var(--navy);color:#fff}
 .application-review-actions button[data-review="rejected"]{background:#f4eeee;color:#8b3030}
+
+.teacher-editor{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:16px}.teacher-editor .manager-filter-row{display:flex;gap:10px;flex-wrap:wrap}.teacher-editor input,.teacher-editor select{flex:1;min-width:180px}.teacher-editor button{border:0;border-radius:9px;background:var(--navy);color:#fff;padding:11px 15px;font:inherit;font-weight:750;cursor:pointer}.manager-application-card .application-review-actions button[data-delete-teacher]{background:#f4eeee;color:#8b3030}
