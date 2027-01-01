@@ -112,7 +112,7 @@ Deno.serve(async req => {
 
       const temp=temporaryPassword();
       const email=username+"@teachers.dholfeqar.invalid";
-      let authId:string|null=null, teacherId:string|null=null;
+      let authId:string|null=null, teacherId:string|null=null, teacherIds:string[]=[];
       try {
         const {data:authData,error:authError}=await admin.auth.admin.createUser({
           email,password:temp,email_confirm:true,
@@ -124,7 +124,7 @@ Deno.serve(async req => {
         const teacherRows=application.subjects.map((subject:string)=>({full_name:application.full_name,subject,is_active:true}));
         const {data:teachers,error:teacherError}=await admin.from("institute_teachers").insert(teacherRows).select("id,subject");
         if(teacherError||!teachers?.length) throw teacherError||new Error("Teacher records creation failed");
-        teacherId=teachers[0].id;
+        teacherIds=teachers.map((teacher:{id:string})=>teacher.id);\n        teacherId=teacherIds[0];
         const accountRows=teachers.map((teacher:{id:string})=>({teacher_id:teacher.id,user_id:authId,is_active:true,created_by:manager.id}));
         const {error:accountError}=await admin.from("institute_teacher_accounts").insert(accountRows);
         if(accountError) throw accountError;
@@ -139,7 +139,7 @@ Deno.serve(async req => {
         console.error("teacher provisioning failed",provisionError);
         if(authId) await admin.from("institute_teacher_logins").delete().eq("user_id",authId);
         if(authId) await admin.from("institute_teacher_accounts").delete().eq("user_id",authId);
-        if(authId) await admin.from("institute_teachers").delete().eq("full_name",application.full_name);
+        if(teacherIds.length) await admin.from("institute_teachers").delete().in("id",teacherIds);
 
         if(authId) await admin.auth.admin.deleteUser(authId);
         await admin.from("institute_teacher_applications").update({status:"pending",manager_note:"تعذر إكمال إنشاء الحساب؛ يمكن إعادة المحاولة.",updated_at:new Date().toISOString()}).eq("id",id).eq("status","provisioning");
