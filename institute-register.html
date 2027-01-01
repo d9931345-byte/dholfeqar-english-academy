@@ -56,8 +56,9 @@ form.addEventListener('submit',async e=>{
  d.student_phone=digits(d.student_phone);d.guardian_phone=digits(d.guardian_phone);
  if(d.student_name.trim().split(/\s+/).length<4){status.textContent='يرجى إدخال الاسم الرباعي أو أكثر.';return;}
  if(!/^07\d{9}$/.test(d.student_phone)||!/^07\d{9}$/.test(d.guardian_phone)){status.textContent='رقم الهاتف يجب أن يتكون من 11 رقماً ويبدأ بـ 07.';return;}
- if(!chosen.length){status.textContent='اختر مادة واحدة على الأقل.';return;}\n if(chosen.some(x=>!x.teacher_name)){status.textContent='يرجى اختيار مدرس لكل مادة اخترتها.';return;}
- d.subject_choices=chosen.map(subject=>({subject}));
+ if(!chosen.length){status.textContent='اختر مادة واحدة على الأقل.';return;}
+ if(chosen.some(x=>!x.teacher_name)){status.textContent='يرجى اختيار مدرس لكل مادة اخترتها.';return;}
+ d.subject_choices=chosen;
  button.disabled=true;button.textContent='جارٍ إرسال الطلب...';
  try{
   const res=await fetch(URL+'/functions/v1/institute-student-registration',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(d)});
