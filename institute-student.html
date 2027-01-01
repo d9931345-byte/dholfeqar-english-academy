@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102746"><meta name="robots" content="noindex,nofollow">
 <title>GEEL AL-MUSTAQBAL INSTITUTE | لوحة الطالب</title>
-<link rel="stylesheet" href="institute.css?v=12"><script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="institute.css?v=12"><script src="https://unpkg.com/lucide@latest"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 .student-head{background:linear-gradient(115deg,#102746,#173b5d 68%,#176f73);color:#fff;padding:22px max(18px,calc((100% - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.student-head h1{font-size:22px;margin:7px 0 0;display:flex;align-items:center;gap:9px}.student-head a{color:#fff;text-decoration:none;border:1px solid #ffffff55;border-radius:11px;padding:10px 13px}main{max-width:1080px;margin:24px auto;padding:0 16px}.welcome-student{background:linear-gradient(120deg,#fff,#f5f9fb);border:1px solid #e3eaf0;border-radius:18px;padding:22px}.welcome-student h2{color:#102746;margin:0 0 8px}.welcome-student p{color:#718096;line-height:1.8;margin:0}.student-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}.student-card{background:#fff;border:1px solid #e2e9ef;border-radius:16px;padding:19px;box-shadow:0 7px 22px #10274608}.student-card .ico{width:43px;height:43px;border-radius:13px;background:#f5efdf;color:#947238;display:grid;place-items:center}.student-card h3{color:#102746;margin:13px 0 6px}.student-card p{color:#728096;font-size:13px;line-height:1.8;margin:0}.student-card .empty{display:inline-block;margin-top:12px;color:#187f82;font-size:12px;font-weight:700}.student-alert{margin-top:16px;background:#fff8e9;border:1px solid #ead9aa;border-right:4px solid #c9a45f;border-radius:13px;padding:14px;color:#6f6247;font-size:13px;line-height:1.8}
 @media(max-width:700px){.student-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:440px){.student-grid{grid-template-columns:1fr}.student-card{padding:16px}}
@@ -12,15 +12,91 @@
 <header class="student-head"><div><strong>GEEL AL-MUSTAQBAL INSTITUTE</strong><h1><i data-lucide="graduation-cap"></i> لوحة الطالب</h1></div><a href="institute-portal.html">بوابة المعهد</a></header>
 <main>
 <section class="welcome-student"><h2>مرحباً بك في لوحة الطالب</h2><p>من هنا تتابع بياناتك الدراسية في معهد جيل المستقبل. تظهر المعلومات الخاصة بحسابك وعضويتك المعتمدة فقط.</p></section>
-<div class="student-alert"><b>تنبيه:</b> هذه واجهة تصميم أولية. لم تُربط بعد ببيانات العضوية أو الجدول أو الدرجات أو الدفعات، لذلك لا تعرض بيانات تجريبية على أنها حقيقية.</div>
+<div class="student-alert" id="studentFinanceStatus" role="status" aria-live="polite">جارٍ التحقق من عضويتك وتحميل كشفك المالي...</div>
 <section class="student-grid" aria-label="أقسام الطالب">
 <article class="student-card"><span class="ico"><i data-lucide="id-card"></i></span><h3>ملفي الدراسي</h3><p>المرحلة، المدرسة، الشعبة وحالة عضويتك بعد اعتماد الإدارة.</p><span class="empty">بانتظار الربط</span></article>
 <article class="student-card"><span class="ico"><i data-lucide="book-open"></i></span><h3>موادي ومدرسوني</h3><p>المواد المسجل بها والمدرس المرتبط بكل مادة.</p><span class="empty">بانتظار الربط</span></article>
 <article class="student-card"><span class="ico"><i data-lucide="calendar-days"></i></span><h3>الجدول الدراسي</h3><p>مواعيد المحاضرات الحضورية والقاعات والشُعب.</p><span class="empty">بانتظار الربط</span></article>
 <article class="student-card"><span class="ico"><i data-lucide="calendar-check"></i></span><h3>الحضور والغياب</h3><p>سجل حضورك لكل مادة ومحاضرة.</p><span class="empty">بانتظار الربط</span></article>
 <article class="student-card"><span class="ico"><i data-lucide="clipboard-list"></i></span><h3>الدرجات والمتابعة</h3><p>نتائج الاختبارات والملاحظات الدراسية والتنبيهات.</p><span class="empty">بانتظار الربط</span></article>
-<article class="student-card"><span class="ico"><i data-lucide="wallet"></i></span><h3>الأقساط والوصولات</h3><p>المبالغ المستحقة والمدفوعة والمتبقية ووصولات القبض.</p><span class="empty">بانتظار الربط</span></article>
+<article class="student-card" style="grid-column:1/-1"><span class="ico"><i data-lucide="wallet"></i></span><h3>الأقساط والوصولات</h3><p>هذا الكشف خاص بعضويتك المعتمدة فقط.</p><div id="studentFinanceCards" class="student-grid"></div><div id="studentReceiptsList"></div></article>
 </section>
 </main><footer>GEEL AL-MUSTAQBAL INSTITUTE · STUDENT PORTAL</footer>
-<script>document.addEventListener("DOMContentLoaded",()=>window.lucide?.createIcons());</script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  window.lucide?.createIcons();
+  const status = document.getElementById("studentFinanceStatus");
+  const cards = document.getElementById("studentFinanceCards");
+  const receiptsTarget = document.getElementById("studentReceiptsList");
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const money = value => new Intl.NumberFormat("ar-IQ", { maximumFractionDigits: 0 }).format(Number(value || 0)) + " د.ع";
+  if (!window.supabase?.createClient) {
+    status.textContent = "تعذر تحميل خدمة الحساب. أعد تحميل الصفحة.";
+    return;
+  }
+  const db = window.supabase.createClient(
+    "https://zgaedqrrbneesvlsuylp.supabase.co",
+    "sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV",
+    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
+  );
+  const { data: authData, error: authError } = await db.auth.getSession();
+  if (authError || !authData.session?.user) {
+    status.textContent = "سجّل الدخول إلى حساب المنصة المرتبط بعضوية المعهد لعرض كشفك.";
+    cards.innerHTML = "";
+    receiptsTarget.innerHTML = "";
+    return;
+  }
+  status.textContent = "جارٍ تحميل عضويتك المعتمدة...";
+  const { data: memberships, error: membershipError } = await db.from("institute_memberships")
+    .select("id,academic_year,status")
+    .eq("user_id", authData.session.user.id)
+    .eq("membership_type", "student")
+    .eq("status", "approved");
+  if (membershipError) {
+    console.error("Student membership load failed", membershipError);
+    status.textContent = "تعذر التحقق من عضوية المعهد. قد تحتاج صلاحيات قراءة العضوية إلى التفعيل.";
+    return;
+  }
+  const ids = (memberships || []).map(row => row.id);
+  if (!ids.length) {
+    status.textContent = "لا توجد عضوية طالب معتمدة مرتبطة بهذا الحساب حالياً.";
+    return;
+  }
+  const { data: balances, error: balanceError } = await db.from("institute_student_balance_v")
+    .select("membership_id,fee_month,total_due_iqd,paid_iqd,remaining_due_iqd")
+    .in("membership_id", ids).order("fee_month", { ascending: false });
+  if (balanceError) {
+    console.error("Student finance balance load failed", balanceError);
+    status.textContent = "كشف الأقساط غير متاح حالياً. لم نعرض أرقاماً تقديرية.";
+    return;
+  }
+  const rows = balances || [];
+  const totalDue = rows.reduce((sum, row) => sum + Number(row.total_due_iqd || 0), 0);
+  const totalPaid = rows.reduce((sum, row) => sum + Number(row.paid_iqd || 0), 0);
+  const totalRemaining = rows.reduce((sum, row) => sum + Number(row.remaining_due_iqd || 0), 0);
+  cards.innerHTML = [
+    ["إجمالي الاستحقاق", totalDue],
+    ["المدفوع", totalPaid],
+    ["المتبقي", totalRemaining]
+  ].map(([label, value]) => '<article class="student-card"><h3>' + escapeHtml(label) + '</h3><b>' + escapeHtml(money(value)) + '</b></article>').join("");
+  const feeRows = rows.length ? '<div style="overflow:auto;margin:14px 0"><table><thead><tr><th>الشهر</th><th>الاستحقاق</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>' +
+    rows.map(row => '<tr><td>' + escapeHtml(String(row.fee_month).slice(0,7)) + '</td><td>' + escapeHtml(money(row.total_due_iqd)) + '</td><td>' + escapeHtml(money(row.paid_iqd)) + '</td><td>' + escapeHtml(money(row.remaining_due_iqd)) + '</td></tr>').join("") +
+    '</tbody></table></div>' : '<p class="empty">لم تصدر كشوف شهرية لهذه العضوية حتى الآن.</p>';
+  status.textContent = "تم تحميل بيانات العضوية المالية من قاعدة البيانات.";
+  const { data: receipts, error: receiptError } = await db.from("institute_receipts")
+    .select("receipt_number,amount_iqd,payment_method,received_at,external_reference")
+    .in("membership_id", ids).order("received_at", { ascending: false }).limit(100);
+  if (receiptError) {
+    console.error("Student receipts load failed", receiptError);
+    receiptsTarget.innerHTML = feeRows + '<p class="empty">تعذر تحميل سجل الوصولات حالياً.</p>';
+    return;
+  }
+  const receiptRows = receipts?.length ? receipts.map(row =>
+    '<article class="student-card"><b>وصل رقم ' + escapeHtml(row.receipt_number) + '</b><p>' +
+    escapeHtml(money(row.amount_iqd)) + ' · ' + (row.payment_method === "cash" ? "نقداً" : "Mastercard") +
+    '</p><small>' + escapeHtml(new Date(row.received_at).toLocaleString("ar-IQ")) + '</small></article>'
+  ).join("") : '<p class="empty">لا توجد وصولات قبض مسجلة لهذه العضوية.</p>';
+  receiptsTarget.innerHTML = feeRows + '<h3>وصولات القبض</h3><div class="student-grid">' + receiptRows + '</div>';
+});
+</script>
 </body></html>
