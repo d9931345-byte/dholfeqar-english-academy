@@ -214,3 +214,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Cancelled reprints no longer contain an acknowledgement-of-receipt statement or signature fields.
 - [ ] Verify print output on the target printer during the deferred comprehensive test phase.
 - Branch-only UI correction; no SQL execution, merge, or deployment.
+
+
+### Static payout integration check — 2027-01-01
+
+- [x] Confirmed the manager payout form no longer calls the legacy immediate-post RPC `institute_pay_teacher`.
+- [x] Confirmed exactly one call site each for voucher prepare, signed confirmation, cancellation, and manager voucher listing in the manager script.
+- [x] Confirmed the page references the refreshed `institute.js?v=26` asset.
+- [ ] Runtime, printer, database security, idempotency and concurrency tests remain deferred to the comprehensive final test phase.
+- Static source inspection only; no database calls, SQL execution, merge or deployment.
