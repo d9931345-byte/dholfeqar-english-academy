@@ -61,6 +61,12 @@ create policy institute_teacher_roster_teacher_read
         from public.institute_student_subjects s
         join public.institute_memberships m on m.id = s.membership_id
         join public.institute_applications ap on ap.id = m.application_id
+        join public.institute_memberships tm
+          on tm.teacher_id = s.teacher_id
+         and tm.user_id = (select auth.uid())
+         and tm.membership_type = 'teacher'
+         and tm.status = 'approved'
+         and tm.academic_year = m.academic_year
        where s.id = institute_teacher_roster.assignment_id
          and s.membership_id = institute_teacher_roster.membership_id
          and s.teacher_id = institute_teacher_roster.teacher_id
