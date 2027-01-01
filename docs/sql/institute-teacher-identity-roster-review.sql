@@ -55,6 +55,9 @@ begin
   ) then
     raise exception 'Only an institute manager may change teacher account links' using errcode = '42501';
   end if;
+  if p_is_active is null then
+    raise exception 'A boolean activation state is required';
+  end if;
   select * into v_mapping
     from public.institute_teacher_accounts a
    where a.id = p_mapping_id
