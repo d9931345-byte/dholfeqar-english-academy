@@ -607,7 +607,7 @@
     if (!db || !status || !cards) return;
     status.textContent = 'جارٍ تحميل الملخص المالي من قاعدة البيانات...';
     cards.innerHTML = '';
-    const { data, error } = await db.from('institute_finance_dashboard_v').select('*').single();
+    const { data, error } = await db.rpc('institute_get_manager_finance_dashboard_v2').maybeSingle();
     if (error || !data) {
       console.error('Institute finance dashboard load failed', error);
       status.innerHTML = '<b>التقارير المالية غير متاحة حالياً.</b><p>قد تكون جداول المالية أو Views التقارير لم تُفعّل بعد. لم نعرض أرقاماً تجريبية.</p>';
@@ -638,9 +638,7 @@
     if (!db || !status || !target) return;
     status.textContent = 'جارٍ تحميل التقارير الشهرية...';
     target.innerHTML = '';
-    const { data, error } = await db.from('institute_finance_monthly_v')
-      .select('month,receipts_iqd,receipt_count,allocated_iqd,teacher_share_iqd,institute_share_iqd,expenses_iqd,payroll_paid_iqd,institute_net_share_iqd,ledger_in_iqd,ledger_out_iqd')
-      .order('month', { ascending: false }).limit(24);
+    const { data, error } = await db.rpc('institute_list_manager_monthly_finance_v2');
     if (error) {
       console.error('Institute monthly finance report load failed', error);
       status.innerHTML = '<b>التقرير الشهري غير متاح حالياً.</b><p>تأكد من تفعيل Views التقارير وصلاحيات المدير. لم نستخدم بيانات افتراضية.</p>';
@@ -658,35 +656,27 @@
 
   async function loadFinanceActionOptions() {
     const membershipSelect = document.getElementById('monthlyFeeMembership');
+    const receiptSelect = document.getElementById('receiptMembership');
     const teacherSelect = document.getElementById('payoutTeacher');
     if (!db) return;
-    if (membershipSelect) {
-      membershipSelect.innerHTML = '<option value="">جارٍ تحميل الطلاب...</option>';
-      const { data, error } = await db.from('institute_memberships')
-        .select('id,application:institute_applications(student_name)')
-        .eq('membership_type','student').eq('status','approved')
-        .order('created_at',{ascending:false}).limit(1000);
-      if (error) {
-        membershipSelect.innerHTML = '<option value="">تعذر تحميل الطلاب</option>';
-      } else {
-        membershipSelect.innerHTML = '<option value="">اختر الطالب</option>' + (data || []).map(row => {
-          const app = Array.isArray(row.application) ? row.application[0] : row.application;
-          return '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(app?.student_name || 'طالب') + '</option>';
-        }).join('');
-      }
+    const { data, error } = await db.rpc('institute_list_manager_finance_options_v2');
+    if (error) {
+      console.error('Finance option lists unavailable', error);
+      [membershipSelect, receiptSelect, teacherSelect].forEach(select => {
+        if (select) select.innerHTML = '<option value="">تعذر تحميل القائمة</option>';
+      });
+      return;
     }
-    if (teacherSelect) {
-      teacherSelect.innerHTML = '<option value="">جارٍ تحميل المدرسين...</option>';
-      const { data, error } = await db.from('institute_teachers')
-        .select('id,full_name,subject').eq('is_active',true).order('full_name');
-      if (error) {
-        teacherSelect.innerHTML = '<option value="">تعذر تحميل المدرسين</option>';
-      } else {
-        teacherSelect.innerHTML = '<option value="">اختر المدرس</option>' + (data || []).map(row =>
-          '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(row.full_name + ' — ' + row.subject) + '</option>'
-        ).join('');
-      }
-    }
+    const students = (data || []).filter(row => row.option_type === 'student');
+    const teachers = (data || []).filter(row => row.option_type === 'teacher');
+    const studentOptions = '<option value="">اختر الطالب</option>' + students.map(row =>
+      '<option value="' + escapeHtml(row.record_id) + '">' + escapeHtml(row.display_name + ' — ' + row.detail) + '</option>'
+    ).join('');
+    if (membershipSelect) membershipSelect.innerHTML = studentOptions;
+    if (receiptSelect) receiptSelect.innerHTML = studentOptions;
+    if (teacherSelect) teacherSelect.innerHTML = '<option value="">اختر المدرس</option>' + teachers.map(row =>
+      '<option value="' + escapeHtml(row.record_id) + '">' + escapeHtml(row.display_name + ' — ' + row.detail) + '</option>'
+    ).join('');
   }
 
   function bindFinancePaymentMethod(methodId, referenceWrapId, verifyWrapId, referenceId, verifyId) {
