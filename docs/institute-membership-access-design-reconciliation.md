@@ -14,7 +14,7 @@ The approval draft assumes a membership table with an `application_id` column an
 
 The initial teacher identity draft was incompatible with the production schema and has since been replaced on the development branch:
 - Production `institute_teacher_accounts` already exists with columns `id`, `teacher_id`, `user_id`, `is_active`, `created_by`, `created_at`, and `updated_at`; it has a unique constraint on `teacher_id` across all rows.
-- The replacement `docs/sql/institute-teacher-identity-roster-review.sql` does not recreate that table. It proposes a partial unique index for one active teacher mapping per Auth user and a manager-only linking RPC.
+- The replacement `docs/sql/institute-teacher-identity-roster-review.sql` does not recreate that table. Following the manager's one-subject-per-teacher rule, it proposes a partial unique index for one active teacher mapping per Auth user and a manager-only linking RPC.
 - The replacement remains review-only. It has not been executed or tested against isolated identities. In particular, deactivation and relinking need a deliberate history policy because the existing unique `teacher_id` constraint prevents inserting a second mapping row for that teacher.
 - Do not use the superseded initial teacher SQL from history.
 
@@ -36,7 +36,7 @@ This is why a generic list of table privilege names is insufficient: grantee-spe
 
 1. Define a single membership table with exactly one schema, one set of foreign keys, and four membership types.
 2. Keep the production application columns unchanged; student membership points to the existing application id.
-3. Use the existing teacher-account mapping table. Add any new uniqueness constraint only after a read-only conflict query and explicit design review.
+3. Use the existing teacher-account mapping table. The one-active-mapping-per-user index remains review-only and must be preceded by a read-only duplicate check against current production rows and explicit design review.
 4. Define one canonical student-subject/class allocation schema. Do not mix the two incompatible draft shapes.
 5. Add an approval RPC that is manager-only, locks the pending application, updates its review metadata and creates the student membership atomically. Ensure it handles safe retries and existing memberships.
 6. Add a manager-only guardian-link RPC/trigger path. Guardian and student clients receive SELECT only for verified links that directly involve their own approved membership.
@@ -64,3 +64,10 @@ Also test concurrency on approval and assignment capacity; test manager RPC exec
 ## Next implementation step
 
 The next safe artifact should be a single canonical SQL migration draft plus a pgTAP suite, authored only after the exact current constraints and the dashboard's required columns are mapped. No production migration should be executed until the user reviews and explicitly approves the exact change set.
+
+
+## Teacher account rule update (2027-01-01)
+
+The manager clarified that each teacher teaches exactly one subject. The development branch now aligns the public application form, Edge Function validation, account provisioning, manager review display, mapping SQL review, and pgTAP specification with this rule. A successful approval is designed to create one teacher row and one active account mapping only. The SQL review includes a preflight that aborts if existing production data contains more than one active mapping for an Auth user.
+
+This is a development-branch change only. The live Edge Function and production database remain untouched. A student may still select several subjects and be assigned a different teacher for each subject. Teacher account reassignment/history remains unresolved and is not implemented.
