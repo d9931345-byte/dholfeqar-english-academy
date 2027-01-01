@@ -6,20 +6,10 @@
 
 begin;
 
-create table if not exists public.institute_memberships (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete restrict,
-  application_id uuid not null unique references public.institute_applications(id) on delete restrict,
-  academic_year text not null,
-  membership_type text not null default 'student'
-    check (membership_type in ('student')),
-  status text not null default 'approved'
-    check (status in ('approved','suspended','archived')),
-  approved_by uuid not null references auth.users(id) on delete restrict,
-  approved_at timestamptz not null default now(),
-  created_at timestamptz not null default now(),
-  unique (user_id, academic_year, membership_type)
-);
+-- Canonical public.institute_memberships is defined only in
+-- docs/sql/institute-phase1-foundation-review.sql. Do not recreate the
+-- earlier student-only table here; academic organization depends on the
+-- canonical four-type membership model and its manager-only approval RPC.
 
 create table if not exists public.institute_subjects (
   id uuid primary key default gen_random_uuid(),
