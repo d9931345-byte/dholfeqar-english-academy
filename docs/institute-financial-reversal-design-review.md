@@ -52,12 +52,12 @@ No posted event may be deleted or silently overwritten. Future correction RPCs m
 - Do not allow reversal to create negative teacher/employee balances or duplicate availability.
 - Reverse cash or Mastercard clearing movement and append audit event.
 
-## Outstanding design decisions / implementation gates
+## Remaining implementation gates
 
-- Partial versus full reversal UI: SQL design should support exact partial amounts, while UI may initially expose full reversal only to reduce mistakes.
-- Define how a reversal reference is printed and linked to the original voucher.
-- Define how previously paid teacher earnings are represented if the original student receipt is later reversed; no teacher balance may be silently debited without an auditable recovery/offset workflow.
-- Reconcile monthly report timezone and reporting boundaries.
+- SQL design should support exact partial reversal amounts; the first manager UI may expose full reversal only if that reduces operational mistakes.
+- Define and review the printed reversal reference and its link to the original receipt.
+- Implement the manager-approved pending-settlement representation for teacher earnings already paid before a receipt reversal. Do not create a teacher debt or automatic future-earnings offset.
+- Reconcile monthly report timezone and accounting-period boundaries.
 - Build isolated transaction tests for concurrent reversal attempts, duplicate retries, partial reversal, rollback, and reconciliation across teacher share, Institute share, student credit and cash/card ledgers.
 
 ## Status
@@ -71,18 +71,6 @@ This document is a design specification only. It adds no SQL, does not execute a
 - A paid reprint displays the recorded teacher receipt date returned by the manager voucher-list RPC.
 - A cancelled reprint is explicitly marked **cancelled — not valid for payment**, does not display an acknowledgement of receipt, and omits signature fields so it cannot be mistaken for a valid paid voucher.
 - This is a source-level UI correction only. The underlying list RPC already returns status and teacher receipt date. No tests, SQL execution, merge or deployment were performed.
-
-## Reversal policy remains a manager decision
-
-A receipt reversal can occur after some of the teacher's 60% earning has already been paid. The current schema has no teacher recovery/offset ledger, so a naive negative earning or direct deduction would risk silently changing an already acknowledged payout.
-
-Two safe policy choices require the Institute manager's explicit decision before reversal SQL is authored:
-
-1. **Future-earnings offset:** record an audited recoverable balance against the affected teacher and offset it only against later earnings, with a visible statement and a manager-approved cap/rule. Never create a negative payout or alter the historic signed receipt.
-2. **No automatic teacher recovery:** reverse the student's receipt and Institute share, but hold the teacher-paid portion as a separately audited Institute loss/receivable pending a separately approved settlement. This avoids automatic deductions from future teacher earnings.
-
-Until a policy is selected, receipt reversals that touch already-paid teacher earnings remain blocked. No reversal RPC has been implemented.
-
 
 ## Manager-selected policy — 2027-01-01
 
