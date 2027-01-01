@@ -6,28 +6,32 @@ Status: design review only. No database objects are created by this document.
 
 Assessments are group/class subject events, not records attached to one student's current subject-teacher assignment. The existing `institute_assessments_proposed.student_subject_id` design is rejected for release because it models an individual assignment and makes a class exam awkward to represent safely.
 
+**Delivery format decision:** most institute exams are paper-based and held in person at the institute. Therefore `paper_in_person` is the default mode. Online assessment is an optional future/secondary mode and must never be assumed. For paper exams, the platform records the exam schedule and roster; students sit the paper in the institute, teachers mark the papers, then enter the grades into the platform. This is not an online exam-taking workflow.
+
 ## Required model
 
-1. `institute_assessments_v2`: one assessment belongs to an academic year, class, subject, and teacher; includes title, type, date, max score, instructions, lifecycle status, created/published/closed/cancelled metadata.
+1. `institute_assessments_v2`: one assessment belongs to an academic year, class, subject, and teacher; includes title, type, date, max score, instructions, lifecycle status, created/published/closed/cancelled metadata, `assessment_mode` defaulting to `paper_in_person`, and optional institute room/venue label.
 2. `institute_assessment_roster_v2`: immutable snapshot of eligible student memberships and their subject-assignment IDs when the assessment is published. Primary key is (assessment_id, student_membership_id). Snapshot creation must validate that each student belonged to the class and had the matching active subject assignment on the assessment date.
-3. `institute_assessment_results_v2`: one result per assessment/student. States: pending, graded, absent, excused. Score is present only for graded; 0 is a valid graded score and must not be confused with absent.
-4. `institute_assessment_result_audit_v2`: append-only old/new state and score, actor, reason, timestamp. Corrections and status changes append audit and update result atomically.
-5. No hard deletes. Draft edits are allowed only to the creator/assigned teacher or manager; publication freezes the roster. Manager cancellation requires a reason and retains results/audit.
+3. `institute_assessment_attendance_v2`: separate attendance record for the actual exam sitting (unmarked, present, absent, excused), marked by the manager/assigned teacher. Exam attendance is not inferred from a lesson attendance record and is not the same as the academic result.
+4. `institute_assessment_results_v2`: one result per assessment/student. States: pending, graded, absent, excused. Score is present only for graded; 0 is a valid graded score and must not be confused with absent. Paper exam grades are entered after the teacher marks the paper.
+5. `institute_assessment_result_audit_v2`: append-only old/new state and score, actor, reason, timestamp. Corrections and status changes append audit and update result atomically.
+6. No hard deletes. Draft edits are allowed only to the creator/assigned teacher or manager; publication freezes the roster. Manager cancellation requires a reason and retains results/audit.
 
 ## Authorization
 
 - Manager: create/edit/publish/close/cancel any assessment and read all institute results.
 - Assigned teacher: manage assessments only for the teacher identity attached to the assessment; enter results only for students in the frozen roster.
-- Student: read only their own published assessment and result; draft assessments and private teacher feedback are never exposed.
-- Verified guardian: read only linked child's published assessment and permitted result fields.
+- Student: read only their own published assessment, exam schedule, attendance, and result; draft assessments and private teacher feedback are never exposed.
+- Verified guardian: read only linked child's published assessment and permitted attendance/result fields.
 - Other teachers, unverified guardians, anonymous users: no access.
 - Teacher feedback visibility must be explicit. Default private-to-manager-and-assigned-teacher; a separate student/guardian-visible field or visibility enum is required.
 
 ## Lifecycle
 
 - Draft -> Published -> Closed; Draft -> Cancelled; Published -> Cancelled only through manager cancellation with a reason.
-- Publication atomically snapshots the roster and creates pending result rows for every roster member.
-- Grading changes pending -> graded. Attendance outcomes may set pending -> absent or excused. A result cannot be both graded and absent/excused.
+- Publication atomically snapshots the roster and creates pending result rows for every roster member, plus unmarked exam-attendance rows.
+- For paper exams, the teacher/manager records who attended the in-person sitting separately from entering marks after paper correction.
+- Grading changes pending -> graded. Attendance outcomes may set pending -> absent or excused, but attendance and result remain separate records. A result cannot be both graded and absent/excused.
 - Corrections require a reason, preserve the prior state in the audit table, and enforce score <= max_score.
 - Closed assessments are immutable except manager-authorized audited correction.
 - Define the teacher-of-record rule: the teacher assigned to the class/subject when the assessment is published remains authorized to grade/correct that assessment even if the student's teacher assignment later changes. Manager override remains available and audited.
@@ -37,11 +41,11 @@ Assessments are group/class subject events, not records attached to one student'
 - Assessment class, subject, and teacher all match an active class-subject-teacher assignment.
 - Assessment date is within the academic year and uses Asia/Baghdad for local date boundaries.
 - Snapshot contains only approved active student memberships with matching class and subject assignment valid on assessment date.
-- Concurrent publication is idempotent and cannot create duplicate result rows.
+- Concurrent publication is idempotent and cannot create duplicate roster, attendance, or result rows.
 - Student/guardian read RPCs never expose draft, unpublished, manager-only feedback, or another student's result.
 - Teacher A cannot read or grade Teacher B's assessment.
 - Transfer after publication does not rewrite the frozen roster or silently transfer grading authority.
-- Score lower/upper bounds, absent/excused transitions, close/cancel, duplicate requests, correction races, and audit append-only behavior are covered by pgTAP/integration tests.
+- Score lower/upper bounds, exam attendance, absent/excused transitions, close/cancel, duplicate requests, correction races, and audit append-only behavior are covered by pgTAP/integration tests.
 
 ## Superseded draft
 
