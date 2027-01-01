@@ -15,6 +15,14 @@
       <div class="brand-mark">🏫</div>
       <h1>معهد جيل المستقبل</h1>
       <p id="accessMessage">جارٍ التحقق من صلاحية الدخول...</p>
+      <form id="managerLoginForm" class="manager-login-form hidden">
+        <label for="managerLoginEmail">البريد الإلكتروني لحساب المنصة</label>
+        <input id="managerLoginEmail" type="email" autocomplete="username" required placeholder="البريد الإلكتروني">
+        <label for="managerLoginPassword">كلمة المرور</label>
+        <input id="managerLoginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
+        <button type="submit" id="managerLoginButton">دخول المدير</button>
+        <p id="managerLoginStatus" role="status" aria-live="polite"></p>
+      </form>
       <a class="back-link" href="index.html">العودة إلى المنصة</a>
     </section>
   </main>
