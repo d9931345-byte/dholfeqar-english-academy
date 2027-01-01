@@ -68,3 +68,5 @@
 }
 .manager-login-form button:disabled { opacity: .65; cursor: wait; }
 #managerLoginStatus { min-height: 1.4em; margin: 4px 0; color: #58677f; }
+
+.manager-logout{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:11px;padding:10px 14px;font:inherit;font-weight:750;cursor:pointer}.manager-logout:hover{background:#f7f8fb}@media(max-width:700px){.topbar{flex-wrap:wrap}.manager-logout{width:100%}}
