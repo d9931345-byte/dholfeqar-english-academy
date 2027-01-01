@@ -68,14 +68,33 @@
       const note = nextStatus === 'rejected' ? (prompt('سبب الرفض (اختياري):') || '').trim() : '';
       if (!confirm(nextStatus === 'approved' ? 'تأكيد قبول طلب التسجيل؟' : 'تأكيد رفض طلب التسجيل؟')) return;
       button.disabled = true;
-      const { data: authData } = await db.auth.getUser();
-      const { error: updateError } = await db.from('institute_applications').update({
-        status: nextStatus, manager_note: note || null, reviewed_by: authData.user.id,
-        reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString()
-      }).eq('id', id);
-      if (updateError) {
-        console.error('Application review failed', updateError);
-        alert('تعذر تحديث حالة الطلب.');
+      let reviewError = null;
+      if (nextStatus === 'approved') {
+        // Approval must create the institute membership transactionally.
+        // This RPC is intentionally paired with the review-only SQL workflow.
+        const { error } = await db.rpc('institute_approve_application', {
+          p_application_id: id,
+          p_manager_note: null
+        });
+        reviewError = error;
+      } else {
+        const { data: authData, error: userError } = await db.auth.getUser();
+        if (userError || !authData?.user?.id) {
+          reviewError = userError || new Error('No authenticated manager session');
+        } else {
+          const { error } = await db.from('institute_applications').update({
+            status: 'rejected', manager_note: note || null,
+            reviewed_by: authData.user.id,
+            reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString()
+          }).eq('id', id).eq('status', 'pending');
+          reviewError = error;
+        }
+      }
+      if (reviewError) {
+        console.error('Application review failed', reviewError);
+        alert(nextStatus === 'approved'
+          ? 'تعذر قبول الطلب وإنشاء عضوية المعهد. تأكد من تجهيز إجراء الموافقة في قاعدة البيانات.'
+          : 'تعذر رفض الطلب. حاول مرة أخرى.');
         button.disabled = false;
         return;
       }
