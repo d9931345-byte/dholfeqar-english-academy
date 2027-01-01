@@ -124,7 +124,8 @@ Deno.serve(async req => {
         const teacherRows=application.subjects.map((subject:string)=>({full_name:application.full_name,subject,is_active:true}));
         const {data:teachers,error:teacherError}=await admin.from("institute_teachers").insert(teacherRows).select("id,subject");
         if(teacherError||!teachers?.length) throw teacherError||new Error("Teacher records creation failed");
-        teacherIds=teachers.map((teacher:{id:string})=>teacher.id);\n        teacherId=teacherIds[0];
+        teacherIds=teachers.map((teacher:{id:string})=>teacher.id);
+        teacherId=teacherIds[0];
         const accountRows=teachers.map((teacher:{id:string})=>({teacher_id:teacher.id,user_id:authId,is_active:true,created_by:manager.id}));
         const {error:accountError}=await admin.from("institute_teacher_accounts").insert(accountRows);
         if(accountError) throw accountError;
