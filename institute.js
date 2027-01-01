@@ -161,7 +161,7 @@
         db.from('institute_class_assignments').select('class_id,valid_from,valid_to').eq('membership_id',m.id).order('valid_from',{ascending:false}),
         db.from('institute_student_subjects').select('subject_id,teacher_id,valid_from,valid_to,status').eq('membership_id',m.id).order('valid_from',{ascending:false})
       ]);
-      return [row.id,{classId:ca.data?.[0]?.class_id || '',subjectRows:sa.data || [],classHistory:ch.data || [],subjectHistory:sh.data || [],historyError:!!(ch.error || sh.error)}];
+      return [row.id,{classId:ca.data?.[0]?.class_id || '',subjectRows:sa.data || [],classHistory:ch.data || [],subjectHistory:sh.data || [],historyError:!!(ch.error || sh.error),currentError:!!(ca.error || sa.error)}];
     }));
     const currentMap = new Map(existing);
     allocationTarget.innerHTML = ready.map(row => {
@@ -182,7 +182,8 @@
           (cur.classHistory.length ? cur.classHistory.map(h => { const c=(cl.data||[]).find(x=>x.id===h.class_id); return '<p>شعبة ' + escapeHtml(c?.class_name || 'غير متاحة') + ' · من ' + escapeHtml(new Date(h.valid_from).toLocaleString('ar-IQ')) + (h.valid_to ? ' · إلى ' + escapeHtml(new Date(h.valid_to).toLocaleString('ar-IQ')) : ' · حالياً') + '</p>'; }).join('') : '<p>لا يوجد سجل شعب بعد.</p>') +
           '<h4>المدرسون حسب المادة</h4>' +
           (cur.subjectHistory.length ? cur.subjectHistory.map(h => { const s=(su.data||[]).find(x=>x.id===h.subject_id), t=(tr.data||[]).find(x=>x.id===h.teacher_id); return '<p>' + escapeHtml(s?.subject_name || 'مادة غير متاحة') + ' — ' + escapeHtml(t?.full_name || 'مدرس غير متاح') + ' · من ' + escapeHtml(new Date(h.valid_from).toLocaleString('ar-IQ')) + (h.valid_to ? ' · إلى ' + escapeHtml(new Date(h.valid_to).toLocaleString('ar-IQ')) : ' · حالياً') + '</p>'; }).join('') : '<p>لا يوجد سجل مدرسين بعد.</p>') + '</details>';
-      return '<article class="manager-application-card allocation-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.student_name) + '</h3><p>' + (row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط') + ' · ' + (row.gender === 'boys' ? 'بنين' : 'بنات') + ' · ' + escapeHtml(m.academic_year) + '</p></div><span class="manager-tag">' + (cur.classId ? 'موزع' : 'بانتظار التوزيع') + '</span></div><label class="allocation-class-label">الشعبة<select data-class-id required><option value="">اختر الشعبة</option>' + classOpts + '</select></label>' + (matching.length ? '' : '<p class="small-help">لا توجد شعبة نشطة مطابقة؛ أنشئها في قسم المواد والشُعب.</p>') + '<h4>المدرس لكل مادة</h4><div class="allocation-subject-grid">' + subjectHtml + '</div>' + '<button type="button" class="allocation-save" data-save-allocation="' + escapeHtml(m.id) + '">' + (cur.classId ? 'حفظ التعديل ونقل الطالب' : 'حفظ التوزيع') + '</button>' + '<p class="allocation-status" aria-live="polite"></p>' + historyHtml + '</article>';
+      const allocationWarning = cur.currentError ? '<div class="manager-empty"><b>تعذر التحقق من التوزيع الحالي.</b><p>تم تعطيل الحفظ حتى لا يتم استبدال بيانات غير مقروءة.</p></div>' : '';
+      return '<article class="manager-application-card allocation-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.student_name) + '</h3><p>' + (row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط') + ' · ' + (row.gender === 'boys' ? 'بنين' : 'بنات') + ' · ' + escapeHtml(m.academic_year) + '</p></div><span class="manager-tag">' + (cur.classId ? 'موزع' : 'بانتظار التوزيع') + '</span></div><label class="allocation-class-label">الشعبة<select data-class-id required><option value="">اختر الشعبة</option>' + classOpts + '</select></label>' + (matching.length ? '' : '<p class="small-help">لا توجد شعبة نشطة مطابقة؛ أنشئها في قسم المواد والشُعب.</p>') + '<h4>المدرس لكل مادة</h4><div class="allocation-subject-grid">' + subjectHtml + '</div>' + '<button type="button" class="allocation-save" data-save-allocation="' + escapeHtml(m.id) + '">' + (cur.classId ? 'حفظ التعديل ونقل الطالب' : 'حفظ التوزيع') + '</button>' + '<p class="allocation-status" aria-live="polite"></p>' + allocationWarning + historyHtml + '</article>';
     }).join('');
     allocationTarget.querySelectorAll('[data-save-allocation]').forEach(button => button.addEventListener('click', async () => {
       const card = button.closest('.allocation-card'), classId = card.querySelector('[data-class-id]')?.value;
@@ -190,6 +191,7 @@
       if (!classId || !selects.length || selects.some(s => !s.dataset.subjectId || !s.value)) {
         status.textContent = 'اختر الشعبة ومدرساً لكل مادة قبل الحفظ.'; return;
       }
+      if (currentMap.get(button.closest('.allocation-card')?.querySelector('[data-save-allocation]')?.dataset.saveAllocation)?.currentError) { status.textContent = 'تعذر قراءة التوزيع الحالي؛ لم يتم الحفظ.'; return; }
       button.disabled = true; status.textContent = 'جارٍ حفظ التوزيع...';
       const payload = selects.map(s => ({subject_id:s.dataset.subjectId,teacher_id:s.value}));
       const saved = await db.rpc('institute_transfer_student',{p_membership_id:button.dataset.saveAllocation,p_class_id:classId,p_subject_assignments:payload});
