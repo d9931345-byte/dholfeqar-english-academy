@@ -85,7 +85,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div id="teacherGradebookRows"></div>
 </section>
         <section class="panel" id="notes"><h3>ملاحظات الطلاب</h3><p class="empty">اختر طالباً من قائمتك المعتمدة، واكتب ملاحظة تخص المادة المسندة إليك.</p><label for="teacherNoteStudent">الطالب</label><select id="teacherNoteStudent" style="width:100%;padding:11px;border:1px solid #cbd6e2;border-radius:10px;font:inherit;margin:8px 0"><option value="">اختر الطالب</option></select><label for="teacherNoteVisibility">خصوصية الملاحظة</label><select id="teacherNoteVisibility" style="width:100%;padding:11px;border:1px solid #cbd6e2;border-radius:10px;font:inherit;margin:8px 0"><option value="manager_only">للمدير والمدرس فقط</option><option value="student_and_verified_guardian">للطالب وولي الأمر الموثق أيضاً</option></select><textarea id="teacherNoteText" rows="4" maxlength="2000" placeholder="اكتب الملاحظة..." style="width:100%;padding:11px;border:1px solid #cbd6e2;border-radius:10px;font:inherit;margin:8px 0"></textarea><button id="teacherNoteSave" type="button" style="padding:10px 16px;border:0;background:#187f82;color:#fff;font:inherit">حفظ الملاحظة</button><p id="teacherNoteSaveStatus" class="empty" role="status" aria-live="polite"></p><h4>الملاحظات المسجلة</h4><p id="teacherNotesStatus" class="empty" role="status">اختر طالباً لعرض ملاحظاته.</p><div id="teacherNotesList"></div><p class="muted">لا يمكن للمدرس تعديل ملاحظة تخص إسناداً سابقاً بعد نقل الطالب إلى مدرس آخر.</p></section>
-        <section class="panel" id="finance"><h3>المستحقات المالية</h3><p class="empty" id="teacherFinanceStatus">سيظهر هنا كشف حصتك من المقبوض الفعلي لموادك، والمبالغ التي استلمتها والمتبقي لك.</p><div class="grid" id="teacherFinanceCards"></div></section>
+        <section class="panel" id="finance"><h3>المستحقات المالية</h3><p class="empty" id="teacherFinanceStatus">سيظهر هنا كشف حصتك من المقبوض الفعلي لموادك، والمبالغ التي استلمتها والمتبقي لك.</p><div class="grid" id="teacherFinanceCards"></div><h4>سجل الدفعات المستلمة</h4><p class="empty" id="teacherPayoutStatus" role="status">جارٍ تحميل سجل الدفعات...</p><div id="teacherPayoutList"></div></section>
       </div>
       <p class="muted">لا تُعد هذه الصفحة نظام دخول أو صلاحيات مكتمل؛ ربط هوية المدرس وحماية بياناته يأتي قبل تفعيل أي بيانات فعلية.</p>
     </div>
@@ -124,6 +124,22 @@ document.addEventListener("DOMContentLoaded", async () => {
       ["المتبقي لك", row.remaining_iqd]
     ].map(([label, value]) => '<article class="stat"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(formatIQD(value)) + '</b></article>').join("");
     statusEl.textContent = "الأرقام محسوبة من المقبوض الفعلي فقط، ولا تشمل مبالغ غير مستلمة.";
+    const payoutStatus = document.getElementById("teacherPayoutStatus");
+    const payoutList = document.getElementById("teacherPayoutList");
+    if (payoutStatus && payoutList) {
+      const { data: payouts, error: payoutError } = await db.rpc("institute_list_my_teacher_payouts_v2", { p_limit: 100 });
+      if (payoutError) {
+        console.error("Teacher payout history load failed", payoutError);
+        payoutStatus.textContent = "سجل الدفعات غير متاح حالياً.";
+      } else if (!payouts || !payouts.length) {
+        payoutStatus.textContent = "لا توجد دفعات مسجلة حتى الآن.";
+      } else {
+        payoutStatus.textContent = "آخر الدفعات المسجلة لك:";
+        payoutList.innerHTML = '<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>المرجع</th></tr></thead><tbody>' +
+          payouts.map(p => '<tr><td>' + escapeHtml(new Date(p.paid_at).toLocaleDateString("ar-IQ")) + '</td><td>' + escapeHtml(formatIQD(p.amount_iqd)) + '</td><td>' + escapeHtml(p.payment_method === "cash" ? "نقدي" : "ماستر كارد") + '</td><td>' + escapeHtml(p.external_reference || "—") + '</td></tr>').join("") +
+          '</tbody></table></div>';
+      }
+    }
   }
   let teacherRosterRows = [];
   async function loadTeacherRoster() {
