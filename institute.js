@@ -308,8 +308,15 @@
       }
       if(!confirm(next?'إعادة تفعيل هذا الربط؟':'إلغاء ربط هذا الحساب بالمدرس؟')) return;
       button.disabled=true;
-      const {error}=await db.from('institute_teacher_accounts').update({is_active:next,updated_at:new Date().toISOString()}).eq('id',button.dataset.toggleTeacherAccount);
-      if(error){console.error(error);alert('تعذر تحديث الربط.');button.disabled=false;return;}
+      const {error}=await db.rpc('institute_set_teacher_account_active',{p_mapping_id:button.dataset.toggleTeacherAccount,p_is_active:next});
+      if(error){
+        console.error(error);
+        const conflict = error.code === '23505' || /duplicate|already belongs|unique/i.test(error.message || '');
+        alert(conflict
+          ? 'لا يمكن إعادة تفعيل الربط: هذا الحساب مرتبط حالياً بمدرس آخر. لم يتم تغيير أي بيانات.'
+          : 'تعذر تحديث الربط. تأكد من تفعيل إجراء إدارة ربط المدرسين في قاعدة البيانات.');
+        button.disabled=false;return;
+      }
       await loadTeacherAccounts();
     }));
   }
