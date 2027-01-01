@@ -63,37 +63,47 @@ begin
           or r.student_membership_id = p_student_membership_id)
      and (
        v_is_manager
-       or exists (
-         select 1
-           from public.institute_teacher_accounts a
-           join public.institute_teachers at
-             on at.id = a.teacher_id and at.is_active
-          where a.user_id = v_actor and a.is_active
-            and a.teacher_id = s.teacher_id
-            and exists (
-              select 1 from public.institute_memberships tm
-               where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
-                 and tm.membership_type = 'teacher' and tm.status = 'approved'
-            )
-       )
-       or exists (
-         select 1
-           from public.institute_memberships sm
-          where sm.id = r.student_membership_id
-            and sm.user_id = v_actor
-            and sm.membership_type = 'student'
-            and sm.status = 'approved'
-       )
-       or exists (
-         select 1
-           from public.institute_guardian_student_links gl
-           join public.institute_memberships gm
-             on gm.id = gl.guardian_membership_id
-          where gl.student_membership_id = r.student_membership_id
-            and gl.status = 'verified' and gl.valid_to is null
-            and gm.user_id = v_actor
-            and gm.membership_type = 'guardian'
-            and gm.status = 'approved'
+       or (
+         exists (
+           select 1 from public.institute_memberships sm
+            where sm.id = r.student_membership_id
+              and sm.membership_type = 'student'
+              and sm.status = 'approved'
+         )
+         and (
+           exists (
+             select 1
+               from public.institute_teacher_accounts a
+               join public.institute_teachers at
+                 on at.id = a.teacher_id and at.is_active
+              where a.user_id = v_actor and a.is_active
+                and a.teacher_id = s.teacher_id
+                and exists (
+                  select 1 from public.institute_memberships tm
+                   where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
+                     and tm.membership_type = 'teacher' and tm.status = 'approved'
+                )
+           )
+           or exists (
+             select 1
+               from public.institute_memberships sm
+              where sm.id = r.student_membership_id
+                and sm.user_id = v_actor
+                and sm.membership_type = 'student'
+                and sm.status = 'approved'
+           )
+           or exists (
+             select 1
+               from public.institute_guardian_student_links gl
+               join public.institute_memberships gm
+                 on gm.id = gl.guardian_membership_id
+              where gl.student_membership_id = r.student_membership_id
+                and gl.status = 'verified' and gl.valid_to is null
+                and gm.user_id = v_actor
+                and gm.membership_type = 'guardian'
+                and gm.status = 'approved'
+           )
+         )
        )
      )
    order by s.session_date, s.starts_at, c.class_name, sub.subject_name,
