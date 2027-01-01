@@ -216,18 +216,24 @@
 
   async function loadManagerMetrics() {
     if (!db) return;
-    const [pending, approved, teachers, receipts] = await Promise.all([
+    const [pending, approved, teachers, rejected] = await Promise.all([
       db.from('institute_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       db.from('institute_applications').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
-      db.from('institute_teachers').select('id', { count: 'exact', head: true }).eq('is_active', true)
+      db.from('institute_teachers').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      db.from('institute_applications').select('id', { count: 'exact', head: true }).eq('status', 'rejected')
     ]);
     const cards = document.querySelectorAll('.manager-metrics article');
-    if (cards[0]) cards[0].querySelector('b').textContent = pending.error ? '—' : String(pending.count ?? 0);
-    if (cards[0]) cards[0].querySelector('small').textContent = pending.error ? 'تعذر تحميل العدد' : 'طلبات بانتظار المراجعة';
-    if (cards[1]) cards[1].querySelector('b').textContent = approved.error ? '—' : String(approved.count ?? 0);
-    if (cards[1]) cards[1].querySelector('small').textContent = approved.error ? 'تعذر تحميل العدد' : 'طلبات مقبولة';
-    if (cards[2]) cards[2].querySelector('b').textContent = teachers.error ? '—' : String(teachers.count ?? 0);
-    if (cards[2]) cards[2].querySelector('small').textContent = teachers.error ? 'تعذر تحميل العدد' : 'مدرسون نشطون';
+    const values = [
+      [pending, 'طلبات بانتظار المراجعة'],
+      [approved, 'طلبات مقبولة'],
+      [teachers, 'مدرسون نشطون'],
+      [rejected, 'طلبات مرفوضة']
+    ];
+    values.forEach(([result, label], index) => {
+      if (!cards[index]) return;
+      cards[index].querySelector('b').textContent = result.error ? '—' : String(result.count ?? 0);
+      cards[index].querySelector('small').textContent = result.error ? 'تعذر تحميل العدد' : label;
+    });
   }
 
   document.getElementById('teacherEditor')?.addEventListener('submit', async event => {
