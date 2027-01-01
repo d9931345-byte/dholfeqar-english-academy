@@ -97,6 +97,18 @@ begin
   returning id into v_record_id;
 
   if v_record_id is null then
+    -- A retry is idempotent only when the payload matches the existing row.
+    -- A different status must use the audited correction RPC.
+    if not exists (
+      select 1 from public.institute_attendance_records r
+       where r.session_id = p_session_id
+         and r.student_membership_id = p_student_membership_id
+         and r.attendance_status = p_attendance_status
+         and coalesce(r.teacher_note,'') =
+             coalesce(nullif(left(btrim(coalesce(p_teacher_note,'')),1000),''),'')
+    ) then
+      raise exception 'Attendance already exists with different details; use the correction workflow';
+    end if;
     select id into v_record_id
       from public.institute_attendance_records
      where session_id = p_session_id
