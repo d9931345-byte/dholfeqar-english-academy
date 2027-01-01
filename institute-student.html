@@ -15,8 +15,8 @@
 <div class="student-alert" id="studentFinanceStatus" role="status" aria-live="polite">جارٍ التحقق من عضويتك وتحميل كشفك المالي...</div>
 <section class="student-card" id="studentInstituteResults" style="margin:18px 0"><span class="ico"><i data-lucide="clipboard-check"></i></span><h3>نتائج امتحانات المعهد</h3><p>تعرض هنا نتائج الامتحانات المنشورة الخاصة بعضويتك المعتمدة فقط.</p><p id="studentResultsStatus" class="empty" role="status" aria-live="polite">جارٍ تحميل النتائج...</p><div id="studentResultsList"></div></section>
 <section class="student-grid" aria-label="أقسام الطالب">
-<article class="student-card"><span class="ico"><i data-lucide="id-card"></i></span><h3>ملفي الدراسي</h3><p>المرحلة، المدرسة، الشعبة وحالة عضويتك بعد اعتماد الإدارة.</p><span class="empty">بانتظار الربط</span></article>
-<article class="student-card"><span class="ico"><i data-lucide="book-open"></i></span><h3>موادي ومدرسوني</h3><p>المواد المسجل بها والمدرس المرتبط بكل مادة.</p><span class="empty">بانتظار الربط</span></article>
+<article class="student-card"><span class="ico"><i data-lucide="id-card"></i></span><h3>ملفي الدراسي</h3><p>المرحلة، المدرسة، الشعبة وحالة عضويتك بعد اعتماد الإدارة.</p><div id="studentProfileStatus" class="empty" role="status">جارٍ تحميل الملف الدراسي...</div><div id="studentProfileDetails"></div></article>
+<article class="student-card"><span class="ico"><i data-lucide="book-open"></i></span><h3>موادي ومدرسوني</h3><p>المواد المعتمدة والمدرس المرتبط بكل مادة.</p><div id="studentSubjectsStatus" class="empty" role="status">جارٍ تحميل المواد...</div><div id="studentSubjectsList"></div></article>
 <article class="student-card" style="grid-column:1/-1"><span class="ico"><i data-lucide="calendar-days"></i></span><h3>الجدول الدراسي الحضوري</h3><p>مواعيد محاضراتك وشعبك وقاعاتك المسجلة.</p><div id="studentTimetableStatus" class="empty" role="status">جارٍ تحميل الجدول...</div><div id="studentTimetableList"></div></article>
 <article class="student-card" style="grid-column:1/-1"><span class="ico"><i data-lucide="calendar-check"></i></span><h3>الحضور والغياب</h3><p>سجل حضورك لكل محاضرة؛ عدم وجود تسجيل لا يعني اعتبارك غائباً.</p><div id="studentAttendanceStatus" class="empty" role="status">جارٍ تحميل الحضور...</div><div id="studentAttendanceList"></div></article>
 <article class="student-card" style="grid-column:1/-1"><span class="ico"><i data-lucide="clipboard-list"></i></span><h3>ملاحظات المدرسين</h3><p>الملاحظات الدراسية المسموح بعرضها لك فقط.</p><div id="studentNotesStatus" class="empty" role="status">جارٍ تحميل الملاحظات...</div><div id="studentNotesList"></div></article>
@@ -79,6 +79,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!ids.length) {
     status.textContent = "لا توجد عضوية طالب معتمدة مرتبطة بهذا الحساب حالياً.";
     return;
+  }
+  const profileStatus=document.getElementById("studentProfileStatus"), profileDetails=document.getElementById("studentProfileDetails");
+  const subjectsStatus=document.getElementById("studentSubjectsStatus"), subjectsList=document.getElementById("studentSubjectsList");
+  const {data:profileRows,error:profileError}=await db.rpc("institute_get_my_academic_profile_v2");
+  if(profileError){console.error("Student academic profile load failed",profileError);profileStatus.textContent="الملف الدراسي غير متاح حالياً.";subjectsStatus.textContent="المواد والمدرسون غير متاحين حالياً.";}
+  else{
+    const profile=profileRows?.[0];
+    if(!profile){profileStatus.textContent="لا توجد بيانات دراسية معتمدة لهذا الحساب.";subjectsStatus.textContent="لا توجد مواد معتمدة لهذا الحساب.";}
+    else{
+      const stageNames={sixth_preparatory:"السادس الإعدادي",third_intermediate:"الثالث المتوسط"};
+      const genderNames={boys:"بنين",girls:"بنات"};
+      const branchNames={scientific:"علمي",literary:"أدبي"};
+      profileStatus.textContent="العام الدراسي: "+profile.academic_year;
+      profileDetails.innerHTML='<p><b>الاسم:</b> '+escapeHtml(profile.student_name)+'</p><p><b>المدرسة:</b> '+escapeHtml(profile.school_name)+'</p><p><b>المرحلة:</b> '+escapeHtml(stageNames[profile.stage]||profile.stage)+'</p><p><b>القسم:</b> '+escapeHtml(genderNames[profile.gender]||profile.gender)+(profile.branch?' · '+escapeHtml(branchNames[profile.branch]||profile.branch):'')+'</p><p><b>الشعبة:</b> '+escapeHtml(profile.class_name||"لم يحددها المدير بعد")+'</p>';
+      const subjectRows=profileRows.filter(x=>x.subject_name);
+      subjectsStatus.textContent=subjectRows.length?"عدد المواد المعتمدة: "+subjectRows.length:"لم يعتمد المدير توزيع المواد والمدرسين بعد.";
+      subjectsList.innerHTML=subjectRows.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name)+'</b><p>المدرس: '+escapeHtml(x.teacher_name||"لم يحدد بعد")+'</p></article>').join("");
+    }
   }
   // Student-scoped academic read models: the selected approved membership is the only scope.
   const membership = memberships.slice().sort((a,b)=>String(b.academic_year).localeCompare(String(a.academic_year)))[0];
