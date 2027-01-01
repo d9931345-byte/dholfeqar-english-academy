@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="institute.css?v=12">
 <script src="https://unpkg.com/lucide@latest"></script>
 <style>
-.teacher-apply-shell{max-width:820px;margin:auto;padding:20px 16px 44px}.teacher-apply-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px}.teacher-apply-card h2{margin:0;color:var(--navy)}.teacher-apply-intro{line-height:1.9;color:var(--muted)}.teacher-apply-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.teacher-apply-field{display:flex;flex-direction:column;gap:7px}.teacher-apply-field.full{grid-column:1/-1}.teacher-apply-field label{font-size:13px;font-weight:750;color:var(--navy)}.teacher-apply-field input,.teacher-apply-field select,.teacher-apply-field textarea{width:100%;font:inherit;padding:12px;border:1px solid #dce3eb;border-radius:10px;background:#fff}.teacher-apply-field textarea{min-height:100px}.teacher-subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.teacher-subjects label{padding:11px;border:1px solid #dce3eb;border-radius:10px}.teacher-subjects input{margin-left:7px}.teacher-apply-notice{padding:14px;border-radius:12px;background:#fff7e8;border:1px solid #ead8b5;line-height:1.8;margin:18px 0}.teacher-apply-actions{margin-top:18px}.teacher-apply-actions button{border:0;border-radius:10px;padding:12px 18px;background:#e6e9ee;color:#687386;font:inherit;font-weight:750;cursor:not-allowed}@media(max-width:600px){.teacher-apply-grid,.teacher-subjects{grid-template-columns:1fr}.teacher-apply-card{padding:17px}}
+.teacher-apply-shell{max-width:820px;margin:auto;padding:20px 16px 44px}.teacher-apply-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px}.teacher-apply-card h2{margin:0;color:var(--navy)}.teacher-apply-intro{line-height:1.9;color:var(--muted)}.teacher-apply-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.teacher-apply-field{display:flex;flex-direction:column;gap:7px}.teacher-apply-field.full{grid-column:1/-1}.teacher-apply-field label{font-size:13px;font-weight:750;color:var(--navy)}.teacher-apply-field input,.teacher-apply-field select,.teacher-apply-field textarea{width:100%;font:inherit;padding:12px;border:1px solid #dce3eb;border-radius:10px;background:#fff}.teacher-apply-field textarea{min-height:100px}.teacher-subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.teacher-subjects label{padding:11px;border:1px solid #dce3eb;border-radius:10px}.teacher-subjects input{margin-left:7px}.teacher-apply-notice{padding:14px;border-radius:12px;background:#fff7e8;border:1px solid #ead8b5;line-height:1.8;margin:18px 0}.teacher-apply-actions{margin-top:18px}.teacher-apply-actions button{border:0;border-radius:10px;padding:12px 18px;background:var(--navy);color:#fff;font:inherit;font-weight:750;cursor:pointer}.teacher-apply-actions button:disabled{opacity:.6;cursor:wait}@media(max-width:600px){.teacher-apply-grid,.teacher-subjects{grid-template-columns:1fr}.teacher-apply-card{padding:17px}}
 </style>
 </head>
 <body>
@@ -19,7 +19,7 @@
 <section class="teacher-apply-card">
 <h2>انضم إلى كادر معهد جيل المستقبل</h2>
 <p class="teacher-apply-intro">هذه الاستمارة مخصصة للمدرسين، ولا تتطلب إنشاء حساب طالب في الأكاديمية. أرسل بياناتك للإدارة، وبعد مراجعتها والموافقة عليها يتم تجهيز حساب مدرس مستقل وإبلاغك ببيانات الدخول بطريقة آمنة.</p>
-<div class="teacher-apply-notice" role="status"><strong>التسجيل الإلكتروني قيد التجهيز.</strong><br>لن تُرسل بياناتك أو تُحفظ حالياً؛ سيتم تفعيل الإرسال بعد تجهيز مسار الطلبات الآمن وربطه بموافقة المدير.</div>
+<div class="teacher-apply-notice" id="teacherApplyNotice" role="status">يمكنك إرسال طلبك كزائر دون إنشاء حساب طالب. لا يتم إنشاء حساب المدرس إلا بعد موافقة مدير الأكاديمية والمعهد.</div>
 <form id="teacherApplicationForm">
 <div class="teacher-apply-grid">
 <div class="teacher-apply-field"><label for="teacherName">الاسم الكامل</label><input id="teacherName" autocomplete="name" maxlength="120" required></div>
@@ -37,10 +37,34 @@
 </div></div>
 <div class="teacher-apply-field full"><label for="teacherNote">معلومات إضافية (اختياري)</label><textarea id="teacherNote" maxlength="1000" placeholder="المؤهلات أو نبذة مختصرة"></textarea></div>
 </div>
-<div class="teacher-apply-actions"><button type="button" disabled>إرسال طلب التسجيل — يتوفر بعد تفعيل الخدمة</button></div>
+<div class="teacher-apply-actions"><button type="submit" id="teacherApplySubmit">إرسال طلب التسجيل</button></div>
 </form>
 </section>
 <footer>GEEL AL-MUSTAQBAL INSTITUTE · DHOLFEQAR EDUCATIONAL PLATFORM</footer>
 </main>
+<script>
+(() => {
+ const form=document.getElementById('teacherApplicationForm'), button=document.getElementById('teacherApplySubmit'), notice=document.getElementById('teacherApplyNotice');
+ const SUPABASE_URL='https://zgaedqrrbneesvlsuylp.supabase.co', API_KEY='sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
+ const digits=v=>String(v||'').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)>=0x6f0?d.charCodeAt(0)-0x6f0:d.charCodeAt(0)-0x660)).replace(/\\D/g,'');
+ form.addEventListener('submit',async event=>{
+  event.preventDefault(); if(!form.reportValidity())return;
+  const subjects=[...form.querySelectorAll('.teacher-subjects input:checked')].map(x=>x.value);
+  if(!subjects.length){notice.textContent='اختر مادة واحدة على الأقل.';return;}
+  const stage=document.getElementById('teacherStage').value;
+  const stages=stage==='both'?['sixth_preparatory','third_intermediate']:[stage];
+  const phone=digits(document.getElementById('teacherPhone').value);
+  if(!/^07[0-9]{9}$/.test(phone)){notice.textContent='رقم الهاتف يجب أن يتكون من 11 رقماً ويبدأ بـ 07.';return;}
+  button.disabled=true;button.textContent='جارٍ إرسال الطلب...';
+  try{
+   const response=await fetch(SUPABASE_URL+'/functions/v1/institute-teacher-requests',{method:'POST',headers:{'Content-Type':'application/json','apikey':API_KEY},body:JSON.stringify({action:'submit',full_name:document.getElementById('teacherName').value.trim(),phone,subjects,stages,experience_years:Number(document.getElementById('teacherExperience').value),note:document.getElementById('teacherNote').value.trim()})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'تعذر إرسال الطلب.');
+   form.reset();notice.textContent='وصل طلبك إلى إدارة المعهد بنجاح. رقم الطلب: '+result.application.id+' — بانتظار موافقة المدير.';
+  }catch(error){notice.textContent=error.message||'خدمة التسجيل غير متاحة حالياً. حاول لاحقاً.';}
+  finally{button.disabled=false;button.textContent='إرسال طلب التسجيل';}
+ });
+})();
+</script>
 <script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide?.createIcons)window.lucide.createIcons();});</script>
 </body></html>
