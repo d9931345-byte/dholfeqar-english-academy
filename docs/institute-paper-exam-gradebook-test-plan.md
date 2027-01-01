@@ -52,3 +52,14 @@ Status: test specification only. No database tests have been executed.
 - Run the full suite with synthetic manager, Teacher A/B, Student A/B, Guardian A/B, and anonymous identities in an isolated database.
 - Inspect function owners, EXECUTE ACLs, RLS bypass, Data API grants, and Supabase security/performance advisors.
 - Do not apply to production, merge, or deploy without explicit approval of the exact reviewed migration.
+
+## Additional v2 reader and privacy cases
+
+- A guardian with a current verified link can read only that linked student's published/closed assessment results.
+- Pending, rejected, revoked, or expired guardian links return an authorization error; a link for another student never exposes results.
+- Guardian and student readers both hide feedback marked `private`; feedback marked `student_and_guardian` is visible.
+- Manager reader returns the frozen roster and result/attendance fields for the selected assessment only; non-manager calls fail.
+- Teacher gradebook reader returns only the assessment's recorded teacher scope; a manager may inspect through the manager reader.
+- Teacher account/teacher-record deactivation revokes teacher RPC access, while the assessment's teacher_id and frozen roster remain unchanged for historical ownership and manager review.
+- Publishing seeds one unmarked exam-attendance row and one pending result row per frozen roster member; repeated or concurrent publish attempts cannot duplicate rows.
+- Verify every new SECURITY DEFINER reader has fixed search_path, explicit auth checks, and execute ACLs restricted to authenticated callers; direct table access remains revoked.
