@@ -216,6 +216,43 @@
 
   const allowedSubjects = ['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
 
+  async function loadTeacherAccounts() {
+    const list = document.getElementById('teacherAccountList');
+    const teacherSelect = document.getElementById('teacherAccountTeacher');
+    if (!db || !list || !teacherSelect) return;
+    list.innerHTML = '<div class="manager-empty">جارٍ تحميل روابط حسابات المدرسين...</div>';
+    const [teachersResult, linksResult] = await Promise.all([
+      db.from('institute_teachers').select('id,full_name,subject,is_active').order('full_name'),
+      db.from('institute_teacher_accounts').select('id,teacher_id,user_id,is_active,created_at').order('created_at',{ascending:false})
+    ]);
+    if (teachersResult.error) {
+      list.innerHTML = '<div class="manager-empty">تعذر تحميل قائمة المدرسين.</div>'; return;
+    }
+    if (linksResult.error) {
+      console.error('Teacher account mapping is not available', linksResult.error);
+      list.innerHTML = '<div class="manager-empty"><b>جدول ربط حسابات المدرسين غير مفعّل بعد.</b><p>لم يتم إنشاء أي ربط. يلزم اعتماد SQL الخاص به أولاً.</p></div>';
+      teacherSelect.innerHTML = '<option value="">ربط الحسابات غير متاح حالياً</option>';
+      return;
+    }
+    const teachers = teachersResult.data || [], links = linksResult.data || [];
+    teacherSelect.innerHTML = '<option value="">اختر المدرس</option>' + teachers.filter(t=>t.is_active).map(t=>'<option value="'+escapeHtml(t.id)+'">'+escapeHtml(t.full_name+' — '+t.subject)+'</option>').join('');
+    if (!links.length) {
+      list.innerHTML = '<div class="manager-empty">لا توجد حسابات مرتبطة بالمدرسين حالياً.</div>'; return;
+    }
+    list.innerHTML = links.map(link => {
+      const teacher = teachers.find(t=>t.id===link.teacher_id);
+      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>'+escapeHtml(teacher?.full_name || 'مدرس غير موجود')+'</h3><p>'+escapeHtml(teacher?.subject || '')+'</p></div><span class="manager-tag">'+(link.is_active?'مرتبط':'غير فعال')+'</span></div><p><b>Auth UID:</b> <code>'+escapeHtml(link.user_id)+'</code></p><button type="button" data-toggle-teacher-account="'+escapeHtml(link.id)+'" data-next-active="'+(!link.is_active)+'">'+(link.is_active?'إلغاء الربط':'إعادة الربط')+'</button></article>';
+    }).join('');
+    list.querySelectorAll('[data-toggle-teacher-account]').forEach(button=>button.addEventListener('click',async()=>{
+      const next=button.dataset.nextActive==='true';
+      if(!confirm(next?'إعادة تفعيل هذا الربط؟':'إلغاء ربط هذا الحساب بالمدرس؟')) return;
+      button.disabled=true;
+      const {error}=await db.from('institute_teacher_accounts').update({is_active:next,updated_at:new Date().toISOString()}).eq('id',button.dataset.toggleTeacherAccount);
+      if(error){console.error(error);alert('تعذر تحديث الربط.');button.disabled=false;return;}
+      await loadTeacherAccounts();
+    }));
+  }
+
   async function loadTeachers() {
     const target = document.getElementById('teacherDirectoryList');
     if (!target || !db) return;
@@ -388,6 +425,8 @@
     await loadClasses();
   });
 
+  loadTeacherAccounts();
+
   async function loadManagerMetrics() {
     if (!db) return;
     const [pending, approved, teachers, rejected] = await Promise.all([
@@ -409,6 +448,29 @@
       cards[index].querySelector('small').textContent = result.error ? 'تعذر تحميل العدد' : label;
     });
   }
+
+  document.getElementById('teacherAccountEditor')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const teacherId=document.getElementById('teacherAccountTeacher').value;
+    const userId=document.getElementById('teacherAccountUserId').value.trim().toLowerCase();
+    const status=document.getElementById('teacherAccountStatus');
+    const button=document.getElementById('saveTeacherAccount');
+    const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if(!db || !teacherId || !uuidPattern.test(userId)){status.textContent='اختر المدرس وأدخل Auth UUID صحيحاً.';return;}
+    button.disabled=true;status.textContent='جارٍ التحقق من الربط وحفظه...';
+    const {data:existing,error:readError}=await db.from('institute_teacher_accounts').select('id').eq('teacher_id',teacherId).eq('is_active',true).maybeSingle();
+    if(readError){status.textContent='جدول الربط غير متاح أو تعذرت قراءة البيانات.';button.disabled=false;return;}
+    if(existing){status.textContent='هذا المدرس لديه حساب نشط مرتبط. ألغِ الربط السابق أولاً إذا كان التغيير مقصوداً.';button.disabled=false;return;}
+    const {error}=await db.from('institute_teacher_accounts').insert({teacher_id:teacherId,user_id:userId,is_active:true});
+    if(error){
+      console.error('Teacher account link failed',error);
+      status.textContent=error.code==='23505'?'هذا الحساب أو المدرس مرتبط مسبقاً بحساب نشط.':'تعذر الربط؛ تأكد من صحة Auth UUID وأن المستخدم موجود وأن SQL مفعّل.';
+      button.disabled=false;return;
+    }
+    status.textContent='تم حفظ ربط الحساب.';
+    event.target.reset();button.disabled=false;
+    await loadTeacherAccounts();
+  });
 
   document.getElementById('teacherEditor')?.addEventListener('submit', async event => {
     event.preventDefault();
