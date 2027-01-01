@@ -3,7 +3,7 @@
 Status: review-only. Tests must run in a staging environment before production.
 
 ## Guest submission
-1. A visitor can submit a valid name, Iraqi 11-digit mobile, one or more supported subjects, stage(s), and experience without an academy account.
+1. A visitor can submit a valid name, Iraqi 11-digit mobile, exactly one supported subject, stage(s), and experience without an academy account.
 2. The request is stored as pending; no Auth user, profile, teacher record, or teacher mapping is created.
 3. Invalid phones, empty/unknown subjects, unknown stages, excessive note length, and invalid experience are rejected server-side.
 4. Submission rate limit fails closed if its backing table is unavailable.
