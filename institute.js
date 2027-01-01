@@ -796,11 +796,12 @@
       target.innerHTML = '<b>لا توجد وصولات صرف حتى الآن.</b>';
       return;
     }
+    const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
     target.innerHTML = data.map(row => {
       const pending = row.status === 'awaiting_teacher_signature';
       const method = row.payment_method === 'cash' ? 'نقداً' : 'Mastercard';
       const actions = pending
-        ? '<label>تاريخ الاستلام الفعلي<input type="date" data-voucher-date="' + escapeHtml(row.voucher_id) + '" value="' + new Date().toISOString().slice(0,10) + '"></label><label><input type="checkbox" data-voucher-signed="' + escapeHtml(row.voucher_id) + '"> أؤكد أنني استلمت الوصل الورقي موقعاً من المدرس</label><button type="button" data-confirm-voucher="' + escapeHtml(row.voucher_id) + '">تأكيد التوقيع وتسجيل الصرف</button><button type="button" data-cancel-voucher="' + escapeHtml(row.voucher_id) + '">إلغاء المسودة</button>'
+        ? '<label>تاريخ الاستلام الفعلي<input type="date" data-voucher-date="' + escapeHtml(row.voucher_id) + '" value="' + localToday + '"></label><label><input type="checkbox" data-voucher-signed="' + escapeHtml(row.voucher_id) + '"> أؤكد أنني استلمت الوصل الورقي موقعاً من المدرس</label><button type="button" data-confirm-voucher="' + escapeHtml(row.voucher_id) + '">تأكيد التوقيع وتسجيل الصرف</button><button type="button" data-cancel-voucher="' + escapeHtml(row.voucher_id) + '">إلغاء المسودة</button>'
         : '<p>' + (row.status === 'paid_acknowledged' ? 'تم تأكيد الاستلام والتسجيل المالي' : 'مسودة ملغاة') + '</p>';
       return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>وصل رقم ' + escapeHtml(row.voucher_number) + '</h3><p>' + escapeHtml(row.teacher_name) + ' · ' + escapeHtml(formatIQD(row.amount_iqd)) + '</p></div><span class="manager-tag">' + (pending ? 'بانتظار التوقيع' : row.status === 'paid_acknowledged' ? 'مؤكد ومدفوع' : 'ملغى') + '</span></div><p>' + method + ' · ' + escapeHtml(new Date(row.created_at).toLocaleString('ar-IQ')) + '</p><button type="button" data-print-voucher="' + escapeHtml(row.voucher_id) + '">طباعة / إعادة طباعة الوصل</button>' + actions + '</article>';
     }).join('');
