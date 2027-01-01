@@ -43,12 +43,15 @@ Status: test specification only. No database tests have been executed.
 - Draft edits do not change a published roster.
 - Cancellation retains roster, attendance, results, and audit for manager review.
 - Student transfers after publication do not rewrite the frozen roster or silently transfer teacher-of-record authority.
+- If a student's subject teacher is reassigned after publication, the original assessment teacher remains the teacher of record for that assessment; the newly assigned teacher cannot read or grade it by virtue of the new assignment.
+- The original teacher retains access only while their teacher account and teacher record remain active; deactivation revokes teacher RPC access, while manager access and historical audit remain available.
+- Manager can inspect and correct historical assessments after teacher deactivation, with reasoned audit records.
 
 ## Release blockers
 - Add guardian result reader with live verified-link checks.
 - Add manager-wide result list and student/guardian UI integrations.
 - Build teacher gradebook UI with bulk roster display, per-student score input, save feedback, and correction reason.
-- Confirm teacher-of-record behavior for transfer, account deactivation, and teacher reassignment.
+- Verify teacher-of-record behavior: reassignment preserves the original teacher's authority for the published assessment; a new teacher receives no historical access; deactivation revokes teacher access; manager retains audited oversight.
 - Run the full suite with synthetic manager, Teacher A/B, Student A/B, Guardian A/B, and anonymous identities in an isolated database.
 - Inspect function owners, EXECUTE ACLs, RLS bypass, Data API grants, and Supabase security/performance advisors.
 - Do not apply to production, merge, or deploy without explicit approval of the exact reviewed migration.
@@ -82,3 +85,12 @@ Status: test specification only. No database tests have been executed.
 - Empty results and missing RPCs show a safe unavailable state; no demo grades or fabricated roster entries are rendered.
 
 - On mobile-width viewports, manager roster and audit tables remain readable through a contained horizontal scroll region without widening the page.
+
+## Teacher-of-record reassignment matrix
+
+- Publish an assessment with Teacher A and a frozen student roster.
+- Reassign one roster student's subject assignment from Teacher A to Teacher B after publication; verify the assessment teacher_id and roster remain unchanged.
+- Verify Teacher A can still read and grade the published assessment while Teacher A's account and teacher record are active.
+- Verify Teacher B cannot read, mark attendance, or grade the historical assessment using its UUID.
+- Deactivate Teacher A's account or teacher record; verify Teacher A loses RPC access, while the manager can still inspect and perform an audited correction.
+- Create a new assessment after reassignment; verify it is owned by Teacher B and does not inherit Teacher A's roster or permissions.
