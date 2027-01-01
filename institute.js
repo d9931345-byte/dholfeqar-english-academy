@@ -425,8 +425,6 @@
     await loadClasses();
   });
 
-  loadTeacherAccounts();
-
   async function loadManagerMetrics() {
     if (!db) return;
     const [pending, approved, teachers, rejected] = await Promise.all([
@@ -491,6 +489,7 @@
     event.target.reset();
     saveButton.disabled = false;
     await loadTeachers();
+    await loadTeacherAccounts();
     await loadClasses();
     await loadManagerMetrics();
   });
@@ -748,7 +747,7 @@
       document.querySelectorAll('.manager-nav-item').forEach(item => item.classList.toggle('active', item.dataset.panel === panel));
       if (panel === 'applications') loadApplications();
       if (panel === 'students') loadStudents();
-      if (panel === 'teachers') loadTeachers();
+      if (panel === 'teachers') { loadTeachers(); loadTeacherAccounts(); }
       if (panel === 'academic') loadClasses();
       if (panel === 'overview') loadManagerMetrics();
       if (panel === 'finance') loadFinanceDashboard();
@@ -784,6 +783,7 @@
     allow();
     await loadApplications();
     await loadTeachers();
+    await loadTeacherAccounts();
     await loadManagerMetrics();
   });
 
