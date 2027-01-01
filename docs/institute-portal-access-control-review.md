@@ -103,3 +103,39 @@ Acceptance tests:
 3. A normal academy student cannot enter the teacher portal without an active teacher mapping.
 4. Disabling the teacher mapping immediately blocks teacher roster and assignment reads, including an already signed-in session.
 5. No existing student account is converted or deprived of access by the institute rollout.
+
+
+## Production academy RLS audit — read-only inspection (2027-01-01)
+
+The following findings were obtained from read-only catalog queries against the production project. No policy, grant, function, row, or schema was changed.
+
+### Confirmed protections
+
+- RLS is enabled on the inspected academy tables, including profiles, courses, enrollments, lessons, academy materials, exams, exam questions/attempts/responses/archive, payment requests, quick questions/votes/scores, lesson progress, active sessions, notifications, push subscriptions, activity log, and payment settings.
+- profiles has a self-read policy and an admin-management policy; no ordinary self-update policy was present in the inspected policy list.
+- enrollments self-read is constrained by student_id = auth.uid(); management is admin-only.
+- lessons student reads require a matching approved profiles row with role = 'student', an active enrollment for the lesson course, and a matching active session id.
+- Exam attempts are scoped to the owning student_id for reads; response reads are scoped through the owning attempt. Archived grades are scoped to the owning student or academy admin.
+- Payment-request reads are scoped to the owner or academy admin. Student inserts must use their own student_id and status = 'pending'.
+- Push subscriptions, notifications, and lesson progress use user/owner predicates for the inspected user operations.
+
+### Findings that matter to institute teacher identities
+
+1. **Academy materials are intentionally public at the table-policy layer.** academy_materials has a SELECT policy for anon and authenticated with USING (true), and anon has SELECT grant. Therefore a teacher identity cannot be promised zero access to academy materials through this table. This may be intentional public content, but it is not protected as student-only content.
+2. **Published courses and published quick questions are public.** courses has a public SELECT policy for published rows; quick_questions has an anon/authenticated SELECT policy for published rows. These are public-content paths, not teacher-specific privilege escalation.
+3. **Some SECURITY DEFINER RPCs authorize by academy student profile attributes, not by institute teacher mapping.** The inspected start_academy_exam(uuid) checks profiles.role = 'student', approval_status = 'approved', and matching grade level, but does not exclude a user who is also mapped as an institute teacher. submit_quick_question_answer(...) similarly treats an authenticated user as an academy student for score awarding when the profile is student + approved. If a teacher account is created with those profile attributes, it may receive academy student functionality through these RPCs.
+4. **Payment-request INSERT policy checks ownership and pending status, but not student role/approval.** A signed-in identity can attempt to create a pending request with its own UUID as student_id; the current policy does not itself establish academy student eligibility. This is an existing academy behavior and must not be changed as part of the institute work without separate approval.
+5. **SECURITY DEFINER functions exist in the academy.** The audit surfaced privileged routines for notifications, payment review, exam start/draft/submit, and quick-question submission. Each must be reviewed by its own authorization logic and EXECUTE grants; RLS on the underlying tables alone is not sufficient to characterize these RPCs.
+
+### Safe conclusion and rollout gate
+
+- The inspected policies do not show broad cross-user SELECT access for enrollments, lesson progress, exam attempts, responses, archived grades, payment-request reads, or notifications.
+- It is not accurate to claim that a teacher identity will have no academy access. Public materials, published courses, and published quick questions remain accessible by design.
+- More importantly, any teacher Auth identity whose profiles row is role = 'student' and approval_status = 'approved' may pass student checks in exam and quick-question RPCs. Do not create or approve teacher profiles with those attributes until a separate, explicit identity-exclusion design is reviewed.
+- No academy policy or RPC was changed. Do not add an institute-teacher exclusion to academy policies without impact analysis and explicit approval, because it could affect existing academy students and live exam workflows.
+
+### Remaining verification
+
+- Inspect EXECUTE grants for each SECURITY DEFINER function and inspect all relevant function definitions, especially is_admin(), exam RPCs, quick-question RPCs, and notification/payment routines.
+- Inspect table-level grants and policies for any omitted academy tables and verify exposed views/materialized views and storage policies separately.
+- Add executable allow/deny tests using separate test identities before any teacher account is activated.
