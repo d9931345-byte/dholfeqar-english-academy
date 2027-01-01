@@ -90,3 +90,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - The teacher portal now displays a correction control only when a record already exists. The teacher must supply a reason; the UI calls `institute_correct_group_attendance_v2` and refreshes the attendance view after success.
 - Review-only dependency: the read RPC and correction RPC must be included together in the consolidated migration, with the v2 attendance table/FK and audit table in place.
 - No SQL was executed and no tests were run, per the agreed deferred test phase. This is branch-only code, not a live feature.
+
+## Student academic profile and subjects — 2027-01-01
+
+- Added review-only `institute_get_my_academic_profile_v2()` returning only the authenticated student's approved membership, application-backed name/school/stage/gender/branch, current class, and active subject/teacher assignments.
+- The RPC is SECURITY DEFINER with an empty search_path, checks `auth.uid()`, filters to the caller's approved student membership and approved application, and grants execution only to authenticated users.
+- Student portal profile and subject cards now use this RPC instead of placeholder text. Subject rows are scoped to the selected latest academic-year membership.
+- The RPC intentionally does not expose home address, student/guardian phone numbers, or raw application JSON.
+- Review-only SQL dependency; not executed. UI is integrated in the feature branch and awaits consolidated migration plus the later comprehensive test phase.
