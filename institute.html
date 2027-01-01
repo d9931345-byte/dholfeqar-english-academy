@@ -147,7 +147,50 @@
             <article><b>المقدمة الافتراضية</b><p>100,000 د.ع وتُحتسب ضمن الاشتراك</p></article>
           </div>
           <p class="small-help">رصيد النقد وMastercard لا يمثل صافي حصة المعهد. الأرصدة الافتتاحية غير مدرجة حتى اعتماد قيد افتتاحي موثق.</p>
-        </section>
+          <section class="teacher-editor" aria-labelledby="monthlyFeeHeading">
+            <h3 id="monthlyFeeHeading">إصدار الاشتراك الشهري</h3>
+            <p class="small-help">إصدار كشف لطالب واحد في كل مرة. يعتمد السعر والمدرسين الفعليين المسجلين لذلك الطالب، ولا يسمح بإصدار الشهر نفسه مرتين.</p>
+            <form id="monthlyFeeForm">
+              <div class="manager-filter-row">
+                <label>الطالب<select id="monthlyFeeMembership" required><option value="">اختر الطالب</option></select></label>
+                <label>الشهر<input id="monthlyFeeMonth" type="month" required></label>
+                <button type="submit" id="generateMonthlyFeeButton">إصدار الكشف</button>
+              </div>
+              <p id="monthlyFeeStatus" class="small-help" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="teacher-editor" aria-labelledby="teacherPayoutHeading">
+            <h3 id="teacherPayoutHeading">صرف مستحقات مدرس</h3>
+            <p class="small-help">يسجل الصرف من مستحقات المدرس المقبوضة فعلياً، ويمنع تجاوز الرصيد المستحق.</p>
+            <form id="teacherPayoutForm">
+              <div class="manager-filter-row">
+                <label>المدرس<select id="payoutTeacher" required><option value="">اختر المدرس</option></select></label>
+                <label>المبلغ بالدينار<input id="payoutAmount" type="number" min="1" step="1" required></label>
+                <label>طريقة الدفع<select id="payoutMethod"><option value="cash">نقداً</option><option value="mastercard">Mastercard</option></select></label>
+                <label id="payoutReferenceWrap" class="hidden">مرجع Mastercard<input id="payoutReference" maxlength="160"></label>
+                <label id="payoutVerifyWrap" class="hidden"><input id="payoutVerified" type="checkbox"> أؤكد التحقق من عملية Mastercard</label>
+                <label>ملاحظات<input id="payoutNotes" maxlength="1000"></label>
+                <button type="submit" id="postTeacherPayoutButton">تسجيل الصرف</button>
+              </div>
+              <p id="teacherPayoutStatus" class="small-help" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="teacher-editor" aria-labelledby="expenseHeading">
+            <h3 id="expenseHeading">تسجيل مصروف تشغيلي</h3>
+            <p class="small-help">يخصم المصروف من حصة المعهد المتاحة فقط، ويتطلب توفر رصيد فعلي في حساب النقد أو Mastercard.</p>
+            <form id="expenseForm">
+              <div class="manager-filter-row">
+                <label>التصنيف<select id="expenseCategory"><option value="gas">غاز</option><option value="electricity">كهرباء</option><option value="generator">مولدة</option><option value="maintenance">صيانة</option><option value="water">ماء</option><option value="cleaning">تنظيف</option><option value="internet">إنترنت</option><option value="stationery">قرطاسية</option><option value="purchases">مشتريات</option><option value="other">أخرى</option></select></label>
+                <label>التفاصيل<input id="expenseDescription" minlength="2" maxlength="1000" required></label>
+                <label>المبلغ بالدينار<input id="expenseAmount" type="number" min="1" step="1" required></label>
+                <label>طريقة الدفع<select id="expenseMethod"><option value="cash">نقداً</option><option value="mastercard">Mastercard</option></select></label>
+                <label id="expenseReferenceWrap" class="hidden">مرجع Mastercard<input id="expenseReference" maxlength="160"></label>
+                <label id="expenseVerifyWrap" class="hidden"><input id="expenseVerified" type="checkbox"> أؤكد التحقق من عملية Mastercard</label>
+                <button type="submit" id="postExpenseButton">تسجيل المصروف</button>
+              </div>
+              <p id="expenseStatus" class="small-help" role="status" aria-live="polite"></p>
+            </form>
+          </section>
 
         <section class="manager-panel hidden" id="panel-receipts">
           <div class="manager-panel-heading"><div><h2>وصولات القبض</h2><p>تسجيل الدفعات الفعلية وإصدار وصل مرقّم قابل للطباعة.</p></div><button type="button" id="refreshReceipts">تحديث الوصولات</button></div>
