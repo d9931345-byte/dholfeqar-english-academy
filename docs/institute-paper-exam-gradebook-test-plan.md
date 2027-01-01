@@ -1,0 +1,54 @@
+# Paper exam gradebook — isolated test plan
+
+Status: test specification only. No database tests have been executed.
+
+## Core workflow
+1. Manager assigns students to a class and one teacher per subject.
+2. Assigned teacher creates a daily or monthly paper exam for that class and subject. Delivery defaults to `paper_in_person`.
+3. Teacher publishes the exam; the eligible student list is frozen.
+4. Teacher marks exam-sitting attendance separately from lesson attendance.
+5. Teacher corrects the physical papers and enters each score in the gradebook.
+6. Student sees only their own published result. A verified guardian sees only linked children's results.
+7. Teacher corrections require a reason and append an audit event. Manager can review the audit and make an authorized correction.
+
+## Role and isolation cases
+- Teacher A can create, publish, read, and grade only Teacher A's assigned class/subject assessments.
+- Teacher A cannot read Teacher B's assessment, roster, scores, attendance, or audit by changing an assessment UUID.
+- Manager can read all assessments/results and the bounded audit for one assessment.
+- Student A sees only Student A's published results; Student B's result never appears in Student A's response.
+- A guardian sees results only for currently verified linked children; revoking a link removes access immediately.
+- Anonymous, pending, suspended, archived, unrelated teachers, and unverified guardians receive no private result data.
+
+## Grade correctness
+- Daily and monthly exam types are accepted; unsupported types are rejected.
+- Scores from 0 through max_score are accepted, including zero.
+- Negative scores, scores above max_score, and nonnumeric values are rejected.
+- A graded result must have a score, grader, and graded timestamp.
+- Absent/excused result states have no score; exam attendance remains a separate field.
+- An absent attendance mark does not automatically write a zero score or change result_status.
+- A paper grade is entered manually after marking; no online test engine or automatic grading is assumed.
+- Re-entering an existing result requires a reason; old/new status and score are retained in the audit.
+- Closed assessments are read-only to teachers; manager correction is reasoned and audited.
+
+## Attendance correctness
+- Publication creates one unmarked attendance row for each frozen roster member.
+- Only the assigned teacher or manager can mark present/absent/excused.
+- Changing an existing attendance mark requires a reason and appends an audit event.
+- Attendance cannot be changed by a student or guardian.
+- Exam attendance does not read from or write to lesson attendance.
+
+## Concurrency and lifecycle
+- Concurrent publication produces one frozen roster, one result row, and one attendance row per eligible student.
+- Concurrent grade corrections serialize and preserve every accepted change in audit.
+- Draft edits do not change a published roster.
+- Cancellation retains roster, attendance, results, and audit for manager review.
+- Student transfers after publication do not rewrite the frozen roster or silently transfer teacher-of-record authority.
+
+## Release blockers
+- Add guardian result reader with live verified-link checks.
+- Add manager-wide result list and student/guardian UI integrations.
+- Build teacher gradebook UI with bulk roster display, per-student score input, save feedback, and correction reason.
+- Confirm teacher-of-record behavior for transfer, account deactivation, and teacher reassignment.
+- Run the full suite with synthetic manager, Teacher A/B, Student A/B, Guardian A/B, and anonymous identities in an isolated database.
+- Inspect function owners, EXECUTE ACLs, RLS bypass, Data API grants, and Supabase security/performance advisors.
+- Do not apply to production, merge, or deploy without explicit approval of the exact reviewed migration.
