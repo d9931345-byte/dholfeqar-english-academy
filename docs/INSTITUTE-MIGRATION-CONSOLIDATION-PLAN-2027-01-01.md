@@ -61,3 +61,10 @@ That legacy registration file is not compatible with the academic/finance RPC se
 ## Scope of this pass
 
 This report documents source collisions and dependency ordering only. It does not create or execute a migration, change production Supabase, merge branches or deploy the institute.
+
+
+## UI-to-schema selection refinements
+
+- The foundation and canonical membership-table definitions were compared after whitespace normalization and match exactly. Keep one copy only; do not replay both.
+- The manager UI currently calls `institute_approve_student_application` / `institute_reject_student_application`; this makes the foundation approval family the appropriate candidate, while the older `institute_approve_application` fragment is not currently called by that UI.
+- The manager UI currently calls `institute_review_guardian_link`, `institute_revoke_guardian_link`, and `institute_list_manager_guardian_links_v2`. The parent UI reads scoped guardian results, fee summary and receipts. This confirms the membership-based `institute_guardian_student_links` model is the intended candidate; the older `institute_guardian_links` table is a competing model and must be excluded pending explicit compatibility evidence.
