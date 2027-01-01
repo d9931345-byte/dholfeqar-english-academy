@@ -134,7 +134,7 @@ declare
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if nullif(btrim(coalesce(p_title,'')),'') is null or char_length(btrim(p_title))>160
-     or p_type not in ('monthly_exam','midterm_exam','final_exam','quiz','homework','oral','participation','other')
+     or p_type is null or p_type not in ('monthly_exam','midterm_exam','final_exam','quiz','homework','oral','participation','other')
      or p_date is null or p_max_score is null or p_max_score<=0
      or char_length(coalesce(p_instructions,''))>2000 then
     raise exception 'Invalid assessment details' using errcode='22023';
@@ -239,7 +239,7 @@ declare
   v_initial_status text;
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
-  if p_new_status not in ('graded','absent','excused') then
+  if p_new_status is null or p_new_status not in ('graded','absent','excused') then
     raise exception 'Status must be graded, absent or excused' using errcode='22023';
   end if;
   if p_feedback_visibility not in ('private','student_and_guardian')
@@ -254,6 +254,9 @@ begin
   if not (select public.institute_assessment_actor_can_manage_v2(v_actor,v_a.teacher_id)) then
     raise exception 'Not authorized for this assessment' using errcode='42501';
   end if;
+  if v_a.status='closed' and not (select public.is_institute_admin()) then
+    raise exception 'Only manager may correct a result after assessment closure' using errcode='42501';
+  end if;
   select * into v_r from public.institute_assessment_results_v2
    where assessment_id=p_assessment_id and student_membership_id=p_student_membership_id
    for update;
@@ -267,11 +270,10 @@ begin
   if v_r.result_status<>'pending' and nullif(btrim(coalesce(p_reason,'')),'') is null then
     raise exception 'Changing an existing result requires a reason' using errcode='22023';
   end if;
-  if v_r.result_status<>'pending' then
-    insert into public.institute_assessment_result_audit_v2
-      (result_id,actor_user_id,old_status,new_status,old_score,new_score,reason)
-    values(v_r.id,v_actor,v_r.result_status,p_new_status,v_r.score,p_score,left(btrim(p_reason),1000));
-  end if;
+  insert into public.institute_assessment_result_audit_v2
+    (result_id,actor_user_id,old_status,new_status,old_score,new_score,reason)
+  values(v_r.id,v_actor,v_r.result_status,p_new_status,v_r.score,p_score,
+    coalesce(nullif(left(btrim(coalesce(p_reason,'')),1000),''),'Initial result entry'));
   update public.institute_assessment_results_v2
      set result_status=p_new_status,score=case when p_new_status='graded' then p_score else null end,
          teacher_feedback=nullif(btrim(coalesce(p_feedback,'')),''),
