@@ -43,6 +43,11 @@ begin
       from public.institute_teacher_accounts a
       join public.institute_teachers t on t.id = a.teacher_id
      where a.user_id = v_actor and a.is_active and t.is_active
+       and exists (
+         select 1 from public.institute_memberships tm
+          where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
+            and tm.membership_type = 'teacher' and tm.status = 'approved'
+       )
   ) into v_is_active_teacher;
 
   if not v_is_manager and not v_is_active_teacher then
@@ -73,6 +78,11 @@ begin
                on t.id = a.teacher_id and t.is_active
             where a.user_id = v_actor and a.is_active
               and a.teacher_id = ss.teacher_id
+              and exists (
+                select 1 from public.institute_memberships tm
+                 where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
+                   and tm.membership_type = 'teacher' and tm.status = 'approved'
+              )
          )
        )
      )
