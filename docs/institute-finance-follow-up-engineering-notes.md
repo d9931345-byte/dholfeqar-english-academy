@@ -65,3 +65,12 @@ All SQL files listed above are review-only. No production SQL, merge, deployment
 - The teacher assigned to a subject receives 60% of that subject's allocated payment; the Institute receives the remaining 40%. Other teachers do not receive a share of unpaid subjects or another teacher's fee item.
 - Added `docs/institute-financial-reversal-design-review.md` describing the share calculation, source-of-truth chain, and safe append-only reversal requirements.
 - The design deliberately does not introduce reversal SQL yet because teacher recovery/offset handling after a payout needs a clear audited workflow.
+
+
+## 2027-01-01 — teacher signed payout acknowledgement workflow
+
+- Added `docs/institute-teacher-payout-acknowledgement-workflow-review.md` after reviewing the existing manager payout handler and print voucher.
+- Identified a sequencing gap: the current browser calls `institute_pay_teacher` first, which posts the payout, and only then prints a paper voucher with a signature line. Therefore the current flow can mark a payout paid before the teacher has signed.
+- Specified a safer two-stage design: manager creates a non-financial draft voucher; teacher signs the printed receipt and dates it; manager confirms the signed receipt; only then does one transaction post payout allocations, ledger outflow, and audit.
+- Drafts must not affect paid totals or teacher remaining balance. Confirmations must be manager-only, idempotent, concurrency-safe, and tied to a unique voucher number. Reprints retain the same number and are visibly marked.
+- This is a design artifact only. Existing payout UI/RPC behavior has not yet been changed; no SQL, tests, merge, or deployment were performed.
