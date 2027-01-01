@@ -130,3 +130,152 @@ commit;
 -- 4. Implement an approval transaction that creates membership from an
 --    approved application; current review UI does not do this yet.
 -- 5. Test policies and constraints using separate test identities.
+
+
+-- Manager-only atomic allocation: class + one teacher per selected subject.
+-- p_subject_assignments format:
+-- [{"subject_id":"uuid","teacher_id":"uuid"}, ...]
+create or replace function public.institute_assign_student(
+  p_membership_id uuid,
+  p_class_id uuid,
+  p_subject_assignments jsonb
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $func$
+declare
+  v_membership public.institute_memberships%rowtype;
+  v_application public.institute_applications%rowtype;
+  v_class public.institute_classes%rowtype;
+  v_item jsonb;
+  v_subject public.institute_subjects%rowtype;
+  v_teacher public.institute_teachers%rowtype;
+  v_current_count integer;
+  v_subject_count integer := 0;
+begin
+  if (select auth.uid()) is null
+     or not (select public.is_institute_admin()) then
+    raise exception 'Only an institute manager may allocate students'
+      using errcode = '42501';
+  end if;
+
+  if jsonb_typeof(p_subject_assignments) <> 'array'
+     or jsonb_array_length(p_subject_assignments) = 0 then
+    raise exception 'At least one subject and teacher assignment is required';
+  end if;
+
+  select * into v_membership
+    from public.institute_memberships
+   where id = p_membership_id
+     and membership_type = 'student'
+     and status = 'approved'
+   for update;
+  if not found then
+    raise exception 'Approved student membership not found';
+  end if;
+
+  select * into v_application
+    from public.institute_applications
+   where id = v_membership.application_id;
+  if not found or v_application.status <> 'approved' then
+    raise exception 'The linked application is not approved';
+  end if;
+
+  select * into v_class
+    from public.institute_classes
+   where id = p_class_id
+     and status = 'active'
+   for update;
+  if not found then
+    raise exception 'Active class not found';
+  end if;
+
+  if v_class.academic_year <> v_membership.academic_year
+     or v_class.stage <> v_application.stage
+     or v_class.gender <> v_application.gender then
+    raise exception 'Class year, stage, or gender does not match the student';
+  end if;
+
+  select count(*) into v_current_count
+    from public.institute_class_assignments a
+   where a.class_id = p_class_id and a.valid_to is null;
+  if v_current_count >= v_class.capacity then
+    raise exception 'Class capacity has been reached';
+  end if;
+
+  if exists (
+    select 1 from public.institute_class_assignments a
+     where a.membership_id = p_membership_id and a.valid_to is null
+  ) then
+    raise exception 'Student already has a current class assignment';
+  end if;
+
+  if exists (
+    select 1
+      from jsonb_array_elements(p_subject_assignments) x
+     group by x->>'subject_id'
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate subject assignment';
+  end if;
+
+  insert into public.institute_class_assignments
+    (membership_id, class_id, assigned_by)
+  values (p_membership_id, p_class_id, (select auth.uid()));
+
+  for v_item in select value from jsonb_array_elements(p_subject_assignments)
+  loop
+    if not (v_item ? 'subject_id' and v_item ? 'teacher_id') then
+      raise exception 'Each subject assignment requires subject_id and teacher_id';
+    end if;
+
+    select * into v_subject
+      from public.institute_subjects
+     where id = (v_item->>'subject_id')::uuid
+       and stage = v_application.stage
+       and is_active;
+    if not found then
+      raise exception 'Subject is not active for this student stage';
+    end if;
+
+    if not exists (
+      select 1
+        from jsonb_array_elements(v_application.subject_choices) choice
+       where choice->>'subject' = v_subject.subject_name
+    ) then
+      raise exception 'Assigned subject was not selected in the application';
+    end if;
+
+    select * into v_teacher
+      from public.institute_teachers
+     where id = (v_item->>'teacher_id')::uuid
+       and subject = v_subject.subject_name
+       and is_active;
+    if not found then
+      raise exception 'Selected teacher is not active for this subject';
+    end if;
+
+    insert into public.institute_student_subjects
+      (membership_id, subject_id, teacher_id, assigned_by)
+    values
+      (p_membership_id, v_subject.id, v_teacher.id, (select auth.uid()));
+
+    v_subject_count := v_subject_count + 1;
+  end loop;
+
+  if v_subject_count <> jsonb_array_length(v_application.subject_choices) then
+    raise exception 'Every subject selected in the application must be assigned exactly once';
+  end if;
+end;
+$func$;
+
+revoke all on function public.institute_assign_student(uuid, uuid, jsonb)
+  from public, anon;
+grant execute on function public.institute_assign_student(uuid, uuid, jsonb)
+  to authenticated;
+
+-- Before production use, test concurrent allocation to the same class and
+-- membership, malformed JSON, teacher inactivity, and stage/gender mismatch.
+-- RLS policies for student/teacher/guardian reads must be designed separately.
