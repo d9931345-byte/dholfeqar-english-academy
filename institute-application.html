@@ -3,81 +3,119 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102746">
-<title>استمارة الطالب | معهد جيل المستقبل</title>
-<link rel="stylesheet" href="institute.css?v=3">
+<title>استمارة التسجيل | معهد جيل المستقبل</title>
+<link rel="stylesheet" href="institute.css?v=5">
 <style>
-.application-shell{max-width:900px;margin:auto;padding:20px 18px 40px}.application-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px}.application-card h2{color:var(--navy);margin:0 0 8px}.application-intro{color:var(--muted);line-height:1.9}.draft-warning{background:#fff8e9;border:1px solid #ead9aa;border-right:4px solid var(--gold);border-radius:12px;padding:14px 16px;line-height:1.8;margin:18px 0}.application-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.application-field{display:flex;flex-direction:column;gap:7px}.application-field.full{grid-column:1/-1}.application-field label{font-size:13px;font-weight:750;color:var(--navy)}.application-field input,.application-field select,.application-field textarea{width:100%;font:inherit;padding:12px;border:1px solid #dce3eb;border-radius:10px;background:#fff;color:var(--ink);min-width:0}.application-field textarea{min-height:90px;resize:vertical}.application-field input:focus,.application-field select:focus,.application-field textarea:focus{outline:2px solid #d8b66d;outline-offset:1px}.application-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.application-actions a{display:inline-block;text-decoration:none;border-radius:10px;padding:12px 16px;font-weight:750}.primary-link{background:var(--navy);color:#fff}.secondary-link{background:#f1f4f7;color:var(--navy)}.application-fieldset{border:0;padding:0;margin:22px 0 0}.application-fieldset legend{font-size:17px;font-weight:800;color:var(--navy);margin-bottom:14px}@media(max-width:600px){.application-shell{padding:14px}.application-card{padding:17px}.application-grid{grid-template-columns:1fr}.application-field.full{grid-column:auto}}
+.application-shell{max-width:900px;margin:auto;padding:20px 18px 40px}.application-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px}.application-card h2{color:var(--navy);margin:0 0 8px}.application-intro{color:var(--muted);line-height:1.9}.notice{border-radius:12px;padding:14px 16px;line-height:1.8;margin:18px 0;background:#eef4fb;border:1px solid #d8e4f1}.notice.error{background:#fff0ef;border-color:#efcfcb}.notice.success{background:#edf8f0;border-color:#cce8d2}.application-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.application-field{display:flex;flex-direction:column;gap:7px}.application-field.full{grid-column:1/-1}.application-field label{font-size:13px;font-weight:750;color:var(--navy)}.application-field input,.application-field select,.application-field textarea{width:100%;font:inherit;padding:12px;border:1px solid #dce3eb;border-radius:10px;background:#fff;color:var(--ink);min-width:0}.application-field textarea{min-height:90px;resize:vertical}.application-fieldset{border:0;padding:0;margin:22px 0 0}.application-fieldset legend{font-size:17px;font-weight:800;color:var(--navy);margin-bottom:14px}.subject-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.subject-option{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid #dce3eb;border-radius:10px}.subject-option input{width:auto}.application-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.application-actions button,.application-actions a{display:inline-block;text-decoration:none;border:0;border-radius:10px;padding:12px 17px;font:inherit;font-weight:750;cursor:pointer}.primary-link{background:var(--navy);color:#fff}.secondary-link{background:#f1f4f7;color:var(--navy)}button:disabled{opacity:.55;cursor:not-allowed}.small-help{font-size:12px;color:var(--muted)}@media(max-width:600px){.application-shell{padding:14px}.application-card{padding:17px}.application-grid,.subject-list{grid-template-columns:1fr}.application-field.full{grid-column:auto}}
 </style>
 </head>
 <body>
 <main class="application-shell">
 <header class="portal-header">
 <a class="back-link" href="institute-portal.html">← بوابة المعهد</a>
-<div class="brand-copy"><span>GEEL AL-MUSTAQBAL INSTITUTE</span><h1>استمارة الطالب</h1></div>
+<div class="brand-copy"><span>GEEL AL-MUSTAQBAL INSTITUTE</span><h1>استمارة التسجيل</h1></div>
 </header>
 <section class="application-card">
 <h2>طلب التسجيل في معهد جيل المستقبل</h2>
-<p class="application-intro">هذه معاينة أولية لحقول الاستمارة. اخترتَ المسار: <strong id="selectedTrack">لم يُحدد بعد</strong>.</p>
-<div class="draft-warning" id="authNotice" role="status">جارٍ التحقق من تسجيل الدخول بحساب المنصة...</div>
-<div class="application-intro" id="authIdentity"></div>
-<form id="institutePreviewForm" autocomplete="off">
+<p class="application-intro">املأ المعلومات بدقة. طلب المعهد مستقل عن عضوية الأكاديمية، ولا يُعدّ الطالب مقبولاً إلا بعد مراجعة الإدارة.</p>
+<div class="notice" id="formNotice" role="status">جارٍ التحقق من تسجيل الدخول...</div>
+<form id="instituteApplicationForm">
 <fieldset class="application-fieldset"><legend>المعلومات الدراسية والشخصية</legend><div class="application-grid">
-<div class="application-field"><label for="fullName">الاسم الرباعي</label><input id="fullName" placeholder="الاسم الكامل"></div>
-<div class="application-field"><label for="school">اسم المدرسة</label><input id="school" placeholder="اسم المدرسة"></div>
-<div class="application-field"><label for="stage">المرحلة الدراسية</label><select id="stage"><option value="">اختر المرحلة</option><option>السادس الإعدادي</option><option>الثالث المتوسط</option></select></div>
-<div class="application-field"><label for="gender">الجنس</label><select id="gender"><option value="">اختر</option><option>بنين</option><option>بنات</option></select></div>
-<div class="application-field"><label for="branch">الفرع (للسادس الإعدادي)</label><select id="branch"><option value="">اختر الفرع</option><option>علمي</option><option>أدبي</option></select></div>
-<div class="application-field"><label for="phone">رقم هاتف الطالب</label><input id="phone" inputmode="tel" placeholder="07xxxxxxxxx"></div>
-<div class="application-field full"><label for="address">عنوان المنزل بالتفصيل</label><textarea id="address" placeholder="المنطقة، الحي، المحلة، الشارع، وأقرب نقطة دالة"></textarea></div>
+<div class="application-field"><label for="studentName">الاسم الرباعي</label><input id="studentName" required minlength="5" maxlength="120" autocomplete="name"></div>
+<div class="application-field"><label for="schoolName">اسم المدرسة</label><input id="schoolName" required maxlength="160"></div>
+<div class="application-field"><label for="stage">المرحلة الدراسية</label><select id="stage" required><option value="">اختر المرحلة</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select></div>
+<div class="application-field"><label for="gender">الجنس</label><select id="gender" required><option value="">اختر</option><option value="boys">بنين</option><option value="girls">بنات</option></select></div>
+<div class="application-field" id="branchField"><label for="branch">الفرع (للسادس الإعدادي)</label><select id="branch"><option value="">اختر الفرع</option><option value="scientific">علمي</option><option value="literary">أدبي</option></select></div>
+<div class="application-field"><label for="studentPhone">رقم هاتف الطالب</label><input id="studentPhone" inputmode="numeric" pattern="07[0-9]{9}" maxlength="11" placeholder="07xxxxxxxxx" required></div>
+<div class="application-field full"><label for="homeAddress">عنوان المنزل بالتفصيل</label><textarea id="homeAddress" required minlength="8" maxlength="500" placeholder="المنطقة، الحي، المحلة، الشارع، وأقرب نقطة دالة"></textarea></div>
 </div></fieldset>
 <fieldset class="application-fieldset"><legend>معلومات ولي الأمر</legend><div class="application-grid">
-<div class="application-field"><label for="guardianName">اسم ولي الأمر</label><input id="guardianName"></div>
-<div class="application-field"><label for="guardianPhone">رقم هاتف ولي الأمر</label><input id="guardianPhone" inputmode="tel" placeholder="07xxxxxxxxx"></div>
+<div class="application-field"><label for="guardianName">اسم ولي الأمر</label><input id="guardianName" required minlength="3" maxlength="120"></div>
+<div class="application-field"><label for="guardianPhone">رقم هاتف ولي الأمر</label><input id="guardianPhone" inputmode="numeric" pattern="07[0-9]{9}" maxlength="11" placeholder="07xxxxxxxxx" required></div>
 </div></fieldset>
-<fieldset class="application-fieldset"><legend>المواد والمدرسون</legend><p class="application-intro">سيُتاح اختيار المواد والمدرس لكل مادة بعد تحميل قائمة المدرسين المعتمدة.</p><div class="application-grid">
-<div class="application-field full"><label for="subjects">المواد المطلوبة (معاينة فقط)</label><textarea id="subjects" placeholder="ستظهر هنا قائمة المواد وخيارات المدرسين لكل مادة بعد تفعيل التسجيل"></textarea></div>
-</div></fieldset>
-<div class="application-actions"><button class="primary-link" id="previewSubmit" type="button" disabled style="border:0;font:inherit;cursor:not-allowed;opacity:.55">إرسال طلب التسجيل</button><a class="secondary-link" id="loginLink" href="index.html#studentLogin">تسجيل الدخول إلى المنصة</a><a class="secondary-link" href="institute-portal.html">العودة إلى بوابة المعهد</a></div>
+<fieldset class="application-fieldset"><legend>المواد المطلوبة والمدرس المفضل</legend>
+<p class="application-intro">اختر مادة واحدة أو أكثر. يمكنك كتابة اسم المدرس الذي تفضله لكل مادة؛ ويظل التوزيع النهائي خاضعاً لتنظيم الإدارة.</p>
+<div class="subject-list" id="subjectList">
+<label class="subject-option"><input type="checkbox" value="اللغة الإنكليزية"> اللغة الإنكليزية</label>
+<label class="subject-option"><input type="checkbox" value="الرياضيات"> الرياضيات</label>
+<label class="subject-option"><input type="checkbox" value="الفيزياء"> الفيزياء</label>
+<label class="subject-option"><input type="checkbox" value="الكيمياء"> الكيمياء</label>
+<label class="subject-option"><input type="checkbox" value="الأحياء"> الأحياء</label>
+<label class="subject-option"><input type="checkbox" value="اللغة العربية"> اللغة العربية</label>
+<label class="subject-option"><input type="checkbox" value="التربية الإسلامية"> التربية الإسلامية</label>
+</div>
+<div class="application-field full" style="margin-top:14px"><label for="preferredTeachers">المدرس المفضل لكل مادة (اختياري)</label><textarea id="preferredTeachers" maxlength="700" placeholder="مثال: الإنكليزي — أ. أحمد؛ الرياضيات — أ. علي"></textarea><span class="small-help">تُراجع الإدارة توفر المدرس وتثبت التوزيع النهائي.</span></div>
+</fieldset>
+<div class="application-actions">
+<button class="primary-link" id="submitApplication" type="submit" disabled>إرسال طلب التسجيل</button>
+<a class="secondary-link" href="institute-portal.html">العودة إلى بوابة المعهد</a>
+</div>
 </form>
 </section>
 <footer>GEEL AL-MUSTAQBAL INSTITUTE · DHOLFEQAR EDUCATIONAL PLATFORM</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const labels={sixth_boys:'السادس الإعدادي — بنين',sixth_girls:'السادس الإعدادي — بنات',third_boys:'الثالث المتوسط — بنين',third_girls:'الثالث المتوسط — بنات'};
-const choice=new URLSearchParams(location.search).get('choice')||'';
-document.getElementById('selectedTrack').textContent=labels[choice]||'لم يُحدد بعد';
-if(choice.startsWith('sixth_'))document.getElementById('stage').value='السادس الإعدادي';
-if(choice.startsWith('third_'))document.getElementById('stage').value='الثالث المتوسط';
-if(choice.endsWith('_boys'))document.getElementById('gender').value='بنين';
-if(choice.endsWith('_girls'))document.getElementById('gender').value='بنات';
-const authNotice=document.getElementById('authNotice');
-const form=document.getElementById('institutePreviewForm');
-const submit=document.getElementById('previewSubmit');
-const loginLink=document.getElementById('loginLink');
-form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);
-(async()=>{
- try{
-  const client=window.supabase.createClient('https://zgaedqrrbneesvlsuylp.supabase.co','sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV');
-  const {data:{session},error}=await client.auth.getSession();
-  if(error)throw error;
-  if(!session?.user){
-   authNotice.textContent='حتى تتابع استمارة المعهد، سجّل الدخول أولاً بحسابك في المنصة. لا تُرسل أي بيانات من هذه الصفحة.';
-   loginLink.classList.remove('hidden');
-   return;
-  }
-  authNotice.textContent='تم التحقق من تسجيل الدخول إلى المنصة. طلب المعهد مستقل تماماً عن عضوية الأكاديمية، ولا يشترط أن يكون الحساب طالباً موافقاً عليه في الأكاديمية.';
-  document.getElementById('authIdentity').textContent='تم التعرف على حساب المنصة. يمكنك متابعة معاينة استمارة المعهد المستقلة.';
-
-  form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=false);
-  submit.disabled=true;
-  loginLink.classList.add('hidden');
- }catch(err){
-  authNotice.textContent='تعذر التحقق من جلسة الدخول حالياً. ارجع إلى المنصة وسجّل الدخول من جديد.';
-  console.error('Institute application auth check failed',err);
- }
+(() => {
+ const SUPABASE_URL='https://zgaedqrrbneesvlsuylp.supabase.co';
+ const SUPABASE_KEY='sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
+ const form=document.getElementById('instituteApplicationForm');
+ const notice=document.getElementById('formNotice');
+ const submit=document.getElementById('submitApplication');
+ const stage=document.getElementById('stage');
+ const branch=document.getElementById('branch');
+ const branchField=document.getElementById('branchField');
+ const choice=new URLSearchParams(location.search).get('choice')||'';
+ const tracks={sixth_boys:['sixth_preparatory','boys'],sixth_girls:['sixth_preparatory','girls'],third_boys:['third_intermediate','boys'],third_girls:['third_intermediate','girls']};
+ if(tracks[choice]){stage.value=tracks[choice][0];document.getElementById('gender').value=tracks[choice][1]}
+ const toggleBranch=()=>{const sixth=stage.value==='sixth_preparatory';branchField.hidden=!sixth;branch.required=sixth;if(!sixth)branch.value=''};
+ stage.addEventListener('change',toggleBranch);toggleBranch();
+ let db=null,user=null;
+ const setNotice=(text,type='')=>{notice.textContent=text;notice.className='notice'+(type?' '+type:'')};
+ const val=id=>document.getElementById(id).value.trim();
+ const digits=s=>s.replace(/\D/g,'');
+ (async()=>{
+  try{
+   if(!window.supabase?.createClient)throw new Error('تعذر تحميل خدمة التسجيل.');
+   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+   const {data,error}=await db.auth.getUser();if(error)throw error;
+   user=data?.user||null;
+   if(!user){setNotice('سجّل الدخول إلى المنصة أولاً، ثم ارجع إلى استمارة المعهد. لم تُرسل أي بيانات.','error');return}
+   setNotice('تم التحقق من حسابك. أكمل الحقول ثم أرسل طلبك إلى إدارة المعهد.');
+   submit.disabled=false;
+  }catch(e){setNotice(e.message||'تعذر التحقق من تسجيل الدخول.','error')}
+ })();
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!user||!db)return;
+  if(!form.reportValidity())return;
+  const subjects=[...document.querySelectorAll('#subjectList input:checked')].map(x=>({subject:x.value,preferred_teacher:null}));
+  if(!subjects.length){setNotice('اختر مادة واحدة على الأقل.','error');return}
+  const preferred=val('preferredTeachers');
+  const payload={
+   user_id:user.id,
+   student_name:val('studentName'),
+   school_name:val('schoolName'),
+   stage:stage.value,
+   gender:document.getElementById('gender').value,
+   branch:stage.value==='sixth_preparatory'?branch.value:null,
+   student_phone:digits(val('studentPhone')),
+   home_address:val('homeAddress'),
+   guardian_name:val('guardianName'),
+   guardian_phone:digits(val('guardianPhone')),
+   subject_choices:subjects.map(x=>({...x,preferred_teacher:preferred||null}))
+  };
+  submit.disabled=true;submit.textContent='جارٍ إرسال الطلب...';
+  try{
+   const {data,error}=await db.from('institute_applications').insert(payload).select('id,status,created_at').single();
+   if(error)throw error;
+   form.reset();toggleBranch();
+   setNotice('تم إرسال طلبك بنجاح. رقم الطلب: '+data.id+' — الحالة: بانتظار موافقة الإدارة.','success');
+  }catch(err){
+   const msg=err?.code==='23505'?'لديك طلب تسجيل قيد المراجعة لهذه السنة بالفعل.':err?.message||'تعذر إرسال الطلب.';
+   setNotice(msg+' إذا استمرت المشكلة، تواصل مع إدارة المعهد.','error');
+  }finally{submit.disabled=false;submit.textContent='إرسال طلب التسجيل'}
+ });
 })();
-form.addEventListener('submit',event=>event.preventDefault());
-submit.addEventListener('click',()=>{authNotice.textContent='إرسال الطلب غير مفعّل بعد. لم يتم حفظ أي بيانات.';});
 </script>
 </body></html>
