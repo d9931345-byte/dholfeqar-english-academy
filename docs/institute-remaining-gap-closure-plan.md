@@ -4,7 +4,7 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 
 ## Latest engineering decisions — 2027-01-01
 - Rejected the single-student-subject assessment draft for release: assessments are class + subject + teacher events and require a frozen student roster at publication. See `docs/institute-group-assessment-model-review.md`.
-- Added a group-based assessment v2 schema and lifecycle RPC review draft: draft save, publication roster snapshot, pending result creation, graded/absent/excused states, audited result changes, close/cancel, and student-only published result reads. This is still review-only and has unresolved guardian/manager/teacher read models and isolated tests.
+- Added a group-based assessment v2 schema and lifecycle RPC review draft. Paper/in-person at the institute is now the default assessment mode; online is optional. Publication creates a frozen roster, pending results, and separate unmarked exam-attendance rows. Teachers record paper marks after grading the physical answer sheets. This is still review-only and has unresolved role-specific read models and isolated tests.
 
 ## Completed in this review batch
 - Added a bounded-date-range timetable v2 read RPC for manager, active assigned teacher, rostered student, and verified guardian.
