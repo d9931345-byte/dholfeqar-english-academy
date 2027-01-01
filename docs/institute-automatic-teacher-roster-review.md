@@ -47,7 +47,7 @@ A student chooses the subjects they want to study and selects a preferred teache
 - The existing `institute_applications.subject_choices` must be validated and stored in a stable structured format. Each selected subject must identify a teacher preference by stable teacher ID, not only free-text teacher name.
 - The current proposed `institute_student_subjects` table is the source of truth for final, current subject-teacher assignments. A row is current when `valid_to IS NULL` and `status = 'active'`.
 - A teacher roster must be queried by the authenticated teacher's explicit account mapping to `institute_teachers.id`, joined to current assignments and approved memberships. Never accept a teacher ID supplied by the browser as proof of identity.
-- The production `institute_teacher_accounts` mapping table already exists. Its live columns are `id`, `teacher_id`, `user_id`, `is_active`, `created_by`, `created_at`, and `updated_at`; authenticated clients currently have SELECT only. The replacement review draft `docs/sql/institute-teacher-identity-roster-review.sql` reconciles this existing table, proposes one-active-mapping-per-user uniqueness, and adds a manager-only linking RPC. It remains unexecuted and must be tested, including mapping deactivation/relink behavior.
+- The production `institute_teacher_accounts` mapping table already exists. Its live columns are `id`, `teacher_id`, `user_id`, `is_active`, `created_by`, `created_at`, and `updated_at`; authenticated clients currently have SELECT only. The review draft `docs/sql/institute-teacher-identity-roster-review.sql` now correctly permits multiple teacher records per Auth user, because one teacher may teach multiple subjects. It blocks duplicate mappings for the same teacher record. It remains unexecuted. Deactivation/reassignment/relink still needs an append-only audit event and a separately reviewed manager-only procedure.
 - The teacher SELECT policy must restrict rows to assignments belonging to the authenticated mapped teacher. The policy must also ensure the linked membership is approved and active.
 - Students can read only their own approved membership and assignments. They cannot write final assignments.
 - Only the institute manager can approve applications, create final assignments, or reassign teachers.
@@ -109,8 +109,8 @@ Operational procedure:
 1. Create or confirm the teacher's ordinary platform login account.
 2. Obtain the account's Auth user UUID from the trusted Supabase Authentication user record (not from a name-only match).
 3. Select the corresponding teacher record in the manager dashboard and enter that UUID.
-4. The unique active indexes reject a second active account for the same teacher or a second active teacher mapping for the same user.
-5. The manager can deactivate a mapping. Deactivation removes the account's teacher access through RLS; it does not delete the teacher record or historical assignments.
+4. The existing unique teacher_id constraint prevents duplicate mapping rows for the same teacher record. One Auth user may legitimately map to several subject-specific teacher records.
+5. Deactivation/reassignment of an existing mapping is not yet implemented as an audited workflow. The existing unique teacher_id constraint means a later INSERT for that teacher record will fail; do not delete and recreate mappings to work around it.
 
 The dashboard checks that the mapping table is available and reports clearly when its migration has not been applied. The form does not create Auth users and cannot recover an unknown UUID. This avoids unsafe matching by display name or phone number.
 
