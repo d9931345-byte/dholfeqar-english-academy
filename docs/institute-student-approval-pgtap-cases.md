@@ -36,3 +36,11 @@ Do not mark any test passed until it has been run and its output recorded.
 24. Manager UI approval calls `institute_approve_student_application`, and rejection calls `institute_reject_student_application`; no direct client UPDATE is used for application decisions.
 
 All cases remain unexecuted specifications until run against an isolated Supabase environment.
+
+
+25. The database accepts exactly four non-empty whitespace-separated name parts, and rejects three or five parts; repeated spaces or tabs between four parts do not change the count.
+26. The browser rejects fewer or more than four name parts with the explicit Arabic validation message before sending the request.
+27. Arabic-Indic and Persian-Indic phone digits pass native form validation, are normalized to ASCII digits, and are then checked against the exact Iraqi 11-digit format; malformed lengths and prefixes are rejected.
+28. The browser submits the normalized four-part name (single spaces between parts), not the original string containing repeated whitespace.
+
+Cases 25–28 are added test requirements only. They have not been executed; do not interpret source review as passing tests.
