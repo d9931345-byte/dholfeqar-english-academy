@@ -46,7 +46,7 @@ begin
   return query
   select s.id, r.student_membership_id, s.session_date,
          s.starts_at, s.ends_at, c.class_name, sub.subject_name,
-         t.full_name, ar.attendance_status, ar.created_at
+         t.full_name, ar.attendance_status, ar.marked_at
     from public.institute_timetable_sessions_v2 s
     join public.institute_timetable_session_students_v2 r
       on r.session_id = s.id
