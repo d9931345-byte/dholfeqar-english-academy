@@ -431,6 +431,67 @@
     await loadManagerMetrics();
   });
 
+
+  const formatIQD = value => new Intl.NumberFormat('ar-IQ', { maximumFractionDigits: 0 }).format(Number(value || 0)) + ' د.ع';
+
+  async function loadFinanceDashboard() {
+    const status = document.getElementById('financeReportStatus');
+    const cards = document.getElementById('financeDashboardCards');
+    if (!db || !status || !cards) return;
+    status.textContent = 'جارٍ تحميل الملخص المالي من قاعدة البيانات...';
+    cards.innerHTML = '';
+    const { data, error } = await db.from('institute_finance_dashboard_v').select('*').single();
+    if (error || !data) {
+      console.error('Institute finance dashboard load failed', error);
+      status.innerHTML = '<b>التقارير المالية غير متاحة حالياً.</b><p>قد تكون جداول المالية أو Views التقارير لم تُفعّل بعد. لم نعرض أرقاماً تجريبية.</p>';
+      return;
+    }
+    const items = [
+      ['إجمالي المقبوضات', data.receipts_iqd],
+      ['المبالغ الموزعة على المستحقات', data.allocated_iqd],
+      ['رصيد الدفعات غير المخصص', data.receipt_credit_unapplied_iqd],
+      ['ديون الطلاب المتبقية', data.student_unpaid_iqd],
+      ['إجمالي حقوق المدرسين', data.teacher_earned_iqd],
+      ['المتبقي للمدرسين', data.teacher_unpaid_iqd],
+      ['حصة المعهد 40%', data.institute_share_iqd],
+      ['المصروفات التشغيلية', data.expenses_iqd],
+      ['الرواتب المدفوعة', data.payroll_paid_iqd],
+      ['صافي حصة المعهد', data.institute_net_share_iqd],
+      ['رصيد النقد', data.cash_balance_iqd],
+      ['رصيد Mastercard', data.mastercard_balance_iqd],
+      ['مجموع رصيد النقد والبطاقة', data.total_cash_and_card_balance_iqd]
+    ];
+    cards.innerHTML = items.map(([label, value]) => '<article><b>' + escapeHtml(label) + '</b><p>' + escapeHtml(formatIQD(value)) + '</p></article>').join('');
+    status.textContent = 'تم تحميل ملخص الحركات المسجلة. عدد وصولات القبض: ' + formatIQD(data.receipt_count).replace(' د.ع','') + '.';
+  }
+
+  async function loadMonthlyFinanceReport() {
+    const status = document.getElementById('monthlyFinanceStatus');
+    const target = document.getElementById('monthlyFinanceTable');
+    if (!db || !status || !target) return;
+    status.textContent = 'جارٍ تحميل التقارير الشهرية...';
+    target.innerHTML = '';
+    const { data, error } = await db.from('institute_finance_monthly_v')
+      .select('month,receipts_iqd,receipt_count,allocated_iqd,teacher_share_iqd,institute_share_iqd,expenses_iqd,payroll_paid_iqd,institute_net_share_iqd,ledger_in_iqd,ledger_out_iqd')
+      .order('month', { ascending: false }).limit(24);
+    if (error) {
+      console.error('Institute monthly finance report load failed', error);
+      status.innerHTML = '<b>التقرير الشهري غير متاح حالياً.</b><p>تأكد من تفعيل Views التقارير وصلاحيات المدير. لم نستخدم بيانات افتراضية.</p>';
+      return;
+    }
+    if (!data?.length) {
+      status.textContent = 'لا توجد حركات مالية مسجلة لعرضها حالياً.';
+      return;
+    }
+    status.textContent = 'آخر ' + data.length + ' شهراً تتوفر عنها حركات مالية.';
+    target.innerHTML = '<div class="table-wrap"><table><thead><tr><th>الشهر</th><th>المقبوضات</th><th>حصة المدرسين</th><th>حصة المعهد</th><th>المصروفات</th><th>الرواتب</th><th>صافي حصة المعهد</th></tr></thead><tbody>' +
+      data.map(row => '<tr><td>' + escapeHtml(String(row.month).slice(0,7)) + '</td><td>' + escapeHtml(formatIQD(row.receipts_iqd)) + '</td><td>' + escapeHtml(formatIQD(row.teacher_share_iqd)) + '</td><td>' + escapeHtml(formatIQD(row.institute_share_iqd)) + '</td><td>' + escapeHtml(formatIQD(row.expenses_iqd)) + '</td><td>' + escapeHtml(formatIQD(row.payroll_paid_iqd)) + '</td><td>' + escapeHtml(formatIQD(row.institute_net_share_iqd)) + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+
+  document.getElementById('refreshFinance')?.addEventListener('click', loadFinanceDashboard);
+  document.getElementById('refreshMonthlyFinance')?.addEventListener('click', loadMonthlyFinanceReport);
+
   async function init() {
     if (!window.supabase?.createClient) { deny('تعذر تحميل خدمة التحقق. أعد تحميل الصفحة.'); return; }
     db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -466,6 +527,8 @@
       if (panel === 'teachers') loadTeachers();
       if (panel === 'academic') loadClasses();
       if (panel === 'overview') loadManagerMetrics();
+      if (panel === 'finance') loadFinanceDashboard();
+      if (panel === 'reports') loadMonthlyFinanceReport();
     });
   });
   loginForm?.addEventListener('submit', async event => {
