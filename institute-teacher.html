@@ -191,6 +191,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const attendanceLabel={unmarked:"لم يسجل",present:"حاضر",absent:"غائب",excused:"معذور"}[row.exam_attendance]||"—";
       return '<article class="teacher-roster-row" data-membership="'+escapeHtml(row.student_membership_id)+'" style="padding:14px 0">'+
         '<b>'+escapeHtml(row.student_name)+'</b><div class="teacher-roster-meta">نتيجة: '+stateLabel+' · حضور الامتحان: '+attendanceLabel+'</div>'+
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">'+
+        '<select class="exam-attendance" '+(locked?'disabled':'')+' style="padding:9px;border:1px solid #cbd6e2;border-radius:9px;font:inherit"><option value="present" '+(row.exam_attendance==="present"?"selected":"")+'>حاضر</option><option value="absent" '+(row.exam_attendance==="absent"?"selected":"")+'>غائب</option><option value="excused" '+(row.exam_attendance==="excused"?"selected":"")+'>معذور</option></select>'+
+        '<button class="attendance-save" type="button" '+(locked?'disabled':'')+' style="padding:9px;border:1px solid #187f82;background:#fff;color:#187f82;font:inherit">حفظ حضور الامتحان</button></div>'+
+        '<input class="attendance-reason" maxlength="1000" placeholder="سبب تعديل الحضور السابق (إن وجد)" '+(locked?'disabled':'')+' style="width:100%;margin-top:7px;padding:9px;border:1px solid #cbd6e2;border-radius:9px;font:inherit"><span class="attendance-save-status" style="font-size:12px;color:#64748b"></span>'+
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">'+
         '<select class="grade-status" '+(locked?'disabled':'')+' style="padding:10px;border:1px solid #cbd6e2;border-radius:9px;font:inherit"><option value="graded" '+(row.result_status==="graded"?"selected":"")+'>مصحح</option><option value="absent" '+(row.result_status==="absent"?"selected":"")+'>غائب</option><option value="excused" '+(row.result_status==="excused"?"selected":"")+'>معذور</option></select>'+
         '<input class="grade-score" type="number" min="0" max="'+Number(assessment.max_score)+'" step="0.25" placeholder="الدرجة من '+Number(assessment.max_score)+'" value="'+escapeHtml(score)+'" '+(locked?'disabled':'')+' style="padding:10px;border:1px solid #cbd6e2;border-radius:9px;font:inherit">'+
@@ -200,6 +204,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         '<button class="grade-save" type="button" '+(locked?'disabled':'')+' style="margin-top:9px;padding:10px 14px;border:0;background:#187f82;color:#fff;font:inherit" >حفظ النتيجة</button><span class="grade-save-status" style="margin-right:9px;font-size:12px;color:#64748b"></span></article>';
     }).join("");
     gradebookRows.querySelectorAll(".teacher-roster-row").forEach(card=>{
+      const attendanceSave=card.querySelector(".attendance-save");
+      attendanceSave.addEventListener("click",async()=>{
+        const out=card.querySelector(".attendance-save-status");
+        attendanceSave.disabled=true;out.textContent="جارٍ حفظ الحضور...";
+        const result=await db.rpc("institute_mark_group_exam_attendance_v2",{
+          p_assessment_id:assessmentId,p_student_membership_id:card.dataset.membership,
+          p_new_status:card.querySelector(".exam-attendance").value,
+          p_reason:card.querySelector(".attendance-reason").value||null
+        });
+        attendanceSave.disabled=false;
+        if(result.error){console.error("Exam attendance save failed",result.error);out.textContent=result.error.message?.includes("requires a reason")?"أدخل سبب تعديل الحضور السابق.":"تعذر حفظ الحضور؛ تحقق من صلاحياتك وحالة الامتحان.";return;}
+        out.textContent="تم حفظ حضور الامتحان.";
+      });
       const save=card.querySelector(".grade-save");
       save.addEventListener("click",async()=>{
         const statusValue=card.querySelector(".grade-status").value;
