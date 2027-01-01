@@ -15,7 +15,7 @@
 <div class="parent-note" id="parentStatus" role="status" aria-live="polite">جارٍ التحقق من جلسة الدخول وروابط الأبناء المعتمدة...</div>
 <section class="parent-layout">
 <aside class="child-list"><h3>أبنائي المرتبطون</h3><div class="child-placeholder" id="parentChildrenStatus">جارٍ تحميل الأبناء...</div><div id="parentChildrenList"></div></aside>
-<div class="child-details"><h3 id="parentSelectedTitle">نتائج الطالب</h3><h3 style="margin-top:18px">الجدول الدراسي</h3><p class="parent-note" id="parentTimetableStatus">اختر أحد الأبناء لعرض جدوله.</p><div id="parentTimetableList"></div><p class="parent-note" id="parentResultsStatus">اختر أحد الأبناء المرتبطين لعرض نتائجه المنشورة.</p><div id="parentResultsList"></div><h3 style="margin-top:22px">الحضور والغياب</h3><p class="parent-note" id="parentAttendanceStatus">اختر أحد الأبناء لعرض سجل الحضور.</p><div id="parentAttendanceList"></div><h3 style="margin-top:22px">ملاحظات المدرسين</h3><p class="parent-note" id="parentNotesStatus">تظهر الملاحظات التي سمح المدرس بمشاركتها مع ولي الأمر فقط.</p><div id="parentNotesList"></div></div>
+<div class="child-details"><h3 id="parentSelectedTitle">نتائج الطالب</h3><h3 style="margin-top:18px">الجدول الدراسي</h3><p class="parent-note" id="parentTimetableStatus">اختر أحد الأبناء لعرض جدوله.</p><div id="parentTimetableList"></div><p class="parent-note" id="parentResultsStatus">اختر أحد الأبناء المرتبطين لعرض نتائجه المنشورة.</p><div id="parentResultsList"></div><h3 style="margin-top:22px">الحضور والغياب</h3><p class="parent-note" id="parentAttendanceStatus">اختر أحد الأبناء لعرض سجل الحضور.</p><div id="parentAttendanceList"></div><h3 style="margin-top:22px">الأقساط والكشف المالي</h3><p class="parent-note" id="parentFinanceStatus">اختر أحد الأبناء لعرض كشفه المالي.</p><div id="parentFinanceList"></div><h3 style="margin-top:22px">الوصولات</h3><div id="parentReceiptsList"></div><h3 style="margin-top:22px">ملاحظات المدرسين</h3><p class="parent-note" id="parentNotesStatus">تظهر الملاحظات التي سمح المدرس بمشاركتها مع ولي الأمر فقط.</p><div id="parentNotesList"></div></div>
 </section>
 
 </main><footer>GEEL AL-MUSTAQBAL INSTITUTE · PARENT PORTAL</footer>
@@ -36,20 +36,24 @@ document.addEventListener("DOMContentLoaded",async()=>{
   childrenStatus.textContent="اختر الابن أو الابنة:";
   childrenList.innerHTML=children.map(c=>'<button type="button" data-child="'+esc(c.student_membership_id)+'" data-name="'+esc(c.student_name)+'" style="display:block;width:100%;text-align:right;margin-top:8px;padding:12px;border:1px solid #dce5ed;border-radius:10px;background:#f8fafc;color:#173b5d;font:inherit"><b>'+esc(c.student_name)+'</b><small style="display:block;color:#77869a;margin-top:4px">'+(c.stage==="sixth_preparatory"?"السادس الإعدادي":c.stage==="third_intermediate"?"الثالث المتوسط":"")+' · '+esc(c.academic_year)+'</small></button>').join("");
   const timetableStatus=document.getElementById("parentTimetableStatus"),timetableList=document.getElementById("parentTimetableList");
+  const financeStatus=document.getElementById("parentFinanceStatus"),financeList=document.getElementById("parentFinanceList"),receiptsList=document.getElementById("parentReceiptsList");
   const attendanceStatus=document.getElementById("parentAttendanceStatus"),attendanceList=document.getElementById("parentAttendanceList"),notesStatus=document.getElementById("parentNotesStatus"),notesList=document.getElementById("parentNotesList");
   const localDate=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10);};
   async function loadResults(childId,childName){
     title.textContent="ملف: "+childName;
     timetableStatus.textContent="جارٍ تحميل الجدول الدراسي...";timetableList.innerHTML="";
+    financeStatus.textContent="جارٍ تحميل الكشف المالي...";financeList.innerHTML="";receiptsList.innerHTML="";
     resultsStatus.textContent="جارٍ تحميل النتائج المنشورة...";resultsList.innerHTML="";
     attendanceStatus.textContent="جارٍ تحميل سجل الحضور...";attendanceList.innerHTML="";
     notesStatus.textContent="جارٍ تحميل الملاحظات المسموح بعرضها...";notesList.innerHTML="";
     const now=new Date(),to=localDate(now),from=localDate(new Date(now.getTime()-92*86400000));
-    const [timetable,results,attendance,notes]=await Promise.all([
+    const [timetable,results,attendance,notes,finance,receipts]=await Promise.all([
       db.rpc("institute_list_timetable_v2",{p_from_date:from,p_to_date:localDate(new Date(now.getTime()+30*86400000)),p_class_id:null,p_student_membership_id:childId}),
       db.rpc("institute_list_guardian_group_results_v2",{p_student_membership_id:childId,p_from:from,p_to:to}),
       db.rpc("institute_list_group_attendance_v2",{p_from_date:from,p_to_date:to,p_class_id:null,p_student_membership_id:childId}),
-      db.rpc("institute_list_student_notes_v2",{p_student_membership_id:childId})
+      db.rpc("institute_list_student_notes_v2",{p_student_membership_id:childId}),
+      db.rpc("institute_list_guardian_fee_summary_v2",{p_student_membership_id:childId}),
+      db.rpc("institute_list_guardian_receipts_v2",{p_student_membership_id:childId,p_limit:50})
     ]);
     if(timetable.error){console.error("Guardian timetable load failed",timetable.error);timetableStatus.textContent="الجدول الدراسي غير متاح حالياً.";}
     else if(!timetable.data?.length){timetableStatus.textContent="لا توجد محاضرات مجدولة لهذا الطالب ضمن الفترة المحددة.";}
@@ -60,6 +64,16 @@ document.addEventListener("DOMContentLoaded",async()=>{
     if(attendance.error){console.error("Guardian attendance load failed",attendance.error);attendanceStatus.textContent="سجل الحضور غير متاح حالياً.";}
     else if(!attendance.data?.length){attendanceStatus.textContent="لا توجد محاضرات مسجلة ضمن هذه الفترة.";}
     else{attendanceStatus.textContent="عدد سجلات المحاضرات: "+attendance.data.length;attendanceList.innerHTML=attendance.data.map(row=>{const state={present:"حاضر",absent:"غائب",late:"متأخر",excused:"بعذر"}[row.attendance_status]||(row.attendance_status?"غير محدد":"لم يسجل المدرس الحضور بعد");return '<article class="parent-module" style="margin:8px 0"><b>'+esc(row.subject_name)+'</b><p>'+esc(row.session_date)+' · '+esc(row.class_name)+' · '+esc(row.teacher_name)+'</p><p>الحالة: '+state+'</p></article>';}).join("");}
+    if(finance.error){console.error("Guardian finance load failed",finance.error);financeStatus.textContent="الكشف المالي غير متاح حالياً.";}
+    else if(!finance.data?.length){financeStatus.textContent="لا توجد كشوف شهرية صادرة لهذا الطالب حالياً.";}
+    else{
+      const rows=finance.data, due=rows.reduce((n,x)=>n+Number(x.total_due_iqd||0),0), paid=rows.reduce((n,x)=>n+Number(x.paid_iqd||0),0), remaining=rows.reduce((n,x)=>n+Number(x.remaining_due_iqd||0),0), credit=Number(rows[0]?.available_credit_iqd||0);
+      financeStatus.textContent="الكشف المالي للعضوية المختارة فقط.";
+      financeList.innerHTML='<div class="parent-modules"><article class="parent-module"><b>إجمالي الاستحقاق</b><p>'+esc(due.toLocaleString("ar-IQ"))+' د.ع</p></article><article class="parent-module"><b>المدفوع</b><p>'+esc(paid.toLocaleString("ar-IQ"))+' د.ع</p></article><article class="parent-module"><b>المتبقي</b><p>'+esc(remaining.toLocaleString("ar-IQ"))+' د.ع</p></article><article class="parent-module"><b>الرصيد الدائن</b><p>'+esc(credit.toLocaleString("ar-IQ"))+' د.ع</p></article></div><div style="overflow:auto;margin-top:10px"><table><thead><tr><th>الشهر</th><th>الاستحقاق</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(String(x.fee_month).slice(0,7))+'</td><td>'+esc(Number(x.total_due_iqd).toLocaleString("ar-IQ"))+'</td><td>'+esc(Number(x.paid_iqd).toLocaleString("ar-IQ"))+'</td><td>'+esc(Number(x.remaining_due_iqd).toLocaleString("ar-IQ"))+'</td></tr>').join("")+'</tbody></table></div>';
+    }
+    if(receipts.error){console.error("Guardian receipts load failed",receipts.error);receiptsList.textContent="تعذر تحميل الوصولات حالياً.";}
+    else if(!receipts.data?.length){receiptsList.textContent="لا توجد وصولات مسجلة لهذا الطالب حالياً.";}
+    else{receiptsList.innerHTML=receipts.data.map(x=>'<article class="parent-module" style="margin:8px 0"><b>وصل رقم '+esc(x.receipt_number)+'</b><p>'+esc(Number(x.amount_iqd).toLocaleString("ar-IQ"))+' د.ع · '+(x.payment_method==="cash"?"نقداً":"Mastercard")+'</p><small>'+esc(new Date(x.received_at).toLocaleString("ar-IQ"))+'</small>'+(x.external_reference?'<p>رقم المرجع: '+esc(x.external_reference)+'</p>':'')+'</article>').join("");}
     if(notes.error){console.error("Guardian notes load failed",notes.error);notesStatus.textContent="ملاحظات المتابعة غير متاحة حالياً.";}
     else if(!notes.data?.length){notesStatus.textContent="لا توجد ملاحظات مشاركة مع ولي الأمر حالياً.";}
     else{notesStatus.textContent="عدد الملاحظات: "+notes.data.length;notesList.innerHTML=notes.data.map(row=>'<article class="parent-module" style="margin:8px 0"><b>'+esc(row.subject_name)+'</b><p>'+esc(row.note_text)+'</p><small>'+esc(new Date(row.created_at).toLocaleString("ar-IQ"))+'</small></article>').join("");}
