@@ -39,7 +39,16 @@ drop policy if exists institute_teacher_accounts_read_own
   on public.institute_teacher_accounts;
 create policy institute_teacher_accounts_read_own
   on public.institute_teacher_accounts for select to authenticated
-  using (user_id = (select auth.uid()) and is_active);
+  using (
+    user_id = (select auth.uid())
+    and is_active
+    and exists (
+      select 1
+        from public.institute_teachers t
+       where t.id = institute_teacher_accounts.teacher_id
+         and t.is_active
+    )
+  );
 
 -- Helper checks a teacher's identity against the mapping table.
 -- SECURITY INVOKER is intentional: the caller must have SELECT on their own
