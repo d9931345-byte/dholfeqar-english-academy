@@ -24,7 +24,9 @@ create unique index if not exists institute_teacher_accounts_one_active_user
 
 alter table public.institute_teacher_accounts enable row level security;
 revoke all on public.institute_teacher_accounts from public, anon, authenticated;
-grant select on public.institute_teacher_accounts to authenticated;
+-- Client writes are permitted only through the manager RLS policy below.
+-- Teachers and ordinary authenticated users still cannot write any row.
+grant select, insert, update, delete on public.institute_teacher_accounts to authenticated;
 
 drop policy if exists institute_teacher_accounts_manager_all
   on public.institute_teacher_accounts;
