@@ -94,14 +94,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   else{
     const items=timetableResult.data||[];
     timetableStatus.textContent=items.length?"عدد المحاضرات: "+items.length:"لا توجد محاضرات مجدولة ضمن هذه الفترة.";
-    timetableList.innerHTML=items.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name||"المادة")+'</b><p>'+escapeHtml(x.class_name||"الشعبة")+' · '+escapeHtml(x.session_date||x.starts_at||"")+'</p><p>'+escapeHtml(x.starts_at||"")+' · '+escapeHtml(x.room_label||"لم تحدد القاعة")+'</p></article>').join("");
+    timetableList.innerHTML=items.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name||"المادة")+'</b><p>'+escapeHtml(x.class_name||"الشعبة")+' · '+escapeHtml(x.session_date||x.starts_at||"")+'</p><p>'+escapeHtml(x.starts_at?new Date(x.starts_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' · '+escapeHtml(x.room_label||"لم تحدد القاعة")+'</p></article>').join("");
   }
   const attendanceStatus=document.getElementById("studentAttendanceStatus"), attendanceList=document.getElementById("studentAttendanceList");
   if(attendanceResult.error){attendanceStatus.textContent="سجل الحضور غير متاح حالياً.";}
   else{
     const items=attendanceResult.data||[];
     attendanceStatus.textContent=items.length?"عدد سجلات المحاضرات: "+items.length:"لا توجد سجلات حضور مدخلة ضمن هذه الفترة.";
-    attendanceList.innerHTML=items.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name||"المادة")+'</b><p>'+escapeHtml(x.session_date||x.attendance_date||"")+' · '+escapeHtml(x.class_name||"الشعبة")+'</p><p>'+({present:"حاضر",absent:"غائب",late:"متأخر",excused:"معذور"}[x.status]||"لم تسجل الحالة")+'</p></article>').join("");
+    attendanceList.innerHTML=items.map(x=>'<article class="teacher-roster-row"><b>'+escapeHtml(x.subject_name||"المادة")+'</b><p>'+escapeHtml(x.session_date||x.attendance_date||"")+' · '+escapeHtml(x.class_name||"الشعبة")+'</p><p>'+({present:"حاضر",absent:"غائب",late:"متأخر",excused:"معذور"}[x.attendance_status]||(x.attendance_status===null?"لم تسجل الحالة":x.attendance_status))+'</p></article>').join("");
   }
   const notesStatus=document.getElementById("studentNotesStatus"), notesList=document.getElementById("studentNotesList");
   if(notesResult.error){notesStatus.textContent="ملاحظات المدرسين غير متاحة حالياً.";}
