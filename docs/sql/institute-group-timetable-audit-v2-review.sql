@@ -1,7 +1,8 @@
 -- REVIEW ONLY — DO NOT APPLY TO PRODUCTION.
 -- Append-only manager audit for group timetable v2 reschedule/cancellation.
--- Depends on institute-group-timetable-v2-review.sql and
--- institute-group-timetable-lifecycle-v2-review.sql.
+-- Depends on institute-group-timetable-v2-review.sql. This file is the sole
+-- authoritative definition of update/cancel RPCs because it writes the
+-- append-only audit record atomically with each timetable change.
 
 begin;
 
