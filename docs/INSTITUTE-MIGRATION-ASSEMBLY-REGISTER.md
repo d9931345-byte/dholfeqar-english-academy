@@ -104,3 +104,30 @@ The full source definitions were inspected for the finance table foundation, rec
 ### Finance readiness boundary
 
 The finance source set is **not ready for a final migration candidate** until the above dependencies and gaps are resolved. The currently supported design is flexible IQD installments, FIFO allocation, student credit retention, manual cash/Mastercard verification, 60/40 earnings, Institute-only expense/payroll spending, and signed teacher payout acknowledgement. Credit application is drafted in the monthly-fee generation RPC and remains subject to static reconciliation and later tests; reversal/pending settlement and opening balances remain unresolved implementation work. The reporting-view source has been located and is awaiting dependency/security reconciliation. All tests remain deferred to the single comprehensive final test phase requested by the manager.
+
+
+## Portal-to-RPC static integration review
+
+The manager, teacher, student and guardian HTML/JS sources were scanned for Supabase RPC calls and page navigation. This is source inspection only; no browser or database test was run.
+
+### Confirmed portal contracts in source
+
+- Manager UI calls the application approval/rejection, class, teacher-account, guardian-link, assessment, receipt, expense, payroll and signed teacher-payout RPC families.
+- Teacher UI calls timetable, lesson attendance, attendance correction, teacher notes, assessments/results, teacher finance self-read and payout-history self-read.
+- Student UI calls academic profile, timetable, lesson attendance, published assessment list and shareable teacher notes.
+- Guardian UI calls verified-child listing, timetable, attendance, published results, fee summary, receipt history and shareable notes.
+
+### Navigation issue to resolve
+
+- The teacher portal currently contains a direct link to `institute.html`, which is the manager portal. That can expose an inappropriate route in the teacher experience even if manager RPCs are separately protected. Replace it with a neutral institute portal/back destination (`institute-portal.html`) after confirming the desired navigation and preserve session behavior. The route must not be treated as an authorization control; every manager RPC remains manager-only.
+
+### RPC inventory gaps to reconcile
+
+- Guardian UI calls `institute_list_guardian_group_results_v2` and `institute_list_my_verified_children_v2`. The first targeted SQL sources inspected so far expose guardian finance, notes, timetable and attendance RPCs, but these two exact definitions have not yet been located in the authoritative candidate inventory. Search the full SQL directory and reconcile exact signatures/return columns before release.
+- The manager and teacher assessment UI RPC names must each be matched to one authoritative function definition in the consolidated SQL. Do not infer that the assessment v2 source covers every reader/writer solely from its filename.
+- The browser call `institute_list_manager_teacher_payout_vouchers_v2` must be matched to its exact definition and output shape, including status and voucher identity, before the payout screen is declared integrated.
+- Check every browser RPC against exact argument names and return fields, not just function-name presence. Any mismatch is a release blocker.
+
+### Security boundary
+
+The portal pages are navigation and presentation only. They do not establish role authority. Manager, teacher, student and guardian authorization must be enforced in the SQL RPC on every call, with verified active membership/teacher mapping/guardian link checks. Direct links and hidden buttons are not security controls.
