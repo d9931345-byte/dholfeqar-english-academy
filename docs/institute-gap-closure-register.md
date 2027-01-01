@@ -57,7 +57,7 @@ The repository contains the four Institute page shells, student and teacher entr
 | Manager | Application and teacher-request sections exist; several modules target future tables | Connect every module only after schema/RLS and test pass |
 | Teacher | Login and first-password-change flow exist; roster/finance query proposed views; other modules are placeholders | Live scoped roster, timetable, attendance, assessments, notes and finance |
 | Student | Membership and finance queries exist; profile, subjects, class, attendance, grades are placeholders | Live own-membership view and all academic modules |
-| Parent | Static placeholder; no authenticated child data | Guardian auth, verified links, scoped read views, then UI |
+| Parent | Authenticated verified-child list and published results; attendance and shareable notes panels now call scoped RPCs | Still needs guardian timetable/finance/receipt read models, parent-specific end-to-end integration, and backend consolidation |
 | Portal | Student and teacher routes exist; parent route intentionally absent | Add parent entry after backend security is ready |
 
 ## Financial invariants to preserve
@@ -69,6 +69,6 @@ The repository contains the four Institute page shells, student and teacher entr
 - Default teacher salary is 250,000 IQD and manager-adjustable; historical payroll snapshots must not be rewritten.
 - No payment gateway is assumed.
 
-## Release decision
+## Latest branch-only work — 2027-01-01\n\n- Added `docs/institute-group-assessments-security-pgtap-spec.md` covering synthetic role fixtures, teacher-of-record transfer behavior, grade/attendance audit, guardian privacy, and RPC hardening. It is a specification only; execution is deferred to the project-wide test phase at the owner's request.\n- Added `docs/sql/institute-group-timetable-audit-v2-review.sql`: reschedule/cancel operations append audit events in the same transaction, with manager-only bounded audit reader. Review-only SQL; no database execution.\n- Extended `institute-parent.html` with child-specific attendance and shareable teacher-note panels using `institute_list_group_attendance_v2` and `institute_list_student_notes_v2`, alongside the existing published-results view. These panels depend on the review RPCs being consolidated and deployed later; they are not live-ready today.\n\n## Release decision
 
 The Institute is not yet production-ready. The work may continue on this branch, but no SQL is run against the production Supabase project, no merge to `main`, and no production deploy occurs until the exact migration and test evidence are reviewed and explicitly approved.
