@@ -74,25 +74,22 @@
     }));
   }
 
-  const TEACHERS_STORAGE_KEY = 'geel_al mustaqbal_teacher_preview_v1'.replaceAll(' ', '');
   const allowedSubjects = ['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
-
-  function readPreviewTeachers() {
-    try {
-      const value = JSON.parse(localStorage.getItem(TEACHERS_STORAGE_KEY) || '[]');
-      return Array.isArray(value) ? value : [];
-    } catch { return []; }
-  }
-  function savePreviewTeachers(rows) {
-    localStorage.setItem(TEACHERS_STORAGE_KEY, JSON.stringify(rows));
-  }
 
   async function loadTeachers() {
     const target = document.getElementById('teacherDirectoryList');
-    if (!target) return;
-    const data = readPreviewTeachers().sort((a,b) => a.subject.localeCompare(b.subject, 'ar') || a.full_name.localeCompare(b.full_name, 'ar'));
-    if (!data.length) {
-      target.innerHTML = '<div class="manager-empty"><b>لم تتم إضافة مدرسين بعد</b><p>أضف أول مدرس من النموذج أعلاه، وستظهر المواد وأسماء مدرسيها هنا.</p></div>';
+    if (!target || !db) return;
+    target.innerHTML = '<div class="manager-empty"><b>جارٍ تحميل المدرسين من قاعدة البيانات...</b></div>';
+    const { data, error } = await db.from('institute_teachers')
+      .select('id,full_name,subject,is_active,created_at,updated_at')
+      .order('subject', { ascending: true }).order('full_name', { ascending: true });
+    if (error) {
+      console.error('Institute teachers load failed', error);
+      target.innerHTML = '<div class="manager-empty"><b>تعذر تحميل المدرسين</b><p>تحقق من الاتصال والصلاحيات ثم أعد المحاولة.</p></div>';
+      return;
+    }
+    if (!data?.length) {
+      target.innerHTML = '<div class="manager-empty"><b>لا يوجد مدرسون مضافون بعد</b><p>استخدم النموذج أعلاه لإضافة أول مدرس.</p></div>';
       return;
     }
     target.innerHTML = data.map(t => `<article class="manager-application-card">
@@ -104,54 +101,100 @@
       </div>
     </article>`).join('');
 
-    target.querySelectorAll('[data-edit-teacher]').forEach(button => button.addEventListener('click', () => {
-      const rows = readPreviewTeachers();
-      const teacher = rows.find(x => x.id === button.dataset.editTeacher);
+    target.querySelectorAll('[data-edit-teacher]').forEach(button => button.addEventListener('click', async () => {
+      const teacher = data.find(x => x.id === button.dataset.editTeacher);
       if (!teacher) return;
       const name = prompt('اسم المدرس:', teacher.full_name);
       if (name === null) return;
-      const subject = prompt('المادة:\n' + allowedSubjects.join('، '), teacher.subject);
+      const subject = prompt('اكتب المادة كما تظهر بالقائمة:\\n' + allowedSubjects.join('، '), teacher.subject);
       if (subject === null) return;
-      if (!name.trim() || !allowedSubjects.includes(subject.trim())) { alert('تحقق من الاسم واختر مادة من القائمة المعتمدة.'); return; }
-      teacher.full_name = name.trim();
-      teacher.subject = subject.trim();
-      savePreviewTeachers(rows);
-      loadTeachers();
+      if (name.trim().length < 3 || !allowedSubjects.includes(subject.trim())) {
+        alert('تحقق من الاسم واختر مادة من القائمة المعتمدة.');
+        return;
+      }
+      button.disabled = true;
+      const { error: updateError } = await db.from('institute_teachers')
+        .update({ full_name: name.trim(), subject: subject.trim(), updated_at: new Date().toISOString() })
+        .eq('id', teacher.id);
+      if (updateError) {
+        console.error('Teacher update failed', updateError);
+        alert('تعذر حفظ التعديل.');
+        button.disabled = false;
+        return;
+      }
+      await loadTeachers();
+      await loadManagerMetrics();
     }));
-    target.querySelectorAll('[data-toggle-teacher]').forEach(button => button.addEventListener('click', () => {
-      const rows = readPreviewTeachers();
-      const teacher = rows.find(x => x.id === button.dataset.toggleTeacher);
+
+    target.querySelectorAll('[data-toggle-teacher]').forEach(button => button.addEventListener('click', async () => {
+      const teacher = data.find(x => x.id === button.dataset.toggleTeacher);
       if (!teacher) return;
-      teacher.is_active = !teacher.is_active;
-      savePreviewTeachers(rows);
-      loadTeachers();
+      button.disabled = true;
+      const { error: updateError } = await db.from('institute_teachers')
+        .update({ is_active: !teacher.is_active, updated_at: new Date().toISOString() })
+        .eq('id', teacher.id);
+      if (updateError) {
+        console.error('Teacher status update failed', updateError);
+        alert('تعذر تغيير حالة المدرس.');
+        button.disabled = false;
+        return;
+      }
+      await loadTeachers();
+      await loadManagerMetrics();
     }));
-    target.querySelectorAll('[data-delete-teacher]').forEach(button => button.addEventListener('click', () => {
-      if (!confirm('حذف هذا المدرس من قائمة المعاينة؟')) return;
-      savePreviewTeachers(readPreviewTeachers().filter(x => x.id !== button.dataset.deleteTeacher));
-      loadTeachers();
+
+    target.querySelectorAll('[data-delete-teacher]').forEach(button => button.addEventListener('click', async () => {
+      const teacher = data.find(x => x.id === button.dataset.deleteTeacher);
+      if (!teacher || !confirm('حذف المدرس من قائمة المعهد؟ سيؤدي ذلك إلى إزالة سجله من هذه القائمة.')) return;
+      button.disabled = true;
+      const { error: deleteError } = await db.from('institute_teachers').delete().eq('id', teacher.id);
+      if (deleteError) {
+        console.error('Teacher delete failed', deleteError);
+        alert('تعذر حذف المدرس.');
+        button.disabled = false;
+        return;
+      }
+      await loadTeachers();
+      await loadManagerMetrics();
     }));
   }
 
-  document.getElementById('teacherEditor')?.addEventListener('submit', event => {
+  async function loadManagerMetrics() {
+    if (!db) return;
+    const [pending, approved, teachers, receipts] = await Promise.all([
+      db.from('institute_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      db.from('institute_applications').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+      db.from('institute_teachers').select('id', { count: 'exact', head: true }).eq('is_active', true)
+    ]);
+    const cards = document.querySelectorAll('.manager-metrics article');
+    if (cards[0]) cards[0].querySelector('b').textContent = pending.error ? '—' : String(pending.count ?? 0);
+    if (cards[0]) cards[0].querySelector('small').textContent = pending.error ? 'تعذر تحميل العدد' : 'طلبات بانتظار المراجعة';
+    if (cards[1]) cards[1].querySelector('b').textContent = approved.error ? '—' : String(approved.count ?? 0);
+    if (cards[1]) cards[1].querySelector('small').textContent = approved.error ? 'تعذر تحميل العدد' : 'طلبات مقبولة';
+    if (cards[2]) cards[2].querySelector('b').textContent = teachers.error ? '—' : String(teachers.count ?? 0);
+    if (cards[2]) cards[2].querySelector('small').textContent = teachers.error ? 'تعذر تحميل العدد' : 'مدرسون نشطون';
+  }
+
+  document.getElementById('teacherEditor')?.addEventListener('submit', async event => {
     event.preventDefault();
     const name = document.getElementById('teacherName').value.trim();
     const subject = document.getElementById('teacherSubject').value;
-    if (!name || !allowedSubjects.includes(subject)) return;
-    const rows = readPreviewTeachers();
-    if (rows.some(x => x.full_name.toLocaleLowerCase() === name.toLocaleLowerCase() && x.subject === subject)) {
-      alert('هذا المدرس مضاف مسبقاً لهذه المادة.');
-      return;
-    }
-    rows.push({ id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), full_name: name, subject, is_active: true });
-    try {
-      savePreviewTeachers(rows);
-    } catch {
-      alert('تعذر حفظ بيانات المعاينة على هذا الجهاز.');
+    const saveButton = document.getElementById('saveTeacher');
+    if (!name || !allowedSubjects.includes(subject) || !db) return;
+    saveButton.disabled = true;
+    const { error } = await db.from('institute_teachers').insert({
+      full_name: name, subject, is_active: true
+    });
+    if (error) {
+      console.error('Teacher insert failed', error);
+      alert(error.code === '23505' ? 'هذا المدرس مضاف مسبقاً لهذه المادة.' : 'تعذرت إضافة المدرس. حاول مرة أخرى.');
+      saveButton.disabled = false;
       return;
     }
     event.target.reset();
-    loadTeachers();
+    saveButton.disabled = false;
+    await loadTeachers();
+    await loadManagerMetrics();
   });
 
   async function init() {
@@ -175,6 +218,7 @@
     allow();
     await loadApplications();
     await loadTeachers();
+    await loadManagerMetrics();
   }
 
   document.querySelectorAll('[data-panel], [data-open-panel]').forEach(button => {
@@ -184,6 +228,7 @@
       document.querySelectorAll('.manager-nav-item').forEach(item => item.classList.toggle('active', item.dataset.panel === panel));
       if (panel === 'applications') loadApplications();
       if (panel === 'teachers') loadTeachers();
+      if (panel === 'overview') loadManagerMetrics();
     });
   });
   loginForm?.addEventListener('submit', async event => {
@@ -214,6 +259,13 @@
     allow();
     await loadApplications();
     await loadTeachers();
+    await loadManagerMetrics();
+  });
+
+  document.getElementById('managerLogoutButton')?.addEventListener('click', async () => {
+    if (!confirm('تسجيل الخروج من لوحة مدير المعهد؟')) return;
+    await db.auth.signOut();
+    window.location.reload();
   });
 
   init().catch(error => { console.error('Institute access initialization failed', error); deny('تعذر التحقق من صلاحية الدخول حالياً.'); });
