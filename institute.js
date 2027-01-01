@@ -68,8 +68,48 @@
         return;
       }
       await loadApplications();
+    await loadTeachers();
     }));
   }
+
+  async function loadTeachers() {
+    const target = document.getElementById('teacherDirectoryList');
+    if (!target || !db) return;
+    const { data, error } = await db.from('institute_teachers').select('id,full_name,subject,is_active').order('subject').order('full_name');
+    if (error) { target.innerHTML = '<b>تعذر تحميل قائمة المدرسين.</b>'; console.error(error); return; }
+    if (!data?.length) { target.innerHTML = '<b>لم تتم إضافة مدرسين بعد.</b><p>ابدأ بإضافة أسماء الكادر والمواد التي يدرّسونها.</p>'; return; }
+    target.innerHTML = data.map(t => '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>'+escapeHtml(t.full_name)+'</h3><p>'+escapeHtml(t.subject)+'</p></div><span class="manager-tag">'+(t.is_active?'يظهر في الاستمارة':'متوقف')+'</span></div><div class="application-review-actions"><button type="button" data-edit-teacher="'+t.id+'">تعديل</button><button type="button" data-toggle-teacher="'+t.id+'" data-active="'+t.is_active+'">'+(t.is_active?'إيقاف مؤقت':'إعادة تفعيل')+'</button><button type="button" data-delete-teacher="'+t.id+'">حذف</button></div></article>').join('');
+    target.querySelectorAll('[data-edit-teacher]').forEach(button=>button.addEventListener('click',async()=>{
+      const teacher=data.find(x=>x.id===button.dataset.editTeacher);
+      const name=prompt('تعديل اسم المدرس:',teacher.full_name); if(name===null)return;
+      const subject=prompt('اكتب المادة كما هي بالقائمة:',teacher.subject); if(subject===null)return;
+      const allowed=['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
+      if(!name.trim()||!allowed.includes(subject.trim())){alert('تحقق من الاسم والمادة.');return}
+      const {error}=await db.from('institute_teachers').update({full_name:name.trim(),subject:subject.trim(),updated_at:new Date().toISOString()}).eq('id',teacher.id);
+      if(error){alert(error.message);return} await loadTeachers();
+    }));
+    target.querySelectorAll('[data-toggle-teacher]').forEach(button=>button.addEventListener('click',async()=>{
+      const active=button.dataset.active!=='true';
+      const {error}=await db.from('institute_teachers').update({is_active:active,updated_at:new Date().toISOString()}).eq('id',button.dataset.toggleTeacher);
+      if(error){alert(error.message);return} await loadTeachers();
+    }));
+    target.querySelectorAll('[data-delete-teacher]').forEach(button=>button.addEventListener('click',async()=>{
+      if(!confirm('حذف اسم المدرس من قائمة الاختيار؟'))return;
+      const {error}=await db.from('institute_teachers').delete().eq('id',button.dataset.deleteTeacher);
+      if(error){alert(error.message);return} await loadTeachers();
+    }));
+  }
+
+  document.getElementById('teacherEditor')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const name=document.getElementById('teacherName').value.trim();
+    const subject=document.getElementById('teacherSubject').value;
+    const button=document.getElementById('saveTeacher'); button.disabled=true;
+    const {error}=await db.from('institute_teachers').insert({full_name:name,subject});
+    button.disabled=false;
+    if(error){alert(error.code==='23505'?'هذا المدرس مضاف مسبقاً لهذه المادة.':error.message);return}
+    event.target.reset(); await loadTeachers();
+  });
 
   async function init() {
     if (!window.supabase?.createClient) { deny('تعذر تحميل خدمة التحقق. أعد تحميل الصفحة.'); return; }
@@ -94,6 +134,7 @@
       document.querySelectorAll('.manager-panel').forEach(item => item.classList.toggle('hidden', item.id !== 'panel-' + panel));
       document.querySelectorAll('.manager-nav-item').forEach(item => item.classList.toggle('active', item.dataset.panel === panel));
       if (panel === 'applications') loadApplications();
+      if (panel === 'teachers') loadTeachers();
     });
   });
   init().catch(error => { console.error('Institute access initialization failed', error); deny('تعذر التحقق من صلاحية الدخول حالياً.'); });
