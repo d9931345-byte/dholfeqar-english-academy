@@ -50,8 +50,9 @@ create table if not exists public.institute_attendance (
   recorded_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (membership_id, student_subject_id, attendance_date, session_label)
-);
+  );
+create unique index if not exists institute_attendance_one_record_per_session
+  on public.institute_attendance(membership_id, coalesce(student_subject_id, '00000000-0000-0000-0000-000000000000'::uuid), attendance_date, coalesce(session_label, ''));
 create index if not exists institute_attendance_student_date_idx
   on public.institute_attendance(membership_id, attendance_date desc);
 create index if not exists institute_attendance_teacher_date_idx
@@ -91,7 +92,7 @@ create table if not exists public.institute_student_notes (
     check (note_type in ('academic','behavioral','attendance','warning','general')),
   note_body text not null check (char_length(btrim(note_body)) between 2 and 3000),
   visibility text not null default 'guardian_and_student'
-    check (visibility in ('manager_only','student_and_guardian','guardian_and_student')),
+    check (visibility in ('manager_only','student_and_guardian')),
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -209,10 +210,41 @@ end $$;
 
 commit;
 
+-- Consistency validation: a grade cannot exceed its assessment maximum.
+create or replace function public.institute_validate_grade_score()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $
+declare
+  max_allowed numeric(7,2);
+begin
+  select a.max_score into max_allowed
+  from public.institute_assessments a
+  where a.id = new.assessment_id;
+
+  if max_allowed is null then
+    raise exception 'Assessment not found';
+  end if;
+  if new.score > max_allowed then
+    raise exception 'Score cannot exceed assessment maximum (%)', max_allowed;
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.institute_validate_grade_score() from public, anon, authenticated;
+
+drop trigger if exists institute_validate_grade_score_trg on public.institute_student_grades;
+create trigger institute_validate_grade_score_trg
+before insert or update of assessment_id, score
+on public.institute_student_grades
+for each row execute function public.institute_validate_grade_score();
+
 -- Required before production:
 -- 1. Confirm the existing institute_memberships/institute_student_subjects draft
 --    is adopted and applied in a controlled development environment first.
--- 2. Validate assessment score <= assessment.max_score with a constraint trigger.
+-- 2. Test the score validation trigger and consider locking assessment maximum changes after grading.
 -- 3. Validate teacher ownership through institute_teacher_user_links and
 --    teacher-subject assignments before allowing attendance/grade/note writes.
 -- 4. Add tested least-privilege SELECT policies for students and verified guardians.
