@@ -234,3 +234,11 @@ The manager clarified that compound names are common and the registration rule i
 - Added a transaction-scoped advisory lock derived from the UUID idempotency key before the existing lookup. This serializes lookup-and-insert for the same key globally, while the membership row lock continues to serialize FIFO allocation for receipts to the same student.
 - Extended the finance test plan for same-key concurrent retries across same and different memberships, matching-payload replay, changed-payload rejection, and exactly one receipt/ledger event.
 - Static source edit only. The SQL remains review-only and unexecuted; no production schema/data, deployment, or merge changed. The concurrency behavior must still be proven in the isolated database test suite.
+
+
+## Twelfth-pass salary expense category consistency — 2027-01-01
+
+- Reconciled the finance schema's `institute_expenses.category` check with the expense-posting RPC and the payroll workflow. The schema previously allowed `salaries`, while the expense RPC correctly rejected that category and directed salary payments through payroll.
+- Removed `salaries` from the review schema's allowed general-expense categories so the table constraint and RPC agree. Employee salaries remain recorded only as frozen payroll periods plus payroll-payment records.
+- Added a finance test requiring the database to reject direct `salaries` expense entries and preventing duplicate classification through both expense and payroll paths.
+- Source-only review correction; no production DDL/data, deployment, or merge was performed. Isolated schema and RLS execution remains outstanding.
