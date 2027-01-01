@@ -46,6 +46,11 @@ create policy institute_teacher_roster_teacher_read
       select 1
         from public.institute_teacher_accounts a
         join public.institute_teachers t on t.id = a.teacher_id
+        join public.institute_memberships tm
+          on tm.teacher_id = a.teacher_id
+         and tm.user_id = a.user_id
+         and tm.membership_type = 'teacher'
+         and tm.status = 'approved'
        where a.teacher_id = institute_teacher_roster.teacher_id
          and a.user_id = (select auth.uid())
          and a.is_active
@@ -260,4 +265,4 @@ commit;
 --    exists in this projection.
 -- 8. Verify trigger behavior for UPDATE and DELETE, and concurrent transfers.
 -- 9. Verify the trigger owner and function privileges in the target project.
--- 10. Suspend/archive/re-approve a membership and verify roster access is revoked/restored immediately, independent of projection refresh timing.\n-- 11. Deactivate a teacher record or mapping and verify roster access is revoked.\n-- 12. This file is a proposal only; do not run on production without approval.
+-- 10. Suspend/archive/re-approve a membership and verify roster access is revoked/restored immediately, independent of projection refresh timing.\n-- 11. Deactivate a teacher record or mapping, or suspend the teacher membership, and verify roster access is revoked.\n-- 12. This file is a proposal only; do not run on production without approval.
