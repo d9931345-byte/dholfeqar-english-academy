@@ -378,3 +378,14 @@ Applied migration `institute_phase3_teacher_account_admin_and_membership_2027010
 ## Remaining release boundary
 - The release-prep branch has not been merged/deployed to the public website. Do not assume the live website contains the latest student-form change or every manager UI improvement.
 - Finance, teacher roster, guardian, attendance, assessments, and receipt workflows are still separate pending migrations and must not be used for live money or student attendance until their schema/RPC/role checks are completed.
+
+
+## Live Phase 4 applied — student class and subject allocation
+Applied migration `institute_phase4_student_class_and_teacher_assignment_20270102` to production.
+
+- Installed manager-only atomic `institute_assign_student` and `institute_transfer_student` RPCs using the canonical membership, class, subject, and assignment tables created in Phase 2.
+- Both functions validate approved student membership, approved application, academic year, stage, gender, branch, active class capacity, selected subjects, and duplicate subject IDs.
+- Tightened teacher eligibility: an assigned teacher must have an active teacher record, active account mapping, and approved teacher membership for the same academic year. A teacher without a verified account cannot be assigned to students.
+- Both functions are SECURITY DEFINER with empty search_path; PUBLIC/anon execution revoked; authenticated execution is granted only with an internal manager check.
+- Verified exact signatures, function security mode, grants, and that both functions contain the active account + approved teacher-membership validation.
+- Simulated non-manager allocation attempt was blocked. No real student or class assignments were created because there are currently no approved student memberships.
