@@ -117,9 +117,16 @@
         </section>
 
         <section class="manager-panel hidden" id="panel-finance">
-          <div class="manager-panel-heading"><div><h2>الاشتراكات والحسابات</h2><p>المقبوض فعلياً، المتبقي، وحصص المعهد والمدرسين.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <div class="manager-info-grid"><article><b>حصة المدرسين</b><p>60% من المبالغ المقبوضة</p></article><article><b>حصة المعهد</b><p>40% من المبالغ المقبوضة</p></article><article><b>سعر المادة الافتراضي</b><p>200,000 د.ع شهرياً</p></article><article><b>المقدمة الافتراضية</b><p>100,000 د.ع وتُحتسب ضمن الاشتراك</p></article></div>
-          <div class="manager-empty"><b>لا توجد حركات مالية متصلة</b><p>لن تُحتسب مستحقات المدرسين على مبالغ غير مقبوضة.</p></div>
+          <div class="manager-panel-heading"><div><h2>الصندوق والملخص المالي</h2><p>أرقام فعلية من سجل المعهد، مع فصل حصة المعهد عن رصيد الصندوق.</p></div><button type="button" id="refreshFinance">تحديث الأرقام</button></div>
+          <div id="financeReportStatus" class="manager-empty" role="status">جارٍ التحقق من توفر التقارير المالية...</div>
+          <div id="financeDashboardCards" class="manager-info-grid"></div>
+          <div class="manager-info-grid">
+            <article><b>حصة المدرسين</b><p>60% من المبالغ الموزعة والمقبوضة فعلياً</p></article>
+            <article><b>حصة المعهد</b><p>40% من المبالغ الموزعة والمقبوضة فعلياً</p></article>
+            <article><b>السعر الافتراضي للمادة</b><p>200,000 د.ع شهرياً</p></article>
+            <article><b>المقدمة الافتراضية</b><p>100,000 د.ع وتُحتسب ضمن الاشتراك</p></article>
+          </div>
+          <p class="small-help">رصيد النقد وMastercard لا يمثل صافي حصة المعهد. الأرصدة الافتتاحية غير مدرجة حتى اعتماد قيد افتتاحي موثق.</p>
         </section>
 
         <section class="manager-panel hidden" id="panel-receipts">
@@ -145,8 +152,9 @@
         </section>
 
         <section class="manager-panel hidden" id="panel-reports">
-          <div class="manager-panel-heading"><div><h2>التقارير والإحصائيات</h2><p>تقارير إدارية ومالية حسب اليوم والشهر والسنة.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <div class="manager-empty"><b>التقارير تنتظر ربط البيانات</b><p>ستتوفر لاحقاً إمكانية التصفية والطباعة والتصدير إلى Excel.</p></div>
+          <div class="manager-panel-heading"><div><h2>التقارير والإحصائيات</h2><p>ملخص شهري من الحركات المالية المسجلة.</p></div><button type="button" id="refreshMonthlyFinance">تحديث التقارير</button></div>
+          <div id="monthlyFinanceStatus" class="manager-empty" role="status">لم يتم تحميل التقرير الشهري بعد.</div>
+          <div id="monthlyFinanceTable" class="manager-applications-list"></div>
         </section>
       </main>
     </div>
