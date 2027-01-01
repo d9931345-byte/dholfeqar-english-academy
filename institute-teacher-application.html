@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102746">
+<title>تسجيل مدرس | معهد جيل المستقبل</title>
+<link rel="stylesheet" href="institute.css?v=12">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+.teacher-apply-shell{max-width:820px;margin:auto;padding:20px 16px 44px}.teacher-apply-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px}.teacher-apply-card h2{margin:0;color:var(--navy)}.teacher-apply-intro{line-height:1.9;color:var(--muted)}.teacher-apply-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.teacher-apply-field{display:flex;flex-direction:column;gap:7px}.teacher-apply-field.full{grid-column:1/-1}.teacher-apply-field label{font-size:13px;font-weight:750;color:var(--navy)}.teacher-apply-field input,.teacher-apply-field select,.teacher-apply-field textarea{width:100%;font:inherit;padding:12px;border:1px solid #dce3eb;border-radius:10px;background:#fff}.teacher-apply-field textarea{min-height:100px}.teacher-subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.teacher-subjects label{padding:11px;border:1px solid #dce3eb;border-radius:10px}.teacher-subjects input{margin-left:7px}.teacher-apply-notice{padding:14px;border-radius:12px;background:#fff7e8;border:1px solid #ead8b5;line-height:1.8;margin:18px 0}.teacher-apply-actions{margin-top:18px}.teacher-apply-actions button{border:0;border-radius:10px;padding:12px 18px;background:#e6e9ee;color:#687386;font:inherit;font-weight:750;cursor:not-allowed}@media(max-width:600px){.teacher-apply-grid,.teacher-subjects{grid-template-columns:1fr}.teacher-apply-card{padding:17px}}
+</style>
+</head>
+<body>
+<main class="teacher-apply-shell">
+<header class="portal-header">
+<a class="back-link" href="institute-portal.html">← العودة إلى بوابة المعهد</a>
+<div class="brand-copy"><span>GEEL AL-MUSTAQBAL INSTITUTE</span><h1>طلب التسجيل كمدرس</h1></div>
+</header>
+<section class="teacher-apply-card">
+<h2>انضم إلى كادر معهد جيل المستقبل</h2>
+<p class="teacher-apply-intro">هذه الاستمارة مخصصة للمدرسين، ولا تتطلب إنشاء حساب طالب في الأكاديمية. أرسل بياناتك للإدارة، وبعد مراجعتها والموافقة عليها يتم تجهيز حساب مدرس مستقل وإبلاغك ببيانات الدخول بطريقة آمنة.</p>
+<div class="teacher-apply-notice" role="status"><strong>التسجيل الإلكتروني قيد التجهيز.</strong><br>لن تُرسل بياناتك أو تُحفظ حالياً؛ سيتم تفعيل الإرسال بعد تجهيز مسار الطلبات الآمن وربطه بموافقة المدير.</div>
+<form id="teacherApplicationForm">
+<div class="teacher-apply-grid">
+<div class="teacher-apply-field"><label for="teacherName">الاسم الكامل</label><input id="teacherName" autocomplete="name" maxlength="120" required></div>
+<div class="teacher-apply-field"><label for="teacherPhone">رقم الهاتف</label><input id="teacherPhone" inputmode="numeric" maxlength="11" placeholder="07xxxxxxxxx" required></div>
+<div class="teacher-apply-field"><label for="teacherStage">المراحل التي تدرّسها</label><select id="teacherStage" required><option value="">اختر المرحلة</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option><option value="both">المرحلتان</option></select></div>
+<div class="teacher-apply-field"><label for="teacherExperience">سنوات الخبرة</label><input id="teacherExperience" type="number" min="0" max="60" value="0" required></div>
+<div class="teacher-apply-field full"><label>المواد التي تدرّسها</label><div class="teacher-subjects">
+<label><input type="checkbox" value="اللغة الإنكليزية">اللغة الإنكليزية</label>
+<label><input type="checkbox" value="الرياضيات">الرياضيات</label>
+<label><input type="checkbox" value="الفيزياء">الفيزياء</label>
+<label><input type="checkbox" value="الكيمياء">الكيمياء</label>
+<label><input type="checkbox" value="الأحياء">الأحياء</label>
+<label><input type="checkbox" value="اللغة العربية">اللغة العربية</label>
+<label><input type="checkbox" value="التربية الإسلامية">التربية الإسلامية</label>
+</div></div>
+<div class="teacher-apply-field full"><label for="teacherNote">معلومات إضافية (اختياري)</label><textarea id="teacherNote" maxlength="1000" placeholder="المؤهلات أو نبذة مختصرة"></textarea></div>
+</div>
+<div class="teacher-apply-actions"><button type="button" disabled>إرسال طلب التسجيل — يتوفر بعد تفعيل الخدمة</button></div>
+</form>
+</section>
+<footer>GEEL AL-MUSTAQBAL INSTITUTE · DHOLFEQAR EDUCATIONAL PLATFORM</footer>
+</main>
+<script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide?.createIcons)window.lucide.createIcons();});</script>
+</body></html>
