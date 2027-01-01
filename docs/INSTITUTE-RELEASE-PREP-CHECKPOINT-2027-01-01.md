@@ -275,3 +275,10 @@ The manager clarified that compound names are common and the registration rule i
 - Removed the older duplicate function and its ACL statements from `institute-manager-finance-read-v2-review.sql`. Kept the employee-capable definition as the single authoritative source in `institute-manager-finance-options-employees-v2-review.sql`.
 - Documented the dependency and source-of-truth choice in `docs/INSTITUTE-MIGRATION-CONSOLIDATION-PLAN-2027-01-01.md`.
 - Source-level correction only. No production SQL, merge, deployment or database testing occurred.
+
+
+## Seventeenth-pass duplicate approval and timetable RPC cleanup — 2027-01-01
+
+- Found `institute_approve_student_application` duplicated in the phase-1 foundation and focused student-approval review. Kept the focused approval RPC as the authoritative definition and removed the duplicate function/ACL from the foundation while retaining manager rejection and trusted teacher-membership functions.
+- Found `institute_update_group_session_v2` and `institute_cancel_group_session_v2` duplicated in the lifecycle and audit review files. The lifecycle copies did not append audit rows; the audit copies do. Removed the older non-audited duplicate implementations and marked the audit-aware file as the sole authoritative update/cancel implementation.
+- Added both decisions to the consolidation plan. Static source changes only; no database execution, merge or deployment.
