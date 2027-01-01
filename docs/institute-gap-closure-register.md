@@ -107,3 +107,10 @@ These are UI integrations against review-only RPC definitions. They are not live
 - The finance summary exposes monthly due/paid/remaining totals and student credit only. The receipt reader exposes receipt number, amount, method, time, and external reference. It does not expose teacher earnings, institute cash, expenses, payroll, or audit records.
 - Added the matching guardian finance and receipts UI.
 - Review-only SQL; no SQL was executed and no tests were run. The panels are integrated on the feature branch and remain gated on migration consolidation and the deferred comprehensive test phase.
+
+## Manager application privacy boundary — 2027-01-01
+
+- Added review-only `institute_list_manager_applications_v2(p_status,p_limit)`, a bounded SECURITY DEFINER read model with a fixed empty search path and explicit manager authorization. It returns only the application fields needed by the manager's application and accepted-student panels.
+- Updated the manager UI's application and accepted-student loaders to use this RPC rather than issuing direct client SELECT queries against the sensitive `institute_applications` table.
+- This is a branch-only integration. The RPC is in `docs/sql/institute-manager-application-read-v2-review.sql`; it has not been executed, consolidated, or deployed. No tests were run, per the deferred comprehensive test phase.
+- Remaining manager privacy review: replace or confirm all direct table reads for metrics, teacher/class/assignment directories and finance against the final RLS model; ensure all manager write paths are manager-authorized at the database boundary.
