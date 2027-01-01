@@ -186,7 +186,26 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(attendance.error){as.textContent="سجل الحضور غير متاح حالياً.";}else{
       const rows=attendance.data||[];
       as.textContent=rows.length?"سجلات المحاضرات والطلاب: "+rows.length:"لا توجد سجلات ضمن الفترة المحددة.";
-      al.innerHTML=rows.map(row=>'<article class="teacher-roster-row"><b>'+escapeHtml(row.subject_name)+' · '+escapeHtml(row.class_name)+'</b><div class="teacher-roster-meta">'+escapeHtml(row.session_date)+' · '+escapeHtml(row.starts_at?new Date(row.starts_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+'</div><div class="teacher-roster-meta">'+(row.attendance_status?({present:"حاضر",absent:"غائب",late:"متأخر",excused:"معذور"}[row.attendance_status]||escapeHtml(row.attendance_status)):"لم تسجل الحالة")+'</div></article>').join("");
+      al.innerHTML=rows.map(row=>{
+        const labels={present:"حاضر",absent:"غائب",late:"متأخر",excused:"معذور"};
+        const current=row.attendance_status;
+        const correction=row.attendance_record_id?'<div style="display:grid;grid-template-columns:1fr;gap:7px;margin-top:9px"><label>تصحيح الحالة المسجلة</label><select class="attendance-correction-status" style="padding:9px;border:1px solid #cbd6e2;border-radius:9px;font:inherit"><option value="present" '+(current==="present"?"selected":"")+'>حاضر</option><option value="absent" '+(current==="absent"?"selected":"")+'>غائب</option><option value="late" '+(current==="late"?"selected":"")+'>متأخر</option><option value="excused" '+(current==="excused"?"selected":"")+'>معذور</option></select><input class="attendance-correction-reason" maxlength="1000" placeholder="سبب التصحيح (إلزامي)" style="padding:9px;border:1px solid #cbd6e2;border-radius:9px;font:inherit"><button type="button" class="attendance-correction-save" data-record="'+escapeHtml(row.attendance_record_id)+'" style="padding:9px;border:0;background:#b17a32;color:#fff;font:inherit">حفظ التصحيح</button><span class="attendance-correction-feedback muted" aria-live="polite"></span></div>':'<p class="muted">لم تُسجل حالة حضور لهذه المحاضرة.</p>';
+        return '<article class="teacher-roster-row"><b>'+escapeHtml(row.subject_name)+' · '+escapeHtml(row.class_name)+'</b><div class="teacher-roster-meta">'+escapeHtml(row.session_date)+' · '+escapeHtml(row.starts_at?new Date(row.starts_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+'</div><div class="teacher-roster-meta">'+(current?(labels[current]||escapeHtml(current)):"لم تسجل الحالة")+'</div>'+correction+'</article>';
+      }).join("");
+      al.querySelectorAll(".attendance-correction-save").forEach(button=>{
+        button.addEventListener("click",async()=>{
+          const card=button.closest(".teacher-roster-row");
+          const next=card.querySelector(".attendance-correction-status").value;
+          const reason=card.querySelector(".attendance-correction-reason").value.trim();
+          const feedback=card.querySelector(".attendance-correction-feedback");
+          if(!reason){feedback.textContent="اكتب سبب التصحيح أولاً.";return;}
+          button.disabled=true;feedback.textContent="جارٍ حفظ التصحيح...";
+          const result=await db.rpc("institute_correct_group_attendance_v2",{p_attendance_record_id:button.dataset.record,p_new_status:next,p_reason:reason});
+          button.disabled=false;
+          if(result.error){console.error("Attendance correction failed",result.error);feedback.textContent="تعذر التصحيح؛ تحقق من صلاحيتك وحالة السجل.";}
+          else{feedback.textContent="تم حفظ التصحيح مع تسجيل السبب في سجل التدقيق.";await loadTeacherTimetableAndAttendance();}
+        });
+      });
     }
   }
   async function loadTeacherNotes() {
