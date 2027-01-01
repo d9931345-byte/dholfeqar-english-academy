@@ -9,7 +9,8 @@ begin;
 create or replace function public.institute_list_timetable_v2(
   p_from_date date,
   p_to_date date,
-  p_class_id uuid default null
+  p_class_id uuid default null,
+  p_student_membership_id uuid default null
 )
 returns table (
   session_id uuid,
@@ -61,6 +62,11 @@ begin
     join public.institute_teachers t on t.id = s.teacher_id
    where s.session_date between p_from_date and p_to_date
      and (p_class_id is null or s.class_id = p_class_id)
+     and (p_student_membership_id is null or exists (
+       select 1 from public.institute_timetable_session_students_v2 selected_roster
+        where selected_roster.session_id = s.id
+          and selected_roster.student_membership_id = p_student_membership_id
+     ))
      and (
        v_is_manager
        or exists (
@@ -98,9 +104,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.institute_list_timetable_v2(date,date,uuid)
+revoke all on function public.institute_list_timetable_v2(date,date,uuid,uuid)
   from public, anon;
-grant execute on function public.institute_list_timetable_v2(date,date,uuid)
+grant execute on function public.institute_list_timetable_v2(date,date,uuid,uuid)
   to authenticated;
 
 -- Security notes:
