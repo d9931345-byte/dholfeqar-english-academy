@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#102746">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>GEEL AL-MUSTAQBAL INSTITUTE | لوحة الإدارة</title>
-  <link rel="stylesheet" href="institute.css?v=8">
+  <link rel="stylesheet" href="institute.css?v=9">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -102,7 +102,18 @@
         <section class="manager-panel hidden" id="panel-academic">
           <div class="manager-panel-heading"><div><h2>المواد والشُعب</h2><p>تنظيم المراحل والمواد والمدرسين والشُعب.</p></div><span class="manager-tag">قيد الربط</span></div>
           <div class="manager-info-grid"><article><b>السادس الإعدادي</b><p>بنين وبنات · وزاري</p></article><article><b>الثالث المتوسط</b><p>بنين وبنات · وزاري</p></article><article><b>سعة الشعبة الافتراضية</b><p>25 طالباً</p></article><article><b>اختيار المدرس</b><p>لكل مادة بصورة مستقلة</p></article></div>
-          <div class="manager-empty"><b>إعدادات المواد والشُعب لم تُربط بعد</b><p>هذه معلومات تنظيمية معتمدة وليست سجلات فعلية.</p></div>
+          <form id="classEditor" class="teacher-editor">
+            <div class="manager-filter-row">
+              <input id="classYear" required maxlength="20" placeholder="السنة الدراسية، مثال: 2026-2027">
+              <select id="classStage" required><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select>
+              <select id="classGender" required><option value="boys">بنين</option><option value="girls">بنات</option></select>
+              <input id="className" required maxlength="40" placeholder="اسم الشعبة، مثال: A">
+              <input id="classCapacity" type="number" min="1" max="60" value="25" required aria-label="سعة الشعبة">
+              <button type="submit" id="saveClass">إنشاء الشعبة</button>
+            </div>
+            <p class="small-help">السعة الافتراضية 25 طالباً. لا يمكن تقليل السعة عن عدد الطلاب المسجلين حالياً.</p>
+          </form>
+          <div id="instituteClassesList" class="manager-applications-list"><div class="manager-empty"><b>جارٍ تحميل الشعب...</b></div></div>
         </section>
 
         <section class="manager-panel hidden" id="panel-finance">
@@ -141,6 +152,6 @@
     </div>
     <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
   </div>
-  <script src="institute.js?v=9"></script>
+  <script src="institute.js?v=10"></script>
 </body>
 </html>
