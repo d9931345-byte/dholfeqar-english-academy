@@ -1001,7 +1001,9 @@
       .map(item => '<p><b>' + escapeHtml(item.label) + ':</b> ' + escapeHtml(item.value) + '</p>').join('');
     area.innerHTML = '<article class="finance-voucher-paper"><header><h2>معهد جيل المستقبل</h2><p>GEEL AL-MUSTAQBAL INSTITUTE</p></header><h3>' + escapeHtml(title) + '</h3><div class="receipt-number">مرجع القيد: ' + escapeHtml(reference || '—') + '</div><p><b>' + escapeHtml(personLabel) + ':</b> ' + escapeHtml(person || '—') + '</p><p><b>المبلغ المصروف:</b> ' + escapeHtml(formatIQD(amount)) + '</p><p><b>طريقة الدفع:</b> ' + (method === 'cash' ? 'نقداً' : 'Mastercard') + '</p><p><b>التاريخ:</b> ' + escapeHtml(date || new Date().toLocaleString('ar-IQ')) + '</p>' + rows + (notes ? '<p><b>ملاحظات:</b> ' + escapeHtml(notes) + '</p>' : '') + '<div class="receipt-signatures"><span>توقيع المستلم</span><span>توقيع الإدارة وختم المعهد</span></div><small>وصل صرف داخلي — يحتفظ به ضمن سجلات المعهد.</small></article>';
     area.classList.remove('hidden');
+    document.body.classList.add('finance-voucher-printing');
     window.print();
+    document.body.classList.remove('finance-voucher-printing');
     area.classList.add('hidden');
   }
 
