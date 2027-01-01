@@ -65,7 +65,7 @@ Deno.serve(async req => {
       const experience=Number(body.experience_years);
       const note=String(body.note||"").trim();
       if(fullName.length<3||fullName.length>120||!/^07\d{9}$/.test(phone)||
-        !selected.length||selected.some(s=>!subjects.includes(s))||
+        selected.length!==1||selected.some(s=>!subjects.includes(s))||
         !selectedStages.length||selectedStages.some(s=>!stages.includes(s))||
         !Number.isInteger(experience)||experience<0||experience>60||note.length>1000)
         return reply(400,{error:"يرجى التحقق من الاسم والهاتف والمواد والمراحل وسنوات الخبرة."},origin);
@@ -120,6 +120,8 @@ Deno.serve(async req => {
       if(!id||!/^[a-z0-9_]{4,24}$/.test(username)) return reply(400,{error:"أدخل اسم مستخدم إنجليزياً من 4 إلى 24 رمزاً."},origin);
       const {data:application,error:loadError}=await admin.from("institute_teacher_applications").select("*").eq("id",id).eq("status","pending").maybeSingle();
       if(loadError||!application) return reply(409,{error:"الطلب غير موجود أو تمت مراجعته مسبقاً."},origin);
+      if(!Array.isArray(application.subjects)||application.subjects.length!==1||!subjects.includes(application.subjects[0]))
+        return reply(409,{error:"بيانات الطلب لا تطابق قاعدة مادة واحدة لكل مدرس. أوقفنا إنشاء الحساب للمراجعة."},origin);
       const {data:existing}=await admin.from("institute_teacher_logins").select("user_id").eq("username",username).maybeSingle();
       if(existing) return reply(409,{error:"اسم المستخدم مستخدم. اختر اسماً آخر."},origin);
       const {data:claim,error:claimError}=await admin.from("institute_teacher_applications").update({status:"provisioning",reviewed_by:manager.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id").maybeSingle();
@@ -127,7 +129,7 @@ Deno.serve(async req => {
 
       const temp=temporaryPassword();
       const email=username+"@teachers.dholfeqar.invalid";
-      let authId:string|null=null, teacherId:string|null=null, teacherIds:string[]=[];
+      let authId:string|null=null, teacherId:string|null=null;
       try {
         const {data:authData,error:authError}=await admin.auth.admin.createUser({
           email,password:temp,email_confirm:true,
@@ -136,13 +138,10 @@ Deno.serve(async req => {
         });
         if(authError||!authData.user) throw authError||new Error("Auth user creation failed");
         authId=authData.user.id;
-        const teacherRows=application.subjects.map((subject:string)=>({full_name:application.full_name,subject,is_active:true}));
-        const {data:teachers,error:teacherError}=await admin.from("institute_teachers").insert(teacherRows).select("id,subject");
-        if(teacherError||!teachers?.length) throw teacherError||new Error("Teacher records creation failed");
-        teacherIds=teachers.map((teacher:{id:string})=>teacher.id);
-        teacherId=teacherIds[0];
-        const accountRows=teachers.map((teacher:{id:string})=>({teacher_id:teacher.id,user_id:authId,is_active:true,created_by:manager.id}));
-        const {error:accountError}=await admin.from("institute_teacher_accounts").insert(accountRows);
+        const {data:teacher,error:teacherError}=await admin.from("institute_teachers").insert({full_name:application.full_name,subject:application.subjects[0],is_active:true}).select("id").single();
+        if(teacherError||!teacher) throw teacherError||new Error("Teacher record creation failed");
+        teacherId=teacher.id;
+        const {error:accountError}=await admin.from("institute_teacher_accounts").insert({teacher_id:teacherId,user_id:authId,is_active:true,created_by:manager.id});
         if(accountError) throw accountError;
         const {error:loginError}=await admin.from("institute_teacher_logins").insert({user_id:authId,username,created_by:manager.id});
         if(loginError) throw loginError;
@@ -155,7 +154,7 @@ Deno.serve(async req => {
         console.error("teacher provisioning failed",provisionError);
         if(authId) await admin.from("institute_teacher_logins").delete().eq("user_id",authId);
         if(authId) await admin.from("institute_teacher_accounts").delete().eq("user_id",authId);
-        if(teacherIds.length) await admin.from("institute_teachers").delete().in("id",teacherIds);
+        if(teacherId) await admin.from("institute_teachers").delete().eq("id",teacherId);
 
         if(authId) await admin.auth.admin.deleteUser(authId);
         await admin.from("institute_teacher_applications").update({status:"pending",manager_note:"تعذر إكمال إنشاء الحساب؛ يمكن إعادة المحاولة.",updated_at:new Date().toISOString()}).eq("id",id).eq("status","provisioning");
