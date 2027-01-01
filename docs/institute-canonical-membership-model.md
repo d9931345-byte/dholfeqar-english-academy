@@ -70,3 +70,35 @@ The approval workflow must read these exact fields. Do not introduce a parallel 
 ## Release gate
 
 No SQL in this document was executed. No production database, live student data, main branch, or deployment was changed. Feature branch files are development artifacts only.
+
+
+## Reconciled SQL review artifact — 2027-01-01
+
+The exact four-type table definition is now captured in
+`docs/sql/institute-canonical-membership-table-review.sql`. It is a
+transactional review script ending in ROLLBACK; it creates no persistent
+objects. It defines the source-link rules, approval metadata, unique
+application link, one teacher membership per academic year, and own-or-manager
+SELECT only. It intentionally grants no direct client write access.
+
+This is the replacement target for the student-only table definition at the
+top of `docs/sql/institute-academic-organization-review.sql`. That older file
+must not be run as-is. The existing student approval RPC is compatible with
+the proposed column names, but it is still dependent on the canonical table
+and has not been run or tested.
+
+The production `institute_teacher_accounts` table remains the identity
+mapping source. A teacher membership must be created only by a manager RPC
+that verifies the mapping's teacher_id, user_id, active state, and active
+teacher record. The unique teacher/year index in the canonical proposal does
+not replace the mapping-table uniqueness checks.
+
+## Remaining design gate
+
+Before a single consolidated migration is prepared, resolve teacher mapping
+deactivation/relink behavior. Production has a unique constraint on
+`institute_teacher_accounts.teacher_id` across all rows, so simply inserting
+a second mapping row for a previously linked teacher will fail. The manager
+workflow must either reactivate/update the existing mapping with a complete
+audit trail, or use a separately approved history model. No automatic choice
+has been made here.
