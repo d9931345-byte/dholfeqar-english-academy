@@ -147,3 +147,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Existing receipt, teacher payout, expense and payroll payment posting continue to use their atomic finance RPCs. Mastercard remains manual external verification; no payment gateway is implied.
 - Review SQL files: `docs/sql/institute-manager-finance-read-v2-review.sql` and `docs/sql/institute-manager-payroll-setup-v2-review.sql`.
 - These are branch-only integrations against review schema. They have not been consolidated, executed, deployed, or tested. Finance balances must not be treated as production figures until the approved migration and reconciliation tests are complete.
+
+## Receipt and payroll history projections — 2027-01-01
+
+- Added manager-only read projections for receipt history (including student name) and payroll periods (including frozen entitlement, paid and remaining amounts).
+- Updated receipt and payroll history panels to use these scoped RPCs rather than joining sensitive application/membership and payroll tables in the browser.
+- Extended the manager finance option projection to include active employees, including employees with no payroll period yet, so the first monthly entitlement can be created.
+- Review SQL: `docs/sql/institute-manager-receipts-payroll-read-v2-review.sql` and `docs/sql/institute-manager-finance-options-employees-v2-review.sql`.
+- No tests or production SQL were run. All functions remain review-only and must be reconciled into the final dependency-ordered migration.
