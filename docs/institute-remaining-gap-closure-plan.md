@@ -77,3 +77,30 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 
 ## User-facing readiness rule
 A feature is **implemented** only when its schema, secure RPCs, read model, UI integration, and automated tests are complete. A draft SQL file or static dashboard is not an active feature.
+
+
+## Status reconciliation addendum — 2027-01-01
+
+This addendum supersedes older checklist statements above where later branch work has completed additional UI or review-RPC drafts. It does not waive the production, migration, or test gates.
+
+### Branch-only work now present
+- Manager, teacher, student, and parent portal UI integrations have been added for the proposed Institute workflows; the teacher payout voucher UI includes draft/print/reprint/cancel/signed-confirm flows.
+- Review-only SQL drafts now include manager and role-scoped read RPCs for applications, finance, expenses, payroll, teacher finance/payout history, timetable, attendance, notes, assessments/results, and guardian-linked child records.
+- Teacher access hardening now requires an active teacher mapping, active teacher record, and matching approved canonical teacher membership across assessment management/read, timetable and attendance reads, attendance marking/correction, teacher notes read/write, teacher finance and payout history, and the teacher roster RLS policy.
+- Teacher roster projection includes canonical class_id; timetable read returns class_id; teacher attendance UI matches roster by class_id plus subject.
+- Legacy immediate teacher payout RPC is proposed for authenticated/public/anon EXECUTE revocation; the signed-voucher workflow is the intended manager UI path.
+- These integrations depend on review-only SQL and have not been activated in production.
+
+### Remaining release blockers
+1. No single ordered consolidated migration has yet been produced and reconciled against the verified live production schema. Several older SQL drafts are superseded and must be excluded; function definitions, dependencies, indexes, triggers, grants, RLS and rollback order need one final static review.
+2. The feature branch is currently diverged from main (482 commits ahead, 6 behind at the latest comparison). Do not merge blindly; review the six main-side commits and reconcile conflicts before proposing a merge.
+3. Finance reversal/refund RPCs remain unimplemented until the owner chooses the policy for teacher earnings already paid before a receipt reversal. No automatic teacher recovery or deduction may be invented.
+4. Opening cash/card balance, manual allocation, monthly timezone/accounting boundary and complete end-to-end finance reconciliation remain open.
+5. Guardian and employee membership provisioning, notification event delivery/retries/preferences/provider cost controls, and some operational read-model/RLS details still require completion or explicit scope decisions.
+6. The static preview is not a live database-connected environment. Render service creation was blocked by billing; do not claim a hosted Render preview is available.
+7. The full disposable-environment pgTAP/integration/browser test suite has not been run. All tests remain deferred to the comprehensive final test phase.
+
+### Non-negotiable release gate
+- Keep all SQL as review-only until the exact consolidated migration is presented and explicitly approved.
+- No production SQL, merge to main, or deployment without separate explicit approval.
+- A feature is not production-ready until schema, secure RPCs, read models, UI integration, and automated tests are complete.
