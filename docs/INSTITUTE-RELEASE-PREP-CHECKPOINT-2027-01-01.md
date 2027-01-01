@@ -242,3 +242,11 @@ The manager clarified that compound names are common and the registration rule i
 - Removed `salaries` from the review schema's allowed general-expense categories so the table constraint and RPC agree. Employee salaries remain recorded only as frozen payroll periods plus payroll-payment records.
 - Added a finance test requiring the database to reject direct `salaries` expense entries and preventing duplicate classification through both expense and payroll paths.
 - Source-only review correction; no production DDL/data, deployment, or merge was performed. Isolated schema and RLS execution remains outstanding.
+
+
+## Thirteenth-pass signed teacher payout enforcement gate — 2027-01-01
+
+- Verified the manager browser code no longer calls the legacy immediate-post `institute_pay_teacher` RPC and uses prepare/confirm/cancel signed-voucher RPCs instead.
+- Confirmed a separate review-only retirement fragment exists to revoke `EXECUTE` on the legacy RPC from `PUBLIC`, `anon`, and `authenticated`. It must be included in the same approved consolidated migration after the signed-voucher functions and only after checking no supported client still depends on the legacy RPC.
+- Added a finance acceptance test that direct legacy RPC calls are denied and that preparing/printing a voucher does not create a payout, earnings allocation, or cash-ledger outflow. Only manager confirmation of the physically signed paper receipt may post the payout.
+- This remains a release gate, not a production change. No SQL was executed and no live permissions were changed.
