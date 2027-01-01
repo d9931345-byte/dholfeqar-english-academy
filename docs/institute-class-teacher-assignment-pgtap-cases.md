@@ -62,3 +62,21 @@ Status: specification only; not executed.
 ## Release gate
 
 Implement executable pgTAP tests and pass them in an isolated test project. Review RPC security-definer ownership, fixed search_path, EXECUTE grants, row-lock behavior, capacity race handling, and RLS projections. This document and the paired SQL are not production approval and have not been executed.
+
+
+## Additional allocation and roster hardening cases
+
+- Two managers concurrently allocate different students to the final available seat in one class: only one transaction succeeds; the class row lock serializes the capacity check and no over-capacity state is committed.
+- Two managers concurrently allocate the same student: the membership row lock and one-current-class unique index permit only one current class placement.
+- The allocation JSON contains a malformed UUID, missing key, duplicate subject, unknown subject, or teacher from another subject: the whole transaction rolls back, including the class assignment.
+- The number and identity of submitted subject assignments exactly match the student's approved `subject_choices`; missing or extra subjects are rejected.
+- A class that is inactive, has a different academic year, stage, or gender is rejected.
+- A transfer into a full class fails without closing the student's existing class or teacher assignments.
+- A transfer that changes only one subject's teacher preserves other subjects' intended assignments; any implementation that replaces the entire subject set must submit and validate the complete set atomically.
+- A suspended or archived student membership immediately loses teacher roster visibility, even if a stale projection row remains.
+- Re-approving the membership restores only currently active subject assignments to the teacher roster.
+- Deactivating either the teacher mapping or teacher record immediately removes teacher roster access.
+- The roster RLS policy verifies both active mapping/teacher and the live approved membership/application/current assignment, not just the cached projection row.
+- A class change refreshes the current class label, while the roster projection continues to omit student/guardian contact and financial information.
+
+These cases are review requirements only and remain unexecuted.
