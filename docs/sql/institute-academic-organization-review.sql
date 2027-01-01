@@ -291,3 +291,161 @@ from (values
 ) as subjects(subject_name)
 cross join (values ('sixth_preparatory'), ('third_intermediate')) as stages(stage)
 on conflict (subject_name, stage) do nothing;
+
+
+-- Historical transfer workflow.
+-- Replaces the current class and/or subject teachers atomically while
+-- retaining every previous assignment row with valid_to timestamps.
+create or replace function public.institute_transfer_student(
+  p_membership_id uuid,
+  p_class_id uuid,
+  p_subject_assignments jsonb
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $func$
+declare
+  v_membership public.institute_memberships%rowtype;
+  v_application public.institute_applications%rowtype;
+  v_class public.institute_classes%rowtype;
+  v_item jsonb;
+  v_subject public.institute_subjects%rowtype;
+  v_teacher public.institute_teachers%rowtype;
+  v_current_count integer;
+  v_subject_count integer := 0;
+  v_today date := current_date;
+begin
+  if (select auth.uid()) is null
+     or not (select public.is_institute_admin()) then
+    raise exception 'Only an institute manager may transfer students'
+      using errcode = '42501';
+  end if;
+
+  if jsonb_typeof(p_subject_assignments) <> 'array'
+     or jsonb_array_length(p_subject_assignments) = 0 then
+    raise exception 'A complete subject and teacher assignment is required';
+  end if;
+
+  select * into v_membership
+    from public.institute_memberships
+   where id = p_membership_id
+     and membership_type = 'student'
+     and status = 'approved'
+   for update;
+  if not found then raise exception 'Approved student membership not found'; end if;
+
+  select * into v_application
+    from public.institute_applications
+   where id = v_membership.application_id;
+  if not found or v_application.status <> 'approved' then
+    raise exception 'The linked application is not approved';
+  end if;
+
+  select * into v_class
+    from public.institute_classes
+   where id = p_class_id and status = 'active'
+   for update;
+  if not found then raise exception 'Active class not found'; end if;
+
+  if v_class.academic_year <> v_membership.academic_year
+     or v_class.stage <> v_application.stage
+     or v_class.gender <> v_application.gender then
+    raise exception 'Class year, stage, or gender does not match the student';
+  end if;
+
+  select count(*) into v_current_count
+    from public.institute_class_assignments a
+   where a.class_id = p_class_id
+     and a.valid_to is null
+     and a.membership_id <> p_membership_id;
+  if v_current_count >= v_class.capacity then
+    raise exception 'Class capacity has been reached';
+  end if;
+
+  if exists (
+    select 1 from jsonb_array_elements(p_subject_assignments) as elems(value)
+     group by value->>'subject_id' having count(*) > 1
+  ) then raise exception 'Duplicate subject assignment'; end if;
+
+  if jsonb_array_length(p_subject_assignments) <>
+     jsonb_array_length(coalesce(v_application.subject_choices, '[]'::jsonb)) then
+    raise exception 'Every selected subject must be assigned exactly once';
+  end if;
+
+  -- Validate the entire new assignment before closing any existing history.
+  for v_item in select value from jsonb_array_elements(p_subject_assignments)
+  loop
+    if not (v_item ? 'subject_id' and v_item ? 'teacher_id') then
+      raise exception 'Each subject assignment requires subject_id and teacher_id';
+    end if;
+
+    select * into v_subject
+      from public.institute_subjects
+     where id = (v_item->>'subject_id')::uuid
+       and stage = v_application.stage and is_active;
+    if not found then raise exception 'Subject is not active for this student stage'; end if;
+
+    if not exists (
+      select 1 from jsonb_array_elements(v_application.subject_choices) as choices(value)
+       where value->>'subject' = v_subject.subject_name
+    ) then raise exception 'Assigned subject was not selected in the application'; end if;
+
+    select * into v_teacher
+      from public.institute_teachers
+     where id = (v_item->>'teacher_id')::uuid
+       and subject = v_subject.subject_name and is_active;
+    if not found then raise exception 'Selected teacher is not active for this subject'; end if;
+
+    v_subject_count := v_subject_count + 1;
+  end loop;
+
+  if exists (
+    select 1
+      from jsonb_array_elements(v_application.subject_choices) as choices(value)
+     where not exists (
+       select 1
+         from jsonb_array_elements(p_subject_assignments) as assignments(value)
+         join public.institute_subjects s
+           on s.id = (assignments.value->>'subject_id')::uuid
+        where s.subject_name = choices.value->>'subject'
+          and s.stage = v_application.stage
+     )
+  ) then raise exception 'A selected subject is missing from the new assignment'; end if;
+
+  update public.institute_class_assignments
+     set valid_to = greatest(v_today, valid_from)
+   where membership_id = p_membership_id and valid_to is null;
+
+  insert into public.institute_class_assignments
+    (membership_id, class_id, valid_from, assigned_by)
+  values (p_membership_id, p_class_id, v_today, (select auth.uid()));
+
+  update public.institute_student_subjects
+     set valid_to = greatest(v_today, valid_from), status = 'completed'
+   where membership_id = p_membership_id
+     and valid_to is null and status = 'active';
+
+  for v_item in select value from jsonb_array_elements(p_subject_assignments)
+  loop
+    insert into public.institute_student_subjects
+      (membership_id, subject_id, teacher_id, valid_from, assigned_by)
+    values (
+      p_membership_id,
+      (v_item->>'subject_id')::uuid,
+      (v_item->>'teacher_id')::uuid,
+      v_today,
+      (select auth.uid())
+    );
+  end loop;
+end;
+$func$;
+
+revoke all on function public.institute_transfer_student(uuid, uuid, jsonb)
+  from public, anon;
+grant execute on function public.institute_transfer_student(uuid, uuid, jsonb)
+  to authenticated;
+
+-- Test transfer into a full class, same-class teacher change, repeated transfer,
+-- mismatched stage/gender, and rollback after an invalid teacher before production.
