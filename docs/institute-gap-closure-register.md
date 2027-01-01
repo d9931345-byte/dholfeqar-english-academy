@@ -236,3 +236,10 @@ These are UI integrations against review-only RPC definitions. They are not live
 
 - Follow-up inspection confirmed the timetable read RPC did not return `class_id`, although the teacher attendance UI now needs it to match the correct roster. Added `class_id` to the review RPC output and selected it from the canonical session record.
 - This additive field supports stable matching when different classes share the same display name. The SQL remains review-only; no production SQL or tests were run. Confirm all callers tolerate the additive output and include the matching RPC signature in the consolidated migration.
+
+
+## Assessment teacher identity hardening — 2027-01-01
+
+- Static review found the shared assessment teacher authorization helper checked an active teacher-account mapping and active teacher record, but did not also require an approved canonical teacher membership for the same Auth user and teacher ID.
+- Tightened the review SQL helper so teacher access requires all three: active account mapping, active teacher record, and approved teacher membership. Manager authorization remains separate.
+- The change affects gradebook read, grading, exam attendance, and teacher-owned assessment operations that use the shared helper. Review-only SQL; no database execution and no tests were run. The isolated test specification must include suspended/pending teacher membership cases.
