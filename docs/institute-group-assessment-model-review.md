@@ -1,0 +1,48 @@
+# Group assessment model — review decision
+
+Status: design review only. No database objects are created by this document.
+
+## Decision
+
+Assessments are group/class subject events, not records attached to one student's current subject-teacher assignment. The existing `institute_assessments_proposed.student_subject_id` design is rejected for release because it models an individual assignment and makes a class exam awkward to represent safely.
+
+## Required model
+
+1. `institute_assessments_v2`: one assessment belongs to an academic year, class, subject, and teacher; includes title, type, date, max score, instructions, lifecycle status, created/published/closed/cancelled metadata.
+2. `institute_assessment_roster_v2`: immutable snapshot of eligible student memberships and their subject-assignment IDs when the assessment is published. Primary key is (assessment_id, student_membership_id). Snapshot creation must validate that each student belonged to the class and had the matching active subject assignment on the assessment date.
+3. `institute_assessment_results_v2`: one result per assessment/student. States: pending, graded, absent, excused. Score is present only for graded; 0 is a valid graded score and must not be confused with absent.
+4. `institute_assessment_result_audit_v2`: append-only old/new state and score, actor, reason, timestamp. Corrections and status changes append audit and update result atomically.
+5. No hard deletes. Draft edits are allowed only to the creator/assigned teacher or manager; publication freezes the roster. Manager cancellation requires a reason and retains results/audit.
+
+## Authorization
+
+- Manager: create/edit/publish/close/cancel any assessment and read all institute results.
+- Assigned teacher: manage assessments only for the teacher identity attached to the assessment; enter results only for students in the frozen roster.
+- Student: read only their own published assessment and result; draft assessments and private teacher feedback are never exposed.
+- Verified guardian: read only linked child's published assessment and permitted result fields.
+- Other teachers, unverified guardians, anonymous users: no access.
+- Teacher feedback visibility must be explicit. Default private-to-manager-and-assigned-teacher; a separate student/guardian-visible field or visibility enum is required.
+
+## Lifecycle
+
+- Draft -> Published -> Closed; Draft -> Cancelled; Published -> Cancelled only through manager cancellation with a reason.
+- Publication atomically snapshots the roster and creates pending result rows for every roster member.
+- Grading changes pending -> graded. Attendance outcomes may set pending -> absent or excused. A result cannot be both graded and absent/excused.
+- Corrections require a reason, preserve the prior state in the audit table, and enforce score <= max_score.
+- Closed assessments are immutable except manager-authorized audited correction.
+- Define the teacher-of-record rule: the teacher assigned to the class/subject when the assessment is published remains authorized to grade/correct that assessment even if the student's teacher assignment later changes. Manager override remains available and audited.
+
+## Required validations and tests before SQL consolidation
+
+- Assessment class, subject, and teacher all match an active class-subject-teacher assignment.
+- Assessment date is within the academic year and uses Asia/Baghdad for local date boundaries.
+- Snapshot contains only approved active student memberships with matching class and subject assignment valid on assessment date.
+- Concurrent publication is idempotent and cannot create duplicate result rows.
+- Student/guardian read RPCs never expose draft, unpublished, manager-only feedback, or another student's result.
+- Teacher A cannot read or grade Teacher B's assessment.
+- Transfer after publication does not rewrite the frozen roster or silently transfer grading authority.
+- Score lower/upper bounds, absent/excused transitions, close/cancel, duplicate requests, correction races, and audit append-only behavior are covered by pgTAP/integration tests.
+
+## Superseded draft
+
+`docs/sql/institute-assessments-results-review.sql` and `docs/sql/institute-assessment-result-rpcs-v2-review.sql` remain historical review artifacts only. Do not consolidate or deploy their single-student-assignment model. A new SQL draft must be authored against the group model above and reviewed as one dependency-ordered migration.
