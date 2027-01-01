@@ -250,3 +250,12 @@ The manager clarified that compound names are common and the registration rule i
 - Confirmed a separate review-only retirement fragment exists to revoke `EXECUTE` on the legacy RPC from `PUBLIC`, `anon`, and `authenticated`. It must be included in the same approved consolidated migration after the signed-voucher functions and only after checking no supported client still depends on the legacy RPC.
 - Added a finance acceptance test that direct legacy RPC calls are denied and that preparing/printing a voucher does not create a payout, earnings allocation, or cash-ledger outflow. Only manager confirmation of the physically signed paper receipt may post the payout.
 - This remains a release gate, not a production change. No SQL was executed and no live permissions were changed.
+
+
+## Fourteenth-pass SQL consolidation dependency audit — 2027-01-01
+
+- Identified competing canonical membership definitions: the foundation and canonical-membership proposal are aligned, while the older registration review defines incompatible membership and student-subject columns. The older conflicting table definitions must be excluded.
+- Identified two different application-approval RPC names that need one authoritative implementation and exact UI signature reconciliation.
+- Confirmed the teacher registration review creates objects already present in production and replaces a shared auth trigger; it cannot be replayed without live-definition reconciliation.
+- Documented one canonical guardian-link model requirement, transaction-boundary extraction, dependency-ordered migration phases, and required preflight/RLS/financial gates in `docs/INSTITUTE-MIGRATION-CONSOLIDATION-PLAN-2027-01-01.md`.
+- No consolidated migration has been generated or executed in this pass. No production schema/data, deployment or merge changed.
