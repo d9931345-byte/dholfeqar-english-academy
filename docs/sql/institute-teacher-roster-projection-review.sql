@@ -42,9 +42,24 @@ create policy institute_teacher_roster_teacher_read
     exists (
       select 1
         from public.institute_teacher_accounts a
+        join public.institute_teachers t on t.id = a.teacher_id
        where a.teacher_id = institute_teacher_roster.teacher_id
          and a.user_id = (select auth.uid())
          and a.is_active
+         and t.is_active
+    )
+    and exists (
+      select 1
+        from public.institute_student_subjects s
+        join public.institute_memberships m on m.id = s.membership_id
+        join public.institute_applications ap on ap.id = m.application_id
+       where s.id = institute_teacher_roster.assignment_id
+         and s.membership_id = institute_teacher_roster.membership_id
+         and s.teacher_id = institute_teacher_roster.teacher_id
+         and s.valid_to is null
+         and s.status = 'active'
+         and m.status = 'approved'
+         and ap.status = 'approved'
     )
   );
 
@@ -157,6 +172,30 @@ create trigger institute_roster_after_class_assignment
 after insert or update or delete on public.institute_class_assignments
 for each row execute function public.institute_teacher_roster_assignment_trigger();
 
+-- Refresh a student's projection when the canonical membership is
+-- suspended, archived, or re-approved. RLS independently rechecks the live
+-- membership and assignment state, so stale projection rows never grant access.
+create or replace function public.institute_teacher_roster_membership_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  perform public.institute_refresh_teacher_roster(new.id);
+  return new;
+end;
+$function$;
+
+revoke all on function public.institute_teacher_roster_membership_trigger()
+  from public, anon, authenticated;
+
+drop trigger if exists institute_roster_after_membership_change
+  on public.institute_memberships;
+create trigger institute_roster_after_membership_change
+after update of status on public.institute_memberships
+for each row execute function public.institute_teacher_roster_membership_trigger();
+
 -- Refresh all memberships for an application if its display-safe student
 -- details or approval status are corrected by the manager.
 create or replace function public.institute_teacher_roster_application_trigger()
@@ -218,4 +257,4 @@ commit;
 --    exists in this projection.
 -- 8. Verify trigger behavior for UPDATE and DELETE, and concurrent transfers.
 -- 9. Verify the trigger owner and function privileges in the target project.
--- 10. This file is a proposal only; do not run on production without approval.
+-- 10. Suspend/archive/re-approve a membership and verify roster access is revoked/restored immediately, independent of projection refresh timing.\n-- 11. Deactivate a teacher record or mapping and verify roster access is revoked.\n-- 12. This file is a proposal only; do not run on production without approval.
