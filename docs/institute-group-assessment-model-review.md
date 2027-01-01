@@ -4,13 +4,13 @@ Status: design review only. No database objects are created by this document.
 
 ## Decision
 
-Assessments are group/class subject events, not records attached to one student's current subject-teacher assignment. The existing `institute_assessments_proposed.student_subject_id` design is rejected for release because it models an individual assignment and makes a class exam awkward to represent safely.
+Assessments are group/class subject events, not records attached to one student's current subject-teacher assignment. The teacher assigned to that class and subject owns daily and monthly paper-grade entry for the published roster; the manager retains oversight and audited override. The existing `institute_assessments_proposed.student_subject_id` design is rejected for release because it models an individual assignment and makes a class exam awkward to represent safely.
 
 **Delivery format decision:** most institute exams are paper-based and held in person at the institute. Therefore `paper_in_person` is the default mode. Online assessment is an optional future/secondary mode and must never be assumed. For paper exams, the platform records the exam schedule and roster; students sit the paper in the institute, teachers mark the papers, then enter the grades into the platform. This is not an online exam-taking workflow.
 
 ## Required model
 
-1. `institute_assessments_v2`: one assessment belongs to an academic year, class, subject, and teacher; includes title, type, date, max score, instructions, lifecycle status, created/published/closed/cancelled metadata, `assessment_mode` defaulting to `paper_in_person`, and optional institute room/venue label.
+1. `institute_assessments_v2`: one assessment belongs to an academic year, class, subject, and teacher; includes title, type (`daily_exam` or `monthly_exam` at minimum), date, max score, instructions, lifecycle status, created/published/closed/cancelled metadata, `assessment_mode` defaulting to `paper_in_person`, and optional institute room/venue label.
 2. `institute_assessment_roster_v2`: immutable snapshot of eligible student memberships and their subject-assignment IDs when the assessment is published. Primary key is (assessment_id, student_membership_id). Snapshot creation must validate that each student belonged to the class and had the matching active subject assignment on the assessment date.
 3. `institute_assessment_attendance_v2`: separate attendance record for the actual exam sitting (unmarked, present, absent, excused), marked by the manager/assigned teacher. Exam attendance is not inferred from a lesson attendance record and is not the same as the academic result.
 4. `institute_assessment_results_v2`: one result per assessment/student. States: pending, graded, absent, excused. Score is present only for graded; 0 is a valid graded score and must not be confused with absent. Paper exam grades are entered after the teacher marks the paper.
@@ -20,7 +20,7 @@ Assessments are group/class subject events, not records attached to one student'
 ## Authorization
 
 - Manager: create/edit/publish/close/cancel any assessment and read all institute results.
-- Assigned teacher: manage assessments only for the teacher identity attached to the assessment; enter results only for students in the frozen roster.
+- Assigned teacher: create and manage their own daily/monthly paper assessments for the assigned class and subject, record exam attendance, and enter/correct marks after marking the physical papers for students in the frozen roster. They cannot enter grades for another teacher's subject or class.
 - Student: read only their own published assessment, exam schedule, attendance, and result; draft assessments and private teacher feedback are never exposed.
 - Verified guardian: read only linked child's published assessment and permitted attendance/result fields.
 - Other teachers, unverified guardians, anonymous users: no access.
@@ -31,7 +31,7 @@ Assessments are group/class subject events, not records attached to one student'
 - Draft -> Published -> Closed; Draft -> Cancelled; Published -> Cancelled only through manager cancellation with a reason.
 - Publication atomically snapshots the roster and creates pending result rows for every roster member, plus unmarked exam-attendance rows.
 - For paper exams, the teacher/manager records who attended the in-person sitting separately from entering marks after paper correction.
-- Grading changes pending -> graded. Attendance outcomes may set pending -> absent or excused, but attendance and result remain separate records. A result cannot be both graded and absent/excused.
+- The assigned teacher enters each student's daily/monthly paper-exam score after physically marking the paper; grading changes pending -> graded. The platform stores the score and optional feedback; it does not conduct or auto-mark the paper exam. Attendance outcomes may set pending -> absent or excused, but attendance and result remain separate records. A result cannot be both graded and absent/excused.
 - Corrections require a reason, preserve the prior state in the audit table, and enforce score <= max_score.
 - Closed assessments are immutable except manager-authorized audited correction.
 - Define the teacher-of-record rule: the teacher assigned to the class/subject when the assessment is published remains authorized to grade/correct that assessment even if the student's teacher assignment later changes. Manager override remains available and audited.
@@ -45,7 +45,7 @@ Assessments are group/class subject events, not records attached to one student'
 - Student/guardian read RPCs never expose draft, unpublished, manager-only feedback, or another student's result.
 - Teacher A cannot read or grade Teacher B's assessment.
 - Transfer after publication does not rewrite the frozen roster or silently transfer grading authority.
-- Score lower/upper bounds, exam attendance, absent/excused transitions, close/cancel, duplicate requests, correction races, and audit append-only behavior are covered by pgTAP/integration tests.
+- Daily and monthly paper assessment creation, teacher-only grade entry for assigned classes/subjects, score lower/upper bounds, exam attendance, absent/excused transitions, close/cancel, duplicate requests, correction races, and audit append-only behavior are covered by pgTAP/integration tests.
 
 ## Superseded draft
 
