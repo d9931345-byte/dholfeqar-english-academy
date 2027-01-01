@@ -687,7 +687,7 @@
     const monthValue = document.getElementById('monthlyFeeMonth').value;
     const status = document.getElementById('monthlyFeeStatus');
     const button = document.getElementById('generateMonthlyFeeButton');
-    if (!membershipId || !/^\\d{4}-\\d{2}$/.test(monthValue)) {
+    if (!membershipId || !/^\d{4}-\d{2}$/.test(monthValue)) {
       status.textContent = 'اختر الطالب والشهر بصورة صحيحة.';
       return;
     }
