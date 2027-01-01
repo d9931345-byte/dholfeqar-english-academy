@@ -1,8 +1,7 @@
 -- REVIEW-ONLY CANONICAL MEMBERSHIP PROPOSAL
 -- DO NOT APPLY TO PRODUCTION.
--- Requires a separate reviewed approval RPC and pgTAP suite.
--- Uses existing production institute_applications and institute_teachers tables.
--- Does not recreate or modify either existing table.
+-- Uses existing production institute_applications, institute_teachers,
+-- and institute_teacher_accounts tables. Does not modify/recreate them.
 
 begin;
 
@@ -28,7 +27,7 @@ create table public.institute_memberships_proposed (
   ),
   constraint institute_membership_approval_state_check check (
     (status = 'approved' and approved_by is not null and approved_at is not null)
-    or (status <> 'approved')
+    or (status <> 'approved' and approved_by is null and approved_at is null)
   ),
   constraint institute_membership_user_year_type_unique
     unique (user_id, academic_year, membership_type)
@@ -57,15 +56,25 @@ using (
   or (select public.is_institute_admin())
 );
 
--- No client INSERT/UPDATE/DELETE grants or policies are included.
--- A reviewed manager-only RPC must create/approve/suspend/archive memberships.
--- Before replacing the proposed table name with the canonical production name:
--- 1. verify app_id/user_id/academic_year match the approved application;
--- 2. verify teacher_id is active and maps to the same user_id through the
---    existing institute_teacher_accounts row;
--- 3. ensure only manager can approve/suspend/archive;
--- 4. ensure status changes are audited;
--- 5. ensure student/teacher dashboard reads require status='approved';
--- 6. test retry/concurrency and all negative RLS cases.
+-- Cross-table invariants cannot be expressed by CHECK constraints:
+-- * student application_id must resolve to the same user_id and academic_year;
+-- * teacher_id must resolve through exactly one active
+--   institute_teacher_accounts row whose user_id equals membership.user_id.
+-- Enforce these in manager-only SECURITY DEFINER RPCs (fixed search_path,
+-- auth.uid()-derived manager check), and cover mismatches/ambiguous mappings
+-- in pgTAP. Do not grant clients direct INSERT/UPDATE/DELETE.
+--
+-- Teacher reconciliation must reject:
+-- * missing/inactive account mapping;
+-- * mapping.user_id different from requested membership.user_id;
+-- * more than one active teacher_id mapped to the same user_id;
+-- * inactive teacher record.
+--
+-- Before replacing this proposed table with canonical public.institute_memberships:
+-- 1. inspect live table names/constraints/indexes again to prevent collisions;
+-- 2. verify application user/year and teacher-account identity in RPCs;
+-- 3. ensure manager-only state changes and audit metadata;
+-- 4. ensure dashboard reads require approved memberships;
+-- 5. run the isolated pgTAP suite, including concurrent approval and retry tests.
 
 rollback;
