@@ -57,3 +57,11 @@ All SQL files listed above are review-only. No production SQL, merge, deployment
 - Bumped the manager script cache reference to v24.
 - This is a UI integration against review-only SQL. It is not active until the manager explicitly reviews and approves the consolidated migration and the RPC is deployed.
 - No tests, production SQL, merge, or deployment were performed.
+
+
+## 2027-01-01 — confirmed per-subject teacher share and reversal design
+
+- Confirmed from the current review SQL that the 60% teacher share is calculated per actually received allocation against a monthly fee item, whose teacher_id is snapshotted from the corresponding student-subject assignment.
+- The teacher assigned to a subject receives 60% of that subject's allocated payment; the Institute receives the remaining 40%. Other teachers do not receive a share of unpaid subjects or another teacher's fee item.
+- Added `docs/institute-financial-reversal-design-review.md` describing the share calculation, source-of-truth chain, and safe append-only reversal requirements.
+- The design deliberately does not introduce reversal SQL yet because teacher recovery/offset handling after a payout needs a clear audited workflow.
