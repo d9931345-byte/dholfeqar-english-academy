@@ -488,11 +488,12 @@ begin
   end if;
   return query
   select a.id,a.title,a.assessment_type,a.assessment_date,a.max_score,a.status,
-         ro.student_membership_id,m.student_name,r.result_status,r.score,
+         ro.student_membership_id,ap.student_name,r.result_status,r.score,
          r.teacher_feedback,r.feedback_visibility,att.attendance_status
     from public.institute_assessments_v2 a
     join public.institute_assessment_roster_v2 ro on ro.assessment_id=a.id
     join public.institute_memberships m on m.id=ro.student_membership_id
+    join public.institute_applications ap on ap.id=m.application_id
     join public.institute_assessment_results_v2 r
       on r.assessment_id=ro.assessment_id and r.student_membership_id=ro.student_membership_id
     left join public.institute_assessment_attendance_v2 att
