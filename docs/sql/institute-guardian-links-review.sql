@@ -132,6 +132,18 @@ create policy institute_guardian_links_manager_delete
 on public.institute_guardian_links for delete to authenticated
 using ((select public.is_institute_admin()));
 
+-- A user may read only their own approved institute membership so the
+-- relationship checks in the link policies can resolve without exposing
+-- another student's or guardian's membership.
+grant select on public.institute_memberships to authenticated;
+drop policy if exists institute_memberships_select_own_or_admin on public.institute_memberships;
+create policy institute_memberships_select_own_or_admin
+on public.institute_memberships for select to authenticated
+using (
+  user_id = (select auth.uid())
+  or (select public.is_institute_admin())
+);
+
 -- Guardians and students receive read-only access to verified links that
 -- directly involve their own approved membership. They cannot create or
 -- approve links by changing their profile or phone number.
