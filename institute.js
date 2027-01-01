@@ -233,6 +233,95 @@
     }));
   }
 
+  async function loadClasses() {
+    const target = document.getElementById('instituteClassesList');
+    if (!target || !db) return;
+    target.innerHTML = '<div class="manager-empty"><b>جارٍ تحميل الشعب الفعلية...</b></div>';
+    const { data, error } = await db.from('institute_classes')
+      .select('id,academic_year,stage,gender,class_name,capacity,status,created_at')
+      .order('academic_year', { ascending: false }).order('stage').order('gender').order('class_name');
+    if (error) {
+      console.error('Institute classes load failed', error);
+      target.innerHTML = '<div class="manager-empty"><b>جداول تنظيم الشعب غير مفعّلة في قاعدة البيانات بعد</b><p>لم يتم إنشاء أي بيانات تجريبية. يلزم اعتماد وتجهيز SQL التنظيم الأكاديمي أولاً.</p></div>';
+      return;
+    }
+    if (!data?.length) {
+      target.innerHTML = '<div class="manager-empty"><b>لا توجد شعب مسجلة بعد</b><p>أنشئ أول شعبة من النموذج أعلاه.</p></div>';
+      return;
+    }
+    const counts = await Promise.all(data.map(async row => {
+      const result = await db.from('institute_class_assignments')
+        .select('id', { count: 'exact', head: true }).eq('class_id', row.id).is('valid_to', null);
+      return [row.id, result.error ? null : (result.count ?? 0)];
+    }));
+    const countMap = new Map(counts);
+    target.innerHTML = data.map(row => {
+      const count = countMap.get(row.id);
+      const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
+      const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
+      return `<article class="manager-application-card">
+        <div class="manager-panel-heading"><div><h3>شعبة ${escapeHtml(row.class_name)}</h3><p>${stage} · ${gender} · ${escapeHtml(row.academic_year)}</p></div><span class="manager-tag">${row.status === 'active' ? 'نشطة' : row.status === 'inactive' ? 'متوقفة' : 'مؤرشفة'}</span></div>
+        <p><b>الطلاب الحاليون:</b> ${count === null ? 'تعذر تحميل العدد' : count + ' / ' + row.capacity}</p>
+        <div class="application-review-actions">
+          <button type="button" data-class-capacity="${escapeHtml(row.id)}">تعديل السعة</button>
+          <button type="button" data-class-toggle="${escapeHtml(row.id)}">${row.status === 'active' ? 'إيقاف الشعبة' : 'تفعيل الشعبة'}</button>
+        </div>
+      </article>`;
+    }).join('');
+    target.querySelectorAll('[data-class-capacity]').forEach(button => button.addEventListener('click', async () => {
+      const row = data.find(item => item.id === button.dataset.classCapacity);
+      const current = countMap.get(row.id);
+      if (current === null) { alert('تعذر التحقق من عدد الطلاب؛ لم يتم تعديل السعة.'); return; }
+      const value = prompt(`السعة الجديدة (عدد الطلاب الحالي: ${current}):`, String(row.capacity));
+      if (value === null) return;
+      const capacity = Number(value);
+      if (!Number.isInteger(capacity) || capacity < Math.max(1, current) || capacity > 60) {
+        alert('أدخل سعة صحيحة من عدد الطلاب الحالي إلى 60.');
+        return;
+      }
+      button.disabled = true;
+      const { error: updateError } = await db.from('institute_classes')
+        .update({ capacity, updated_at: new Date().toISOString() }).eq('id', row.id);
+      if (updateError) { console.error(updateError); alert('تعذر تحديث السعة.'); button.disabled = false; return; }
+      await loadClasses();
+    }));
+    target.querySelectorAll('[data-class-toggle]').forEach(button => button.addEventListener('click', async () => {
+      const row = data.find(item => item.id === button.dataset.classToggle);
+      const next = row.status === 'active' ? 'inactive' : 'active';
+      if (!confirm(next === 'inactive' ? 'إيقاف هذه الشعبة؟ لن تُحذف سجلاتها.' : 'إعادة تفعيل هذه الشعبة؟')) return;
+      button.disabled = true;
+      const { error: updateError } = await db.from('institute_classes')
+        .update({ status: next, updated_at: new Date().toISOString() }).eq('id', row.id);
+      if (updateError) { console.error(updateError); alert('تعذر تغيير حالة الشعبة.'); button.disabled = false; return; }
+      await loadClasses();
+    }));
+  }
+
+  document.getElementById('classEditor')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const academic_year = document.getElementById('classYear').value.trim();
+    const stage = document.getElementById('classStage').value;
+    const gender = document.getElementById('classGender').value;
+    const class_name = document.getElementById('className').value.trim();
+    const capacity = Number(document.getElementById('classCapacity').value);
+    const button = document.getElementById('saveClass');
+    if (!academic_year || !class_name || !Number.isInteger(capacity) || capacity < 1 || capacity > 60) {
+      alert('تحقق من السنة الدراسية واسم الشعبة والسعة (1–60).'); return;
+    }
+    button.disabled = true;
+    const { error } = await db.from('institute_classes').insert({ academic_year, stage, gender, class_name, capacity, status: 'active' });
+    if (error) {
+      console.error('Institute class creation failed', error);
+      alert(error.code === '23505' ? 'اسم هذه الشعبة موجود مسبقاً لهذه السنة والمرحلة والجنس.' : 'تعذر إنشاء الشعبة. تأكد من تفعيل جداول التنظيم الأكاديمي.');
+      button.disabled = false; return;
+    }
+    event.target.reset();
+    document.getElementById('classCapacity').value = '25';
+    button.disabled = false;
+    await loadClasses();
+  });
+
   async function loadManagerMetrics() {
     if (!db) return;
     const [pending, approved, teachers, rejected] = await Promise.all([
@@ -274,6 +363,7 @@
     event.target.reset();
     saveButton.disabled = false;
     await loadTeachers();
+    await loadClasses();
     await loadManagerMetrics();
   });
 
@@ -298,6 +388,7 @@
     allow();
     await loadApplications();
     await loadTeachers();
+    await loadClasses();
     await loadManagerMetrics();
   }
 
@@ -309,6 +400,7 @@
       if (panel === 'applications') loadApplications();
       if (panel === 'students') loadStudents();
       if (panel === 'teachers') loadTeachers();
+      if (panel === 'academic') loadClasses();
       if (panel === 'overview') loadManagerMetrics();
     });
   });
