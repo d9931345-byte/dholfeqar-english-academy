@@ -116,3 +116,10 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Remaining manager privacy review: replace or confirm all direct table reads for metrics, teacher/class/assignment directories and finance against the final RLS model; ensure all manager write paths are manager-authorized at the database boundary.
 
 - Added `institute_get_manager_dashboard_metrics_v2()` as a bounded manager-only SECURITY DEFINER RPC and changed the overview counters to use it, removing direct application-table count queries from the browser. Review SQL: `docs/sql/institute-manager-dashboard-metrics-v2-review.sql`. Not executed or tested.
+
+## Branch-aware class management — 2027-01-01
+
+- Added the Sixth Preparatory branch selector (Scientific/Literary) to the manager's class creation form. It is required for Sixth Preparatory and disabled/cleared for Third Intermediate, whose branch remains NULL.
+- Class creation now persists the branch value. Class listing includes the branch label, and student allocation only offers active classes matching the student's academic year, stage, gender, and branch.
+- This aligns the UI with the academic schema constraint that Sixth Preparatory classes require a branch and Third Intermediate classes must not have one.
+- Branch-only source integration; no tests were run and no SQL was executed or deployed. Capacity/status writes and assignment reads still depend on the final approved RLS/RPC model and remain in the final security review.
