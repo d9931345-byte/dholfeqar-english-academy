@@ -199,20 +199,16 @@ Deno.serve(async (req: Request) => {
       if (!validUsername(username) || !validPassword(password)) {
         return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
       }
-      const { data: teacherAccount, error: accountError } = await adminDb.from("institute_teacher_accounts")
-        .select("user_id,institute_teachers!inner(is_active)")
-        .eq("username", username)
-        .eq("is_active", true)
-        .eq("institute_teachers.is_active", true)
-        .maybeSingle();
-      if (accountError) {
-        console.error("teacher identity lookup failed", accountError);
+      const { data: teacherLogin, error: loginLookupError } = await adminDb.from("institute_teacher_logins")
+        .select("user_id").eq("username", username).maybeSingle();
+      if (loginLookupError) {
+        console.error("teacher identity lookup failed", loginLookupError);
         return reply(503, { error: "خدمة دخول المدرسين غير مهيأة بعد. راجع الإدارة." }, origin);
       }
-      if (!teacherAccount?.user_id) {
+      if (!teacherLogin?.user_id) {
         return reply(401, { error: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin);
       }
-      const teacherUserId = teacherAccount.user_id;
+      const teacherUserId = teacherLogin.user_id;
       let mapped = false;
       try {
         mapped = await hasActiveInstituteTeacherMapping(teacherUserId);
