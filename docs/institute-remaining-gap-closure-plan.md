@@ -16,6 +16,7 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 - Added class/teacher overlap checks with transaction-scoped advisory locks in the v2 creation draft.
 - Added attendance marking/correction RPC drafts aligned to the group timetable roster snapshot.
 - Added teacher-note archive and append-only audit table draft plus a student/verified-guardian read RPC that excludes manager-only notes.
+- Added a replacement teacher-note save RPC draft that appends created/updated audit events in the same transaction; the previous save RPC is superseded for consolidation.
 - Added assessment draft creation, publication, result grading, and audited result correction RPC drafts.
 - All SQL artifacts are explicitly review-only and end in ROLLBACK.
 
@@ -32,7 +33,7 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 2. **Guardian request concurrency:** advisory lock and one-pending partial unique index are now in the review draft; still test concurrent retries in an isolated database.
 3. **Guardian lifecycle constraints:** verify/reject/revoke transitions and review metadata must agree with the table CHECK constraints. Decide whether rejected requests may be resubmitted and preserve request history without duplicate active links.
 4. **Attendance correction audit:** table and correction RPC drafts exist; still add manager-only audit read path, finalize historical assignment correction rules, and test manager override.
-5. **Teacher notes:** append-only audit table and archive/read RPC drafts now exist. Still update the note-save RPC to append audit entries, add manager audit reads, and test guardian-link revocation races.
+5. **Teacher notes:** append-only audit table, archive/read RPC, and audited save RPC drafts now exist. Still add manager-only audit reads, verify active-assignment/teacher-of-record behavior, and test guardian-link revocation races and note visibility.
 6. **Read models:** no approved student, teacher, guardian, or manager read views/RPCs yet for timetable, attendance, notes, classes, subjects, results, finance, receipts. Do not grant broad table access as a shortcut.
 7. **RPC consistency:** review all SECURITY DEFINER owners, fixed search_path, EXECUTE ACLs, input validation, locking, and cross-table invariants in one consolidated migration. Check that helper functions are not accidentally executable by anon/public.
 8. **Schema ordering:** consolidate dependencies so the migration creates memberships before academic organization, then timetable/attendance/notes, then RPCs/views/policies. Remove duplicate or conflicting definitions.
