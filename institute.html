@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#102746">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>GEEL AL-MUSTAQBAL INSTITUTE | لوحة الإدارة</title>
-  <link rel="stylesheet" href="institute.css?v=7">
+  <link rel="stylesheet" href="institute.css?v=8">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -40,8 +40,8 @@
     </section>
 
     <section class="manager-notice">
-      <strong>نسخة واجهة قيد البناء</strong>
-      <p>الأرقام والسجلات غير مربوطة بقاعدة البيانات بعد. لن تظهر بيانات فعلية ولن تُحفظ أي تغييرات من هذه الواجهة حالياً.</p>
+      <strong>لوحة الإدارة — بيانات المعهد فقط</strong>
+      <p>تُعرض هنا سجلات المعهد المستقلة. الأقسام غير المفعّلة لن تسجل عمليات مالية أو إدارية قبل تجهيز جداولها وصلاحياتها واختبارها.</p>
     </section>
 
     <section class="manager-metrics" aria-label="ملخص المعهد">
@@ -77,14 +77,15 @@
 
         <section class="manager-panel hidden" id="panel-applications">
           <div class="manager-panel-heading"><div><h2>طلبات التسجيل</h2><p>الطلبات الجديدة للسنة الدراسية في المعهد فقط.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <div class="manager-filter-row"><input type="search" placeholder="بحث باسم الطالب أو الهاتف" disabled><select disabled><option>كل الحالات</option><option>قيد المراجعة</option><option>مقبول</option><option>مرفوض</option></select></div>
+          <div class="manager-filter-row"><input id="applicationSearch" type="search" placeholder="بحث باسم الطالب أو الهاتف"><select id="applicationStatus"><option value="all">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option></select><button type="button" id="refreshApplications">تحديث</button></div>
           <div id="instituteApplicationsList" class="manager-empty"><b>جارٍ تحميل طلبات التسجيل...</b></div>
         </section>
 
         <section class="manager-panel hidden" id="panel-students">
           <div class="manager-panel-heading"><div><h2>إدارة الطلاب</h2><p>ملفات طلاب المعهد المقبولين فقط، دون استيراد طلاب الأكاديمية.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <div class="manager-filter-row"><input type="search" placeholder="ابحث عن طالب..." disabled><select disabled><option>كل المراحل</option><option>السادس الإعدادي</option><option>الثالث المتوسط</option></select></div>
-          <div class="manager-empty"><b>سجلات الطلاب لم تُفعّل بعد</b><p>سيُنشأ ملف المعهد بعد قبول طلب مستقل من الإدارة.</p></div>
+          <div class="manager-filter-row"><input id="studentSearch" type="search" placeholder="ابحث بالاسم أو الهاتف"><select id="studentStage"><option value="all">كل المراحل</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select><button type="button" id="refreshStudents">تحديث</button></div>
+          <p class="small-help">هذه قائمة الطلبات المقبولة، وليست بعدُ ملفات عضوية مكتملة أو توزيعاً على الشعب.</p>
+          <div id="instituteStudentsList" class="manager-applications-list"><b>جارٍ تحميل الطلاب المقبولين...</b></div>
         </section>
 
         <section class="manager-panel hidden" id="panel-teachers">
@@ -127,6 +128,6 @@
     </div>
     <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
   </div>
-  <script src="institute.js?v=8"></script>
+  <script src="institute.js?v=9"></script>
 </body>
 </html>
