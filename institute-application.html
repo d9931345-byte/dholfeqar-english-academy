@@ -91,7 +91,7 @@
   if(!form.reportValidity())return;
   const subjects=[...document.querySelectorAll('#subjectList input:checked')].map(x=>({subject:x.value,preferred_teacher:null}));
   if(!subjects.length){setNotice('اختر مادة واحدة على الأقل.','error');return}
-  const preferred=val('preferredTeachers');
+  const preferredLines=val('preferredTeachers').split(/[؛;\\n]+/).map(line=>line.trim()).filter(Boolean);\n  const preferredBySubject={};\n  preferredLines.forEach(line=>{const parts=line.split(/[—:-]/);if(parts.length>1){const key=parts.shift().trim();preferredBySubject[key]=parts.join('—').trim()}});
   const payload={
    user_id:user.id,
    student_name:val('studentName'),
@@ -103,7 +103,7 @@
    home_address:val('homeAddress'),
    guardian_name:val('guardianName'),
    guardian_phone:digits(val('guardianPhone')),
-   subject_choices:subjects.map(x=>({...x,preferred_teacher:preferred||null}))
+   subject_choices:subjects.map(x=>({...x,preferred_teacher:Object.entries(preferredBySubject).find(([key])=>key.includes(x.subject)||x.subject.includes(key))?.[1]||null}))
   };
   submit.disabled=true;submit.textContent='جارٍ إرسال الطلب...';
   try{
