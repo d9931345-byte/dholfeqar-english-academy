@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102746"><title>التسجيل في معهد جيل المستقبل</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172b45;font-family:Tahoma,Arial,sans-serif;padding:22px}.wrap{max-width:760px;margin:24px auto;background:#fff;border:1px solid #e1e8f0;border-radius:18px;padding:24px;box-shadow:0 12px 32px #18314b12}h1{margin:0 0 8px;font-size:25px}p{line-height:1.8;color:#52657b}.notice{background:#eef5fc;border-radius:12px;padding:12px;margin:16px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}input,select{width:100%;padding:12px;border:1px solid #cbd6e2;border-radius:9px;font:inherit;background:#fff}fieldset{border:1px solid #d9e2ec;border-radius:12px;margin:16px 0;padding:12px}fieldset label{font-weight:400;display:flex;gap:8px;align-items:center;margin:10px 0}fieldset input{width:auto}button{width:100%;border:0;border-radius:10px;background:#173c67;color:#fff;padding:14px;font:inherit;font-weight:700;margin-top:14px}button:disabled{opacity:.6}#status{font-weight:700;min-height:28px}.hp{position:absolute;left:-10000px}@media(max-width:600px){.grid{grid-template-columns:1fr}.wrap{padding:18px}}
+</style></head>
+<body><main class="wrap">
+<h1>التسجيل في معهد جيل المستقبل</h1>
+<p>استمارة التقديم للعام الدراسي 2026–2027</p>
+<div class="notice">إرسال الاستمارة لا يعني القبول النهائي ولا ينشئ حساب دخول. تتم مراجعة الطلب من مدير المعهد، وبعد الموافقة تُستكمل إجراءات إنشاء الحساب.</div>
+<form id="registrationForm">
+<div class="hp"><label>اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label for="student_name">اسم الطالب الرباعي أو أكثر</label><input id="student_name" name="student_name" required minlength="7" maxlength="150" autocomplete="name">
+<div class="grid"><div><label for="student_phone">رقم هاتف الطالب</label><input id="student_phone" name="student_phone" inputmode="numeric" maxlength="11" placeholder="07xxxxxxxxx" required></div><div><label for="school_name">اسم المدرسة</label><input id="school_name" name="school_name" required maxlength="160"></div>
+<div><label for="stage">المرحلة</label><select id="stage" name="stage" required><option value="">اختر المرحلة</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select></div>
+<div><label for="gender">الجنس</label><select id="gender" name="gender" required><option value="">اختر</option><option value="boys">بنين</option><option value="girls">بنات</option></select></div>
+<div id="branchWrap"><label for="branch">الفرع</label><select id="branch" name="branch"><option value="">اختر الفرع</option><option value="scientific">علمي</option><option value="literary">أدبي</option></select></div>
+<div><label for="home_address">عنوان السكن</label><input id="home_address" name="home_address" required maxlength="250"></div>
+<div><label for="guardian_name">اسم ولي الأمر</label><input id="guardian_name" name="guardian_name" required maxlength="150"></div>
+<div><label for="guardian_phone">هاتف ولي الأمر</label><input id="guardian_phone" name="guardian_phone" inputmode="numeric" maxlength="11" required></div></div>
+<fieldset><legend><b>المواد المطلوبة</b></legend><div id="subjects"></div></fieldset>
+<button id="submitButton" type="submit">إرسال طلب التسجيل</button><p id="status" role="status" aria-live="polite"></p>
+</form></main>
+<script>
+const URL='https://zgaedqrrbneesvlsuylp.supabase.co';
+const KEY='sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
+const subjects=['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
+const form=document.getElementById('registrationForm'),status=document.getElementById('status'),button=document.getElementById('submitButton');
+document.getElementById('subjects').innerHTML=subjects.map((s,i)=>'<label><input type="checkbox" value="'+s.replace(/"/g,'&quot;')+'"> '+s+'</label>').join('');
+const stage=document.getElementById('stage'),branch=document.getElementById('branch'),branchWrap=document.getElementById('branchWrap');
+stage.addEventListener('change',()=>{const sixth=stage.value==='sixth_preparatory';branchWrap.hidden=!sixth;branch.required=sixth;if(!sixth)branch.value='';});
+branchWrap.hidden=true;
+const digits=v=>String(v||'').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)>=0x6f0?d.charCodeAt(0)-0x6f0:d.charCodeAt(0)-0x660)).replace(/\D/g,'');
+form.addEventListener('submit',async e=>{
+ e.preventDefault();status.textContent='';const d=Object.fromEntries(new FormData(form).entries());
+ const chosen=[...document.querySelectorAll('#subjects input:checked')].map(x=>x.value);
+ d.student_phone=digits(d.student_phone);d.guardian_phone=digits(d.guardian_phone);
+ if(d.student_name.trim().split(/\s+/).length<4){status.textContent='يرجى إدخال الاسم الرباعي أو أكثر.';return;}
+ if(!/^07\d{9}$/.test(d.student_phone)||!/^07\d{9}$/.test(d.guardian_phone)){status.textContent='رقم الهاتف يجب أن يتكون من 11 رقماً ويبدأ بـ 07.';return;}
+ if(!chosen.length){status.textContent='اختر مادة واحدة على الأقل.';return;}
+ d.subject_choices=chosen.map(subject=>({subject}));
+ button.disabled=true;button.textContent='جارٍ إرسال الطلب...';
+ try{
+  const res=await fetch(URL+'/functions/v1/institute-student-registration',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(d)});
+  const result=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(result.error||'تعذر إرسال الطلب.');
+  form.reset();branchWrap.hidden=true;status.textContent='تم استلام طلبك بنجاح. طلبك الآن بانتظار مراجعة مدير المعهد.';
+ }catch(err){status.textContent=err.message||'حدث خطأ. حاول لاحقاً.';}
+ finally{button.disabled=false;button.textContent='إرسال طلب التسجيل';}
+});
+</script></body></html>
