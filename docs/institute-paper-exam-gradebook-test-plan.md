@@ -72,3 +72,11 @@ Status: test specification only. No database tests have been executed.
 - Selecting a child calls the guardian result RPC; tampering with the membership UUID must return authorization failure for an unlinked student.
 - Private teacher feedback remains hidden from guardians even if the client requests the result RPC directly.
 - Parent portal shows no synthetic student or result data when there is no verified link or the RPC is unavailable.
+
+## Manager assessment panel integration checks
+
+- The manager panel lists only published/closed assessments through the manager-only assessment-list RPC.
+- Non-manager and anonymous callers cannot enumerate assessments through that RPC.
+- Selecting one assessment loads only its frozen roster, result rows, attendance and feedback through the manager-only result reader.
+- The manager audit control reads no more than 500 events for the selected assessment; each event is matched to a roster student without exposing unrelated assessment records.
+- Empty results and missing RPCs show a safe unavailable state; no demo grades or fabricated roster entries are rendered.
