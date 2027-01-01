@@ -13,7 +13,7 @@ create or replace function public.institute_pay_teacher(
   p_notes text default null,
   p_mastercard_verified boolean default false
 )
-returns table (payout_id uuid, payout_number bigint, allocated_iqd integer)
+returns table (payout_id uuid, allocated_iqd integer)
 language plpgsql
 security invoker
 set search_path = ''
@@ -21,7 +21,6 @@ as $func$
 declare
   v_actor uuid := (select auth.uid());
   v_payout_id uuid;
-  v_payout_number bigint;
   v_remaining integer;
   v_available integer;
   v_allocation integer;
@@ -70,8 +69,7 @@ begin
   ) values (
     p_teacher_id, p_amount_iqd, p_payment_method, v_actor,
     nullif(btrim(p_external_reference), ''), nullif(btrim(p_notes), '')
-  ) returning id, institute_teacher_payouts.id::text::bigint
-    into v_payout_id, v_payout_number;
+  ) returning id into v_payout_id;
 
   v_remaining := p_amount_iqd;
   for v_earning in
@@ -111,13 +109,10 @@ begin
       'payment_method',p_payment_method,'allocated_iqd',v_total,
       'mastercard_verified_by_manager',(p_payment_method='mastercard' and p_mastercard_verified)));
 
-  return query select v_payout_id,v_payout_number,v_total;
+  return query select v_payout_id,v_total;
 end;
 $func$;
 
--- The payouts table currently has no separate identity number. Return the UUID
--- as the durable payout reference; replace the placeholder numeric output
--- above with the generated identity if a payout_number column is added.
 revoke all on function public.institute_pay_teacher(uuid,integer,text,text,text,boolean) from public,anon;
 grant execute on function public.institute_pay_teacher(uuid,integer,text,text,text,boolean) to authenticated;
 
