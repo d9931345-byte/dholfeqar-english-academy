@@ -282,3 +282,11 @@ The manager clarified that compound names are common and the registration rule i
 - Found `institute_approve_student_application` duplicated in the phase-1 foundation and focused student-approval review. Kept the focused approval RPC as the authoritative definition and removed the duplicate function/ACL from the foundation while retaining manager rejection and trusted teacher-membership functions.
 - Found `institute_update_group_session_v2` and `institute_cancel_group_session_v2` duplicated in the lifecycle and audit review files. The lifecycle copies did not append audit rows; the audit copies do. Removed the older non-audited duplicate implementations and marked the audit-aware file as the sole authoritative update/cancel implementation.
 - Added both decisions to the consolidation plan. Static source changes only; no database execution, merge or deployment.
+
+
+## Pass 18 — assessment ACL placement and identity/guardian dependency review
+
+- Fixed the group-assessment review SQL ordering: manager-assessment reader REVOKE/GRANT statements now execute within the review transaction before its final ROLLBACK, rather than after rollback. File SHA: `135bde53881c4952853b1d03f06835c40de16b4f`.
+- Read-only production catalog inspection confirmed `handle_new_student()` already skips server-created institute-teacher Auth users and preserves the four-or-more-name, 11-digit phone, and student profile insert logic. Keep the live function and `on_auth_user_created` trigger unchanged; do not apply the duplicate review definition.
+- Confirmed guardian RPCs and storage draft use `institute_guardian_student_links`; the verified-current and pending partial unique indexes are complementary. The assembled migration must create the table and both indexes before dependent RPCs. Guardian data reads remain blocked until exact identity-scoped read functions and tests are complete.
+- This pass was static source review plus read-only production catalog inspection. No production DDL, DML, ACL or trigger changes; no deployment or merge.
