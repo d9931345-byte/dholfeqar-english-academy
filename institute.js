@@ -769,10 +769,22 @@
     button.disabled = false;
   });
 
-  function printTeacherPayoutVoucher({voucherNumber,teacherName,amount,method,reference,notes,draft=false,reprint=false}) {
+  function printTeacherPayoutVoucher({voucherNumber,teacherName,amount,method,reference,notes,draft=false,reprint=false,status=null,receiptDate=null}) {
     const area = document.getElementById('financePrintArea');
     if (!area) return;
-    area.innerHTML = '<article class="finance-voucher-paper"><header><h2>معهد جيل المستقبل</h2><p>GEEL AL-MUSTAQBAL INSTITUTE</p></header><h3>وصل استلام مستحقات مدرس</h3><div class="receipt-number">رقم الوصل: ' + escapeHtml(voucherNumber) + '</div><p><b>اسم المدرس:</b> ' + escapeHtml(teacherName) + '</p><p><b>المبلغ:</b> ' + escapeHtml(formatIQD(amount)) + '</p><p><b>طريقة الدفع:</b> ' + (method === 'cash' ? 'نقداً' : 'Mastercard') + '</p>' + (reference ? '<p><b>مرجع العملية:</b> ' + escapeHtml(reference) + '</p>' : '') + '<p><b>التاريخ الفعلي للاستلام:</b> __________________</p>' + (notes ? '<p><b>ملاحظات:</b> ' + escapeHtml(notes) + '</p>' : '') + '<p>أقرّ أنا المدرس المذكور أعلاه باستلام المبلغ كاملاً.</p><div class="receipt-signatures"><span>توقيع المدرس المستلم</span><span>توقيع الإدارة وختم المعهد</span></div><p><b>الحالة:</b> ' + (draft ? 'مسودة — غير مسدد حتى تأكيد الإدارة بعد استلام التوقيع' : 'وصل') + (reprint ? ' · نسخة إعادة طباعة' : '') + '</p><small>يُحتفظ بالوصل الموقع ضمن سجلات المعهد.</small></article>';
+    const voucherStatus = status || (draft ? 'awaiting_teacher_signature' : 'paid_acknowledged');
+    const statusLabel = voucherStatus === 'cancelled'
+      ? 'ملغى — غير صالح للصرف'
+      : voucherStatus === 'paid_acknowledged'
+        ? 'مؤكد ومدفوع'
+        : 'مسودة — غير مسدد حتى تأكيد الإدارة بعد استلام التوقيع';
+    const receiptDateLabel = receiptDate
+      ? new Date(receiptDate).toLocaleDateString('ar-IQ')
+      : '__________________';
+    const acknowledgement = voucherStatus === 'cancelled'
+      ? '<p><b>تنبيه:</b> هذا الوصل ملغى ولا يثبت استلام أي مبلغ.</p>'
+      : '<p>أقرّ أنا المدرس المذكور أعلاه باستلام المبلغ كاملاً.</p>';
+    area.innerHTML = '<article class="finance-voucher-paper"><header><h2>معهد جيل المستقبل</h2><p>GEEL AL-MUSTAQBAL INSTITUTE</p></header><h3>وصل استلام مستحقات مدرس</h3><div class="receipt-number">رقم الوصل: ' + escapeHtml(voucherNumber) + '</div><p><b>اسم المدرس:</b> ' + escapeHtml(teacherName) + '</p><p><b>المبلغ:</b> ' + escapeHtml(formatIQD(amount)) + '</p><p><b>طريقة الدفع:</b> ' + (method === 'cash' ? 'نقداً' : 'Mastercard') + '</p>' + (reference ? '<p><b>مرجع العملية:</b> ' + escapeHtml(reference) + '</p>' : '') + '<p><b>التاريخ الفعلي للاستلام:</b> ' + escapeHtml(receiptDateLabel) + '</p>' + (notes ? '<p><b>ملاحظات:</b> ' + escapeHtml(notes) + '</p>' : '') + acknowledgement + (voucherStatus === 'cancelled' ? '' : '<div class="receipt-signatures"><span>توقيع المدرس المستلم</span><span>توقيع الإدارة وختم المعهد</span></div>') + '<p><b>الحالة:</b> ' + statusLabel + (reprint ? ' · نسخة إعادة طباعة' : '') + '</p><small>يُحتفظ بالوصل الموقع ضمن سجلات المعهد.</small></article>';
     area.classList.remove('hidden');
     document.body.classList.add('finance-voucher-printing');
     window.print();
@@ -807,7 +819,7 @@
     }).join('');
     target.querySelectorAll('[data-print-voucher]').forEach(button => button.addEventListener('click', () => {
       const row = data.find(item => item.voucher_id === button.dataset.printVoucher);
-      if (row) printTeacherPayoutVoucher({voucherNumber:row.voucher_number,teacherName:row.teacher_name,amount:row.amount_iqd,method:row.payment_method,reference:row.external_reference,notes:row.notes,draft:row.status==='awaiting_teacher_signature',reprint:true});
+      if (row) printTeacherPayoutVoucher({voucherNumber:row.voucher_number,teacherName:row.teacher_name,amount:row.amount_iqd,method:row.payment_method,reference:row.external_reference,notes:row.notes,draft:row.status==='awaiting_teacher_signature',status:row.status,receiptDate:row.teacher_receipt_date,reprint:true});
     }));
     target.querySelectorAll('[data-confirm-voucher]').forEach(button => button.addEventListener('click', async () => {
       const id = button.dataset.confirmVoucher;
