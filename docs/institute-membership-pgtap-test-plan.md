@@ -111,5 +111,9 @@ been run against production.
 24. The same teacher_id cannot have more than one mapping row, including inactive history, under the existing production UNIQUE constraint.
 25. A manager linking a teacher record already represented by an inactive mapping is rejected by the simple link RPC; no silent remapping occurs.
 26. A student may have different teachers across different subjects; the one-subject rule applies to each teacher account, not to the student's subject selections.
-27. A future audited reassignment workflow must record old user_id, new user_id, manager user_id, action, and timestamp atomically with the mapping update/reactivation.
-28. Teacher roster access is evaluated per mapped teacher_id and subject, not merely by student or class.
+27. Manager deactivation/reactivation uses the dedicated RPC, never a direct table UPDATE; each actual state transition appends exactly one audit event with mapping_id, teacher_id, user_id, manager, old/new state, and timestamp.
+28. Reactivation fails safely if the teacher record is inactive or the Auth user already has another active mapping; a failed transition creates no audit event.
+29. Repeating the same status is idempotent and creates no duplicate audit event.
+30. No authenticated client can insert, update, or delete audit events directly; non-managers cannot call the status RPC.
+31. Reassignment to a different Auth user remains unsupported until a separate audited manager-only workflow is reviewed.
+32. Teacher roster access is evaluated per mapped teacher_id and subject, not merely by student or class.
