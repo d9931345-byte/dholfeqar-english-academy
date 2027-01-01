@@ -42,3 +42,12 @@ Do not run DDL or mutating SQL against production, do not deploy the branch, and
 
 ## Current status
 This file records the release-preparation findings only. It is not a migration, does not claim the system is ready, and does not authorize production changes.
+
+
+## Follow-up source verification
+- The four-name constraint expression in `institute-phase1-foundation-review.sql` is `regexp_split_to_array(btrim(student_name), E'\\\\s+')`. In PostgreSQL, the E-string reduces the doubled backslash to the regex whitespace token `\\s+`; the expression is syntactically consistent with splitting on whitespace. This is a static reading only: positive/negative cases and existing-data validation still must run in an isolated database before release.
+- The assessment review file confirms the ACL ordering defect at its end: line 783 executes `ROLLBACK`, then lines 785–786 revoke/grant `institute_list_manager_assessments_v2()`. Those ACL statements must be moved into the migration transaction after the matching function definition. Do not execute this review file as a migration.
+- The assessment file also explicitly models daily/monthly exams as paper-in-person by default and separates exam attendance from lesson attendance and score entry. Preserve this distinction in the production implementation.
+
+## Branch activity
+A dedicated branch `institute-release-prep-2027-01-01` was created from `feature/future-generation-institute-private`. This checkpoint was committed there. The source review branch and production remain unchanged.
