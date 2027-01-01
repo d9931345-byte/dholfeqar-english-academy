@@ -5,6 +5,9 @@
 
 begin;
 
+alter table public.institute_timetable_sessions
+  add column if not exists cancellation_reason text;
+
 create or replace function public.institute_save_timetable_session(
   p_session_id uuid,
   p_academic_year text,
@@ -144,11 +147,7 @@ begin
 
   update public.institute_timetable_sessions
      set session_status = 'cancelled',
-         room_label = left(
-           coalesce(room_label,'') ||
-           case when room_label is null or room_label = '' then '' else ' | ' end ||
-           'Cancellation: ' || left(btrim(p_reason),500), 80
-         ),
+         cancellation_reason = left(btrim(p_reason),1000),
          updated_by = v_actor,
          updated_at = statement_timestamp()
    where id = v_session.id;
@@ -247,9 +246,8 @@ grant execute on function public.institute_save_teacher_note(uuid,uuid,uuid,text
 --   when that assignment is a valid representative for the whole class.
 --   Prefer a normalized session_subject/teacher table if lessons can contain
 --   multiple students' assignments.
--- * Cancellation reason must be moved to a dedicated column/audit table;
---   do not rely on room_label. This draft keeps schema compatibility but is
---   NOT production-ready until that correction is made.
+-- * Cancellation reason is stored in a dedicated column; add an append-only
+--   cancellation audit if later workflows require multiple state transitions.
 -- * Validate assignment class compatibility for every student; current model
 --   lacks a direct class_id on institute_student_subjects.
 -- * Add append-only note change audit and archived-note RPC.
