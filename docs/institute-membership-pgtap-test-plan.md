@@ -117,3 +117,18 @@ been run against production.
 30. No authenticated client can insert, update, or delete audit events directly; non-managers cannot call the status RPC.
 31. Reassignment to a different Auth user remains unsupported until a separate audited manager-only workflow is reviewed.
 32. Teacher roster access is evaluated per mapped teacher_id and subject, not merely by student or class.
+
+
+## Teacher provisioning failure-path tests (review addition)
+
+33. Approval finalization must update exactly one row still in `provisioning`; a zero-row result is treated as failure and must never return success or disclose temporary credentials.
+34. If the final approval update returns an error with an uncertain commit outcome, the function preserves provisioned Auth/teacher/mapping/login records and leaves the application for manager reconciliation; it must not blindly delete a possibly approved account.
+35. If a provisioning step fails before approval finalization, cleanup is attempted for login mapping, teacher-account mapping, teacher record, and Auth user; every cleanup error is logged and surfaced as a manager-reconciliation state.
+36. If any cleanup step fails, the application remains `provisioning` with an explicit manager-review note; it must not be reset to `pending` where a retry could create duplicate/orphan records.
+37. If cleanup fully succeeds, the application returns to `pending` and no temporary password is returned.
+38. A username collision or Auth email collision does not create a teacher record or active mapping.
+39. Concurrent approval requests for the same application: only one request can claim `pending -> provisioning`; the other receives conflict and provisions nothing.
+40. A teacher password change requires a valid authenticated teacher token, `account_type=institute_teacher`, and an active mapping; it clears `must_change_password` only after a successful Auth password update.
+41. The teacher account cannot read or change any other teacher's mapping, application, roster, or private student/guardian fields.
+
+These are test requirements only. They have not been executed; do not interpret source review as passing tests.
