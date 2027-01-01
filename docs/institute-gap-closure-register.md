@@ -155,3 +155,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Extended the manager finance option projection to include active employees, including employees with no payroll period yet, so the first monthly entitlement can be created.
 - Review SQL: `docs/sql/institute-manager-receipts-payroll-read-v2-review.sql` and `docs/sql/institute-manager-finance-options-employees-v2-review.sql`.
 - No tests or production SQL were run. All functions remain review-only and must be reconciled into the final dependency-ordered migration.
+
+
+## Manager expense history UI — 2027-01-01
+
+- [x] Added a bounded manager-only expense history read RPC review artifact.
+- [x] Integrated the expense history list and refresh action into the manager expenses panel.
+- [x] Refresh history after a successful expense posting.
+- [ ] Include the RPC in the consolidated, ordered migration and verify manager-only ACL/RLS behavior.
+- [ ] Verify the expense-posting RPC, institute 40% limit, cash/Mastercard balance controls, and rollback behavior in the deferred isolated test phase.
+- UI and SQL remain branch-only/review-only; no production SQL or deployment has occurred.
