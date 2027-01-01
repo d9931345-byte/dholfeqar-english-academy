@@ -279,6 +279,40 @@ begin
 end;
 $function$;
 
+
+create or replace function public.institute_list_manager_teacher_payout_vouchers_v2(
+  p_status text default 'awaiting_teacher_signature',
+  p_limit integer default 100
+)
+returns table (
+  voucher_id uuid, voucher_number bigint, teacher_id uuid, teacher_name text,
+  amount_iqd integer, payment_method text, external_reference text, notes text,
+  status text, created_at timestamptz, teacher_receipt_date timestamptz,
+  payout_id uuid
+)
+language plpgsql stable security definer set search_path = ''
+as $function$
+begin
+  if (select auth.uid()) is null or not (select public.is_institute_admin()) then
+    raise exception 'Manager only' using errcode = '42501';
+  end if;
+  if p_status not in ('awaiting_teacher_signature','paid_acknowledged','cancelled','all') then
+    raise exception 'Unsupported voucher status' using errcode = '22023';
+  end if;
+  return query
+  select v.id,v.voucher_number,v.teacher_id,t.full_name,v.amount_iqd,
+         v.payment_method,v.external_reference,v.notes,v.status,v.created_at,
+         v.teacher_receipt_date,v.payout_id
+    from public.institute_teacher_payout_vouchers v
+    join public.institute_teachers t on t.id=v.teacher_id
+   where p_status='all' or v.status=p_status
+   order by v.created_at desc,v.id desc
+   limit greatest(1,least(coalesce(p_limit,100),300));
+end;
+$function$;
+revoke all on function public.institute_list_manager_teacher_payout_vouchers_v2(text,integer) from public,anon;
+grant execute on function public.institute_list_manager_teacher_payout_vouchers_v2(text,integer) to authenticated;
+
 revoke all on function public.institute_prepare_teacher_payout_v2(uuid,integer,text,text,text,boolean) from public,anon;
 revoke all on function public.institute_cancel_teacher_payout_voucher_v2(uuid,text) from public,anon;
 revoke all on function public.institute_confirm_teacher_payout_v2(uuid,timestamptz,boolean) from public,anon;
