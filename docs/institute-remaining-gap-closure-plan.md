@@ -4,7 +4,7 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 
 ## Latest engineering decisions — 2027-01-01
 - Rejected the single-student-subject assessment draft for release: assessments are class + subject + teacher events and require a frozen student roster at publication. See `docs/institute-group-assessment-model-review.md`.
-- Added a group-based assessment v2 schema and lifecycle RPC review draft. Paper/in-person at the institute is now the default assessment mode; online is optional. Publication creates a frozen roster, pending results, and separate unmarked exam-attendance rows. Teachers record paper marks after grading the physical answer sheets. This is still review-only and has unresolved role-specific read models and isolated tests.
+- Added a group-based assessment v2 schema and lifecycle RPC review draft. Paper/in-person at the institute is now the default assessment mode; online is optional. Publication creates a frozen roster, pending results, and separate unmarked exam-attendance rows. Teachers are responsible for entering daily and monthly paper-exam marks for their own assigned class/subject, after grading the physical answer sheets. The manager retains oversight and audited override. The platform is a gradebook for these paper exams, not an online exam engine. This is still review-only and has unresolved role-specific read models and isolated tests.
 
 ## Completed in this review batch
 - Added a bounded-date-range timetable v2 read RPC for manager, active assigned teacher, rostered student, and verified guardian.
@@ -45,7 +45,7 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 8. **Schema ordering:** consolidate dependencies so the migration creates memberships before academic organization, then timetable/attendance/notes, then RPCs/views/policies. Remove duplicate or conflicting definitions.
 
 ### P1 — academic operations
-9. Assessment lifecycle design is now corrected to class + subject + teacher with an immutable publication roster. The old single-student-assignment SQL/RPC drafts are superseded and must not be deployed. New group-based schema/RPCs, absent/excused handling, close/cancel, published-only student/guardian reads, teacher feedback privacy, and isolated tests remain to be built.
+9. Assessment lifecycle design is now corrected to class + subject + teacher with an immutable publication roster. The old single-student-assignment SQL/RPC drafts are superseded and must not be deployed. New group-based schema/RPCs include daily_exam and monthly_exam types and teacher-owned mark entry after paper correction; absent/excused handling, close/cancel, published-only student/guardian reads, teacher feedback privacy, role-safe teacher/manager/guardian read models, and isolated tests remain to be built.
 10. Implement schedule display and conflict tests after the timetable model redesign.
 11. Add absence and low-score notification event generation, user preferences, delivery retries, and provider-cost controls. No attendance notifications.
 12. Implement teacher roster read projection and ensure it contains only minimal student details.
