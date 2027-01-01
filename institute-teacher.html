@@ -111,9 +111,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const cardsEl = document.getElementById("teacherFinanceCards");
     if (!statusEl || !cardsEl || !teacherId) return;
     statusEl.textContent = "جارٍ تحميل كشف مستحقاتك من المقبوض الفعلي...";
-    const { data, error } = await db.from("institute_teacher_balance_v")
-      .select("teacher_id,earned_iqd,paid_iqd,remaining_iqd")
-      .eq("teacher_id", teacherId).maybeSingle();
+    const { data, error } = await db.rpc("institute_get_my_teacher_finance_v2").maybeSingle();
     if (error) {
       console.error("Teacher finance load failed", error);
       statusEl.textContent = "كشف المستحقات غير متاح حالياً. تأكد من تفعيل صلاحيات المدرس المالية.";
