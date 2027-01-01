@@ -218,3 +218,11 @@ The manager clarified that compound names are common and the registration rule i
   - `f8a3539b403484ce035d82ca627d75f8db885b8a` — review SQL rule.
   - `98f5e32acc0662d46b178df4c2399128e0b29d5b` — test specification.
 - The review SQL remains unexecuted. Production database constraint, live deployment, and merge remain unchanged.
+
+
+## Tenth-pass assessment ACL transaction-boundary fix — 2027-01-01
+
+- Found that the final `REVOKE`/`GRANT` for `institute_list_manager_assessments_v2()` appeared after the review file's `ROLLBACK`, so the function definition was rolled back before its ACL statements were reached. This made the ACL statements invalid when the fragment was executed as written.
+- Moved those ACL statements inside the review transaction, immediately before `ROLLBACK`, so the function exists when ACLs are applied during the review transaction. The subsequent rollback still intentionally removes all review changes; this remains a review-only artifact, not a deployable migration.
+- Corrected registration test case 28 to say the submitted normalized name has at least four parts, consistent with the manager's clarified rule.
+- No production SQL, live application, deployment, or merge was changed. These edits are source-review corrections only.
