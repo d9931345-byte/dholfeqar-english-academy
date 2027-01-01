@@ -389,3 +389,11 @@ Applied migration `institute_phase4_student_class_and_teacher_assignment_2027010
 - Both functions are SECURITY DEFINER with empty search_path; PUBLIC/anon execution revoked; authenticated execution is granted only with an internal manager check.
 - Verified exact signatures, function security mode, grants, and that both functions contain the active account + approved teacher-membership validation.
 - Simulated non-manager allocation attempt was blocked. No real student or class assignments were created because there are currently no approved student memberships.
+
+
+## Public manager UI compatibility check — 2027-01-02
+Compared the current `main` branch `institute.js` RPC calls against live production PostgreSQL:
+- The initial manager dashboard dependencies are present: manager authorization, applications list/approve/reject, dashboard metrics, teacher directory (existing table policy), teacher account list/activation, and class list/create/capacity/status. Teacher applications use the deployed Edge Function v3.
+- The production-main manager JS has 31 distinct RPC names; 19 remain unavailable in production. These are in guardian, finance, payroll, receipts, and assessment panels, plus student transfer/teacher linking actions. Those panels must remain untested/unavailable until their reviewed dependencies are installed.
+- The legacy `institute_pay_teacher` RPC called by current `main` is not present in production, so the old immediate payout action cannot post a payment. Keep finance/payout actions out of today's test.
+- Core dashboard initial-load RPCs are present, so the manager can test the dashboard, teacher directory/account list, teacher application list, and class list without touching the unfinished finance/guardian/assessment workflows.
