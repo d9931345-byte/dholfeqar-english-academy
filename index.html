@@ -301,6 +301,7 @@
         <option value="السادس الإعدادي">السادس الإعدادي</option>
         <option value="الخامس الإعدادي">الخامس الإعدادي</option>
         <option value="الثالث المتوسط">الثالث المتوسط</option>
+        <option value="كل المراحل">كل المراحل</option>
       </select>
       <label for="materialSubject">المادة</label>
       <input id="materialSubject" type="text" placeholder="مثال: اللغة الإنكليزية">
@@ -408,6 +409,7 @@
       <option value="السادس الإعدادي">السادس الإعدادي</option>
       <option value="الخامس الإعدادي">الخامس الإعدادي</option>
       <option value="الثالث المتوسط">الثالث المتوسط</option>
+      <option value="كل المراحل">كل المراحل</option>
     </select>
   </div>
   <div id="resourceList" class="materials-library"><p class="muted">اختر مرحلتك لعرض الملازم المتاحة.</p></div>
@@ -427,6 +429,14 @@
   <div class="heading">
     <h2>حساب الطالب</h2>
   </div>
+
+  <section id="studentSignupSuccess" class="student-signup-success hidden" role="status" aria-live="polite">
+    <div class="signup-success-check" aria-hidden="true">✓</div>
+    <h2>أهلاً وسهلاً بك، <strong id="studentSignupSuccessName">طالبنا العزيز</strong></h2>
+    <p class="signup-success-confirmation">تم تسجيل حسابك كطالب في المنصة بنجاح.</p>
+    <p>يسعدنا انضمامك إلى أكاديمية ذوالفقار التعليمية. يمكنك الآن استكشاف الدورات والخدمات التعليمية.</p>
+    <button class="gold" id="studentSignupSuccessContinue" type="button">الانتقال إلى حسابي</button>
+  </section>
 
   <section id="studentDashboard" class="student-dashboard hidden" aria-live="polite">
     <div class="student-welcome">
@@ -451,7 +461,7 @@
 <div id="studentResetBox" class="hidden student-reset-box"><label for="studentNewPassword">كلمة المرور الجديدة</label><input id="studentNewPassword" type="password" placeholder="أدخل كلمة المرور الجديدة" autocomplete="new-password"><button class="gold" id="studentSaveNewPassword" type="button">حفظ كلمة المرور الجديدة</button></div>
 <button class="gold" id="studentSignIn" type="button">تسجيل الدخول</button><button id="studentShowSignup" type="button">طالب جديد؟ إنشاء حساب جديد</button>
 <div id="studentRegistrationFields" class="hidden student-registration-options">
-  <div class="registration-intro"><span class="eyebrow dark">NEW STUDENT</span><h3>اختر طريقة التسجيل المناسبة لك</h3><p class="muted">اختر الطريقة التي تناسبك واقرأ تعليماتها قبل المتابعة.</p><p class="registration-approval-note">🔒 بعد إرسال طلب التسجيل، يبقى حسابك قيد المراجعة. لن تتمكن من دخول المحاضرات والمواد التعليمية إلا بعد موافقة إدارة المنصة.</p></div>
+  <div class="registration-intro"><span class="eyebrow dark">NEW STUDENT</span><h3>اختر طريقة التسجيل المناسبة لك</h3><p class="muted">اختر الطريقة التي تناسبك واقرأ تعليماتها قبل المتابعة.</p></div>
   <div class="registration-methods">
     <button class="registration-method-card" id="studentChooseEmail" type="button"><span class="registration-method-icon">✉</span><strong>التسجيل بالبريد الإلكتروني</strong><small>• أدخل بريدك الشخصي الصحيح.</small><small>• ستصلك رسالة لتأكيد البريد؛ افتحها وأكمل التأكيد.</small><small>• عند نسيان كلمة المرور، اطلب رابط الاستعادة إلى بريدك.</small><span class="registration-method-action">اختيار هذه الطريقة ←</span></button>
     <button class="registration-method-card" id="studentChooseUsername" type="button"><span class="registration-method-icon">＠</span><strong>التسجيل باسم المستخدم</strong><small>• لا تحتاج إلى بريد إلكتروني لإنشاء الحساب.</small><small>• اختر اسماً واحفظه جيداً؛ ستستخدمه عند الدخول.</small><small>• عند نسيان كلمة المرور، تواصل مع الإدارة لإعادة تعيينها.</small><span class="registration-method-action">اختيار هذه الطريقة ←</span></button>
@@ -468,7 +478,7 @@
     <label for="studentGradeLevel">الصف أو المرحلة الدراسية</label><select id="studentGradeLevel"><option value="">اختر المرحلة الدراسية</option><option value="السادس الإعدادي">السادس الإعدادي</option><option value="الخامس الإعدادي">الخامس الإعدادي</option><option value="الثالث المتوسط">الثالث المتوسط</option></select>
     <label for="studentSignupPassword">كلمة المرور (8 أحرف على الأقل)</label><input id="studentSignupPassword" type="password" placeholder="اختر كلمة مرور قوية" autocomplete="new-password">
     <button class="gold wide" id="studentSignUp" type="button">إنشاء حساب طالب</button>
-    <p class="muted registration-approval-note">🔒 بياناتك محفوظة، ولن تتمكن من دخول المحتوى قبل موافقة الإدارة.</p>
+    
   </div>
 </div>
 <button id="studentLogout" type="button" class="hidden">تسجيل الخروج</button><p id="studentStatus" role="status" aria-live="polite"></p></div>

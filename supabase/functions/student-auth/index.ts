@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
         console.error("registration createUser failed", error);
         return reply(400, { error: "تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً." }, origin);
       }
-      const { error: profileError } = await adminDb.from("profiles").update({ username }).eq("id", data.user.id);
+      const { error: profileError } = await adminDb.from("profiles").update({ username, approval_status: "approved" }).eq("id", data.user.id);
       if (profileError) {
         await adminDb.auth.admin.deleteUser(data.user.id);
         console.error("registration profile update failed", profileError);
@@ -162,6 +162,13 @@ Deno.serve(async (req: Request) => {
         if (/already|duplicate/i.test(message)) return reply(409, { error: "هذا البريد الإلكتروني مسجل مسبقاً. سجّل الدخول أو استخدم استعادة كلمة المرور." }, origin);
         console.error("email registration createUser failed", error);
         return reply(400, { error: "تعذر إنشاء الحساب بالبريد الإلكتروني. تحقق من البيانات وحاول مجدداً." }, origin);
+      }
+      const { error: profileError } = await adminDb.from("profiles")
+        .update({ approval_status: "approved" }).eq("id", data.user.id);
+      if (profileError) {
+        await adminDb.auth.admin.deleteUser(data.user.id);
+        console.error("email registration profile activation failed", profileError);
+        return reply(500, { error: "تعذر تفعيل الحساب تلقائياً. لم يتم إنشاء حساب جزئي." }, origin);
       }
       const { data: signedIn, error: signInError } = await publicDb.auth.signInWithPassword({ email, password });
       if (signInError || !signedIn.session) {

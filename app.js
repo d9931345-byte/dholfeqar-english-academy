@@ -239,6 +239,7 @@ function chooseStudentSignupMethod(method){
 $('studentChooseEmail').onclick=()=>chooseStudentSignupMethod('email');
 $('studentChooseUsername').onclick=()=>chooseStudentSignupMethod('username');
 $('studentBackToMethods').onclick=()=>{$('studentSignupDetails').classList.add('hidden');studentSignupMethod=null;};
+$('studentSignupSuccessContinue').onclick=()=>{ $('studentSignupSuccess').classList.add('hidden'); document.getElementById('studentDashboard')?.scrollIntoView({behavior:'smooth',block:'start'}); };
 $('studentSignUp').onclick=async()=>{
   const b=$('studentSignUp');
   const normalizePhoneDigits = value => String(value || '').replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) >= 0x6f0 ? digit.charCodeAt(0)-0x6f0 : digit.charCodeAt(0)-0x660)).replace(/[^0-9]/g, '');
@@ -280,8 +281,12 @@ $('studentSignUp').onclick=async()=>{
         $('studentStatus').textContent='تم إنشاء الحساب. غيّر كلمة المرور المؤقتة للمتابعة.';
         return;
       }
-      $('studentStatus').textContent='أهلاً بك '+(profile.full_name||'في الأكاديمية')+'، تم تسجيل دخولك بنجاح.';
+      $('studentStatus').textContent='تم إنشاء الحساب وتسجيل الدخول بنجاح.';
+      $('studentSignupSuccessName').textContent=profile.full_name||'طالبنا العزيز';
+      $('studentSignupSuccess').classList.remove('hidden');
       setStudentUI(true);
+      go('account');
+      requestAnimationFrame(()=>requestAnimationFrame(()=> $('studentSignupSuccess').scrollIntoView({behavior:'auto',block:'start'})));
       await loadAcademyNotifications();
       await loadExamCenter();
     }else{
@@ -789,7 +794,24 @@ async function openStudentProfile(studentId) {
   $('closeStudentProfile').onclick=()=>panel.classList.add('hidden');
   scrollToAcademyTarget(panel);
 }
-async function adminResetStudentPassword(id){if(!window.__isAcademyAdmin||!id)return;const st=(window.__academyStudents||[]).find(x=>x.id===id);if(!st||!confirm('سيتم إلغاء كلمة الطالب الحالية وإنشاء كلمة مؤقتة جديدة. هل تريد المتابعة؟'))return;const {data,error}=await db.functions.invoke('student-auth',{body:{action:'admin_reset_password',student_id:id}});if(error||!data?.success){alert(data?.error||'تعذر إعادة التعيين.');return;}alert('كلمة المرور المؤقتة: '+data.temporary_password+'\nأرسلها للطالب عبر واتساب. سيُطلب منه تغييرها عند أول دخول. تظهر مرة واحدة فقط.');}
+async function adminResetStudentPassword(id){
+  if(!window.__isAcademyAdmin||!id)return;
+  const st=(window.__academyStudents||[]).find(x=>x.id===id);
+  if(!st||!confirm('سيتم إلغاء كلمة الطالب الحالية وإنشاء كلمة مؤقتة جديدة. هل تريد المتابعة؟'))return;
+  const {data,error}=await db.functions.invoke('student-auth',{body:{action:'admin_reset_password',student_id:id}});
+  if(error||!data?.success){alert(data?.error||'تعذر إعادة التعيين.');return;}
+  const code=String(data.temporary_password||'');
+  const rawPhone=String(st.phone||'').replace(/\D/g,'');
+  let waPhone=rawPhone;
+  if(waPhone.startsWith('0'))waPhone='964'+waPhone.slice(1);
+  else if(!waPhone.startsWith('964'))waPhone='964'+waPhone;
+  const message='مرحباً '+(st.full_name||'')+'، هذه كلمة المرور المؤقتة الخاصة بحسابك في منصة أ. ذوالفقار التعليمية: '+code+' . يرجى تسجيل الدخول وتغيير كلمة المرور مباشرة.';
+  if(!rawPhone){alert('تم إنشاء كلمة المرور المؤقتة: '+code+'\nلا يوجد رقم هاتف محفوظ لهذا الطالب.');return;}
+  const waUrl='https://wa.me/'+waPhone+'?text='+encodeURIComponent(message);
+  const waTab=window.open(waUrl,'_blank','noopener,noreferrer');
+  if(!waTab){alert('تم إنشاء كلمة المرور المؤقتة: '+code+'\nتعذر فتح واتساب تلقائياً. افتح الرابط التالي لإرسالها: '+waUrl);return;}
+  alert('تم إنشاء كلمة المرور وفتح محادثة الطالب في واتساب. راجع الرسالة واضغط إرسال بنفسك.');
+}
 
 async function deleteStudentPermanently(studentId) {
   if (!window.__isAcademyAdmin || !studentId) return;
@@ -1338,7 +1360,7 @@ async function loadResources(){
   const stage=$('materialsStage')?.value||'';
   if(!stage){box.innerHTML='<p class="muted">اختر المرحلة الدراسية لعرض الملازم المتاحة.</p>';return}
   box.innerHTML='<p class="muted">جارٍ تحميل الملزمات...</p>';
-  const {data,error}=await db.from('academy_materials').select('id,title,stage,subject,file_path,file_type,created_at').eq('stage',stage).order('created_at',{ascending:false});
+  const {data,error}=await db.from('academy_materials').select('id,title,stage,subject,file_path,file_type,created_at').or('stage.eq.'+stage+',stage.eq.كل المراحل').order('created_at',{ascending:false});
   if(error){box.innerHTML='<p class="muted">تعذر تحميل المكتبة. تأكد من تنفيذ إعداد قسم الملازم في Supabase.</p>';return}
   if(!data?.length){box.innerHTML='<div class="materials-empty"><span>📚</span><b>لا توجد ملازم لهذه المرحلة حالياً</b><p>ستظهر الملفات هنا عندما تضيفها الإدارة.</p></div>';return}
   const rows=await Promise.all(data.map(async item=>{
@@ -2009,7 +2031,7 @@ $('saveMaterial')?.addEventListener('click',async()=>{
  let filePath=null;
  try{
   status.textContent='جارٍ رفع الملف إلى مكتبة الملازم...';
-  const stageKey=stage==='السادس الإعدادي'?'sixth':stage==='الخامس الإعدادي'?'fifth':'third';
+  const stageKey=stage==='السادس الإعدادي'?'sixth':stage==='الخامس الإعدادي'?'fifth':stage==='الثالث المتوسط'?'third':'all';
   const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'material';
   filePath='library/'+stageKey+'/'+crypto.randomUUID()+'-'+safeName;
   const {error:uploadError}=await db.storage.from('academy-files').upload(filePath,file,{contentType:file.type,upsert:false});
