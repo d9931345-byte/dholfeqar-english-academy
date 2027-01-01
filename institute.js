@@ -492,6 +492,146 @@
   document.getElementById('refreshFinance')?.addEventListener('click', loadFinanceDashboard);
   document.getElementById('refreshMonthlyFinance')?.addEventListener('click', loadMonthlyFinanceReport);
 
+
+  async function loadReceiptStudents() {
+    const select = document.getElementById('receiptMembership');
+    if (!db || !select) return;
+    select.innerHTML = '<option value="">جارٍ تحميل الطلاب...</option>';
+    const { data, error } = await db.from('institute_memberships')
+      .select('id,application:institute_applications(student_name,student_phone)')
+      .eq('membership_type', 'student').eq('status', 'approved').order('created_at', { ascending: false }).limit(1000);
+    if (error) {
+      console.error('Receipt membership list failed', error);
+      select.innerHTML = '<option value="">تعذر تحميل الطلاب — تحقق من تفعيل جداول العضويات</option>';
+      return;
+    }
+    select.innerHTML = '<option value="">اختر الطالب</option>' + (data || []).map(row => {
+      const app = Array.isArray(row.application) ? row.application[0] : row.application;
+      const name = app?.student_name || 'طالب دون اسم ظاهر';
+      const phone = app?.student_phone ? ' — ' + app.student_phone : '';
+      return '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(name + phone) + '</option>';
+    }).join('');
+  }
+
+  async function loadReceipts() {
+    const target = document.getElementById('instituteReceiptsList');
+    if (!db || !target) return;
+    target.innerHTML = '<b>جارٍ تحميل الوصولات...</b>';
+    const { data, error } = await db.from('institute_receipts')
+      .select('id,receipt_number,membership_id,amount_iqd,payment_method,received_at,payer_name,external_reference,notes,application:institute_memberships(application:institute_applications(student_name))')
+      .order('received_at', { ascending: false }).limit(200);
+    if (error) {
+      console.error('Receipt list load failed', error);
+      target.innerHTML = '<b>سجل الوصولات غير متاح حالياً.</b><p>قد تكون جداول المالية لم تُفعّل بعد.</p>';
+      return;
+    }
+    if (!data?.length) {
+      target.innerHTML = '<b>لا توجد وصولات مسجلة حتى الآن.</b>';
+      return;
+    }
+    target.innerHTML = data.map(row => {
+      const membership = Array.isArray(row.application) ? row.application[0] : row.application;
+      const application = Array.isArray(membership?.application) ? membership.application[0] : membership?.application;
+      const student = application?.student_name || 'طالب';
+      const method = row.payment_method === 'cash' ? 'نقداً' : 'Mastercard';
+      const date = new Date(row.received_at).toLocaleString('ar-IQ');
+      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>وصل رقم ' + escapeHtml(row.receipt_number) + '</h3><p>' + escapeHtml(student) + '</p></div><span class="manager-tag">' + method + '</span></div><p><b>المبلغ:</b> ' + escapeHtml(formatIQD(row.amount_iqd)) + ' · <b>التاريخ:</b> ' + escapeHtml(date) + '</p><button type="button" data-print-receipt="' + escapeHtml(row.id) + '">طباعة نسخة الوصل</button></article>';
+    }).join('');
+    target.querySelectorAll('[data-print-receipt]').forEach(button => button.addEventListener('click', () => {
+      const row = data.find(item => item.id === button.dataset.printReceipt);
+      if (row) printReceipt(row);
+    }));
+  }
+
+  function printReceipt(row, extra = {}) {
+    const area = document.getElementById('receiptPrintArea');
+    if (!area) return;
+    const membership = Array.isArray(row.application) ? row.application[0] : row.application;
+    const application = Array.isArray(membership?.application) ? membership.application[0] : membership?.application;
+    const student = application?.student_name || document.getElementById('receiptMembership')?.selectedOptions?.[0]?.textContent || '—';
+    const date = new Date(row.received_at || new Date().toISOString()).toLocaleString('ar-IQ');
+    const method = row.payment_method === 'cash' ? 'نقداً' : 'Mastercard';
+    area.innerHTML = '<div class="receipt-paper"><h2>معهد جيل المستقبل</h2><p>GEEL AL-MUSTAQBAL INSTITUTE</p><h3>وصل قبض</h3><div class="receipt-number">رقم الوصل: ' + escapeHtml(row.receipt_number) + '</div><p><b>اسم الطالب:</b> ' + escapeHtml(student) + '</p><p><b>المبلغ المقبوض:</b> ' + escapeHtml(formatIQD(row.amount_iqd)) + '</p><p><b>طريقة الدفع:</b> ' + method + '</p><p><b>التاريخ:</b> ' + escapeHtml(date) + '</p>' + (row.external_reference ? '<p><b>مرجع العملية:</b> ' + escapeHtml(row.external_reference) + '</p>' : '') + (extra.allocated_iqd !== undefined ? '<p><b>المخصص للمستحقات:</b> ' + escapeHtml(formatIQD(extra.allocated_iqd)) + '</p><p><b>رصيد الطالب المضاف:</b> ' + escapeHtml(formatIQD(extra.credit_added_iqd)) + '</p>' : '') + '<p><b>ملاحظات:</b> ' + escapeHtml(row.notes || '—') + '</p><div class="receipt-signatures"><span>توقيع المستلم</span><span>ختم المعهد</span></div><small>يرجى الاحتفاظ بهذا الوصل.</small></div>';
+    area.classList.remove('hidden');
+    window.print();
+    area.classList.add('hidden');
+  }
+
+  const receiptMethod = document.getElementById('receiptMethod');
+  function syncReceiptMethod() {
+    const isCard = receiptMethod?.value === 'mastercard';
+    document.getElementById('receiptReferenceWrap')?.classList.toggle('hidden', !isCard);
+    document.getElementById('receiptVerifyWrap')?.classList.toggle('hidden', !isCard);
+    const reference = document.getElementById('receiptReference');
+    const verified = document.getElementById('receiptMastercardVerified');
+    if (reference) reference.required = isCard;
+    if (verified && !isCard) verified.checked = false;
+  }
+  receiptMethod?.addEventListener('change', syncReceiptMethod);
+
+  document.getElementById('receiptForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const membershipId = document.getElementById('receiptMembership').value;
+    const amount = Number(document.getElementById('receiptAmount').value);
+    const method = document.getElementById('receiptMethod').value;
+    const reference = document.getElementById('receiptReference').value.trim();
+    const verified = document.getElementById('receiptMastercardVerified').checked;
+    const payer = document.getElementById('receiptPayer').value.trim();
+    const notes = document.getElementById('receiptNotes').value.trim();
+    const status = document.getElementById('receiptFormStatus');
+    const button = document.getElementById('postReceiptButton');
+    if (!membershipId || !Number.isSafeInteger(amount) || amount <= 0) {
+      status.textContent = 'اختر الطالب وأدخل مبلغاً صحيحاً موجباً بالدينار.';
+      return;
+    }
+    if (method === 'mastercard' && (!reference || !verified)) {
+      status.textContent = 'يتطلب دفع Mastercard رقم مرجع وتأكيد التحقق من العملية.';
+      return;
+    }
+    if (!confirm('تأكيد تسجيل قبض فعلي بمبلغ ' + formatIQD(amount) + '؟ لا يمكن حذف الوصل بعد تسجيله.')) return;
+    button.disabled = true;
+    status.textContent = 'جارٍ تسجيل الدفعة وإصدار رقم الوصل...';
+    const { data, error } = await db.rpc('institute_post_student_receipt', {
+      p_membership_id: membershipId,
+      p_amount_iqd: amount,
+      p_payment_method: method,
+      p_external_reference: method === 'mastercard' ? reference : null,
+      p_payer_name: payer || null,
+      p_notes: notes || null,
+      p_mastercard_verified: method === 'mastercard' ? verified : false
+    });
+    if (error || !data?.length) {
+      console.error('Student receipt posting failed', error);
+      status.textContent = error?.message?.includes('Could not find the function')
+        ? 'إجراء تسجيل القبض غير منشور في قاعدة البيانات بعد. لم يتم تسجيل أي دفعة.'
+        : 'تعذر تسجيل القبض. لم يتم تأكيد إصدار وصل؛ تحقق من البيانات وتفعيل الإجراءات المالية.';
+      button.disabled = false;
+      return;
+    }
+    const result = data[0];
+    const selected = document.getElementById('receiptMembership').selectedOptions[0]?.textContent || '—';
+    const receipt = {
+      id: result.receipt_id, receipt_number: result.receipt_number,
+      membership_id: membershipId, amount_iqd: amount, payment_method: method,
+      received_at: new Date().toISOString(), payer_name: payer,
+      external_reference: method === 'mastercard' ? reference : null, notes,
+      application: { application: { student_name: selected } }
+    };
+    status.textContent = 'تم تسجيل القبض بنجاح. رقم الوصل: ' + result.receipt_number + '.';
+    printReceipt(receipt, { allocated_iqd: result.allocated_iqd, credit_added_iqd: result.credit_added_iqd });
+    event.target.reset();
+    syncReceiptMethod();
+    await loadReceipts();
+    await loadFinanceDashboard();
+    button.disabled = false;
+  });
+
+  document.getElementById('refreshReceipts')?.addEventListener('click', async () => {
+    await loadReceiptStudents();
+    await loadReceipts();
+  });
+
   async function init() {
     if (!window.supabase?.createClient) { deny('تعذر تحميل خدمة التحقق. أعد تحميل الصفحة.'); return; }
     db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -529,6 +669,7 @@
       if (panel === 'overview') loadManagerMetrics();
       if (panel === 'finance') loadFinanceDashboard();
       if (panel === 'reports') loadMonthlyFinanceReport();
+      if (panel === 'receipts') { loadReceiptStudents(); loadReceipts(); }
     });
   });
   loginForm?.addEventListener('submit', async event => {
