@@ -139,3 +139,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Added a manager panel to review guardian-link requests, verify or reject pending requests, and revoke a previously verified link with a required reason. The UI reads only the manager-scoped RPC projection; the existing review/revoke RPCs remain the only write paths.
 - Review SQL: `docs/sql/institute-manager-identity-oversight-v2-review.sql`. Depends on the guardian-link table and canonical membership/application tables from the foundation review.
 - This remains branch-only. SQL has not been consolidated, executed, or deployed; no tests were run.
+
+## Manager finance read and payroll setup hardening — 2027-01-01
+
+- Added manager-only finance read RPCs for dashboard totals, the latest 24 monthly summaries, and student/teacher selector options. Updated the manager UI to use these scoped RPCs instead of direct browser reads from finance views and membership/application joins.
+- Added manager-only RPCs for creating employees and freezing monthly payroll entitlements. Updated the employee and payroll-period forms to call these RPCs rather than writing directly to finance tables from the browser.
+- Existing receipt, teacher payout, expense and payroll payment posting continue to use their atomic finance RPCs. Mastercard remains manual external verification; no payment gateway is implied.
+- Review SQL files: `docs/sql/institute-manager-finance-read-v2-review.sql` and `docs/sql/institute-manager-payroll-setup-v2-review.sql`.
+- These are branch-only integrations against review schema. They have not been consolidated, executed, deployed, or tested. Finance balances must not be treated as production figures until the approved migration and reconciliation tests are complete.
