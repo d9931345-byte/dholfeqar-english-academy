@@ -499,7 +499,7 @@ begin
     left join public.institute_assessment_attendance_v2 att
       on att.assessment_id=ro.assessment_id and att.student_membership_id=ro.student_membership_id
    where a.id=p_assessment_id and a.status in ('published','closed')
-   order by m.student_name;
+   order by ap.student_name;
 end;
 $function$;
 
