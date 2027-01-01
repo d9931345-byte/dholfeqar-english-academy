@@ -157,6 +157,12 @@ begin
       using errcode = '42501';
   end if;
 
+  if not (select public.is_institute_admin())
+     and (v_assignment.valid_to is not null or v_assignment.status <> 'active') then
+    raise exception 'Only the manager may correct attendance for a historical assignment'
+      using errcode = '42501';
+  end if;
+
   if v_record.attendance_status = p_new_status then
     raise exception 'The new status matches the current status';
   end if;
