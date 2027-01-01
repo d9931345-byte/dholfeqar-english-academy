@@ -187,3 +187,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Added review-only `docs/sql/institute-teacher-payout-acknowledgement-v2-review.sql` with voucher draft, manager voucher list, cancellation, and signed-confirmation RPCs; only confirmation creates the payout, allocations, cash-ledger outflow, and audit event.
 - [ ] Resolve account-level concurrency locking shared with expenses/payroll and reconcile all writer RPCs before treating the balance check as safe.
 - [ ] Replace the manager UI's existing post-then-print handler with draft/print/confirm/cancel UI and ensure only confirmed payouts appear in teacher/manager paid totals.
+
+
+### Teacher payout shared-ledger lock — 2027-01-01
+
+- [x] Reused the existing finance outflow advisory lock in both signed-voucher prepare and confirm balance checks: `geel_future_institute_share_spend`.
+- [x] Confirmed by static source inspection that the existing legacy teacher payout, expense, and payroll payment RPCs already use the same key.
+- [ ] Preserve the lock in the consolidated migration and every future outflow/reversal writer; verify concurrent payout/expense/payroll contention in the deferred comprehensive test phase.
+- SQL remains review-only; no production execution, merge, deployment, or tests were performed.
