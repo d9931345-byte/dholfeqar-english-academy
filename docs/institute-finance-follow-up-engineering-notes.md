@@ -47,3 +47,13 @@ All SQL files listed above are review-only. No production SQL, merge, deployment
   occurred. These changes remain on the private feature branch.
 - Before activation, consolidate and review function signatures, table columns,
   ACLs, function ownership, RLS behavior, and the complete migration order.
+
+
+## 2027-01-01 — manager expense history UI integration
+
+- Added a manager-only expense-history section to `institute.html` with a refresh control and a bounded list display.
+- Connected `institute.js` to `institute_list_manager_expenses_v2(p_limit => 200)`; the UI displays date, category, description, amount, payment method and external reference.
+- The expense list refreshes when the expenses panel opens, when the manager requests refresh, and after a successful expense post.
+- Bumped the manager script cache reference to v24.
+- This is a UI integration against review-only SQL. It is not active until the manager explicitly reviews and approves the consolidated migration and the RPC is deployed.
+- No tests, production SQL, merge, or deployment were performed.
