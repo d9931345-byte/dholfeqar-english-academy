@@ -798,9 +798,32 @@
       event.target.reset();
       bindFinancePaymentMethod('expenseMethod','expenseReferenceWrap','expenseVerifyWrap','expenseReference','expenseVerified');
       await loadFinanceDashboard();
+      await loadExpenseHistory();
     }
     button.disabled = false;
   });
+
+  async function loadExpenseHistory() {
+    const status = document.getElementById('expenseHistoryStatus');
+    const target = document.getElementById('expenseHistoryList');
+    if (!db || !status || !target) return;
+    status.textContent = 'جارٍ تحميل سجل المصروفات...';
+    target.innerHTML = '';
+    const { data, error } = await db.rpc('institute_list_manager_expenses_v2', { p_limit: 200 });
+    if (error) {
+      console.error('Manager expense history load failed', error);
+      status.textContent = 'سجل المصروفات غير متاح حالياً. تأكد من تجهيز إجراء القراءة المالي للمدير.';
+      return;
+    }
+    if (!data?.length) {
+      status.textContent = 'لا توجد مصروفات تشغيلية مسجلة حتى الآن.';
+      return;
+    }
+    status.textContent = 'آخر ' + data.length + ' مصروف مسجل.';
+    target.innerHTML = '<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>التصنيف</th><th>التفاصيل</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع</th></tr></thead><tbody>' +
+      data.map(row => '<tr><td>' + escapeHtml(new Date(row.spent_at).toLocaleString('ar-IQ')) + '</td><td>' + escapeHtml(row.category) + '</td><td>' + escapeHtml(row.description) + '</td><td>' + escapeHtml(formatIQD(row.amount_iqd)) + '</td><td>' + escapeHtml(row.payment_method === 'cash' ? 'نقداً' : 'Mastercard') + '</td><td>' + escapeHtml(row.external_reference || '—') + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
 
   async function loadPayrollData() {
     if (!db) return;
@@ -933,7 +956,8 @@
     }
     button.disabled = false;
   });
-  document.getElementById('refreshPayroll')?.addEventListener('click',loadPayrollData);
+  document.getElementById('refreshPayroll')?.addEventListener('click', async () => { await loadPayrollData(); await loadExpenseHistory(); });
+  document.getElementById('refreshExpenseHistory')?.addEventListener('click', loadExpenseHistory);
 
   document.getElementById('refreshFinance')?.addEventListener('click', loadFinanceDashboard);
   document.getElementById('refreshMonthlyFinance')?.addEventListener('click', loadMonthlyFinanceReport);
@@ -1204,7 +1228,7 @@
       if (panel === 'overview') loadManagerMetrics();
       if (panel === 'alerts') loadGuardianLinks();
       if (panel === 'finance') { loadFinanceDashboard(); loadFinanceActionOptions(); }
-      if (panel === 'expenses') loadPayrollData();
+      if (panel === 'expenses') { loadPayrollData(); loadExpenseHistory(); }
       if (panel === 'reports') loadMonthlyFinanceReport();
       if (panel === 'receipts') { loadReceiptStudents(); loadReceipts(); }
     });
