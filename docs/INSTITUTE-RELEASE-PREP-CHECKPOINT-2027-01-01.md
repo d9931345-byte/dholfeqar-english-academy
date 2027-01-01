@@ -83,3 +83,26 @@ A recursive repository tree check located additional older review sources and cl
 
 ### Revised guardian assembly decision
 Use only one canonical guardian/student relationship table. The likely candidate is `institute_guardian_student_links` because the later guardian RPCs and academic operations refer to it, but its old definition must be reconciled with the canonical membership model, verified-link status, revocation/audit requirements, and the actual guardian UI contract. This is not yet approved as the final table shape.
+
+
+## Fourth-pass UI-to-RPC integration audit
+Inspected the RPC call sites in `institute.js`, `institute-teacher.html`, `institute-student.html`, and `institute-parent.html`, then compared their function names with the available SQL review fragments.
+
+### Coverage result
+- Manager RPC call names have corresponding definitions in the review source set: applications, approval/rejection, teacher account management, classes, guardian links, finance, receipts, payroll, assessments, and result audit.
+- Teacher RPC call names have corresponding source definitions for finance self-read, payout history, timetable, attendance, notes, assessments, and paper-exam gradebook.
+- Student and guardian RPC call names have corresponding source definitions for academic profile, timetable, attendance, notes, verified children, guardian results, and guardian finance.
+- This is name-level static coverage only. It does not prove exact argument/return-shape compatibility, correct grants, successful execution, or browser end-to-end operation. The manager page also directly queries selected tables/views, so those direct reads require separate RLS/grant verification.
+
+### New concrete duplicate-definition defect
+`institute_list_manager_finance_options_v2()` is defined in both:
+- `institute-manager-finance-options-employees-v2-review.sql`
+- `institute-manager-finance-read-v2-review.sql`
+
+The definitions are not equivalent. The first includes active employees in the returned options; the second returns only students and teachers. If both are assembled, the later `CREATE OR REPLACE` silently replaces the earlier behavior. The final migration must keep one authoritative definition that includes the intended employee options (or explicitly defer employees and remove employee UI paths). Do not include both definitions.
+
+### Transaction assembly warning
+A number of manager/identity/finance review files end with `COMMIT`, while timetable/attendance/notes/guardian/assessment fragments end with `ROLLBACK`, and some finance RPC fragments have no wrapper. All transaction boundaries must be removed during extraction and replaced with one reviewed outer transaction in the candidate migration.
+
+### UI integration release gate
+Before calling any dashboard integrated, compare each browser RPC call's exact argument names/types and expected result columns with the final SQL signature/return table, verify every direct `.from(...)` read against RLS and grants, and run role-based browser tests. Name matching alone is insufficient.
