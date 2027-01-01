@@ -80,3 +80,5 @@ Status: test specification only. No database tests have been executed.
 - Selecting one assessment loads only its frozen roster, result rows, attendance and feedback through the manager-only result reader.
 - The manager audit control reads no more than 500 events for the selected assessment; each event is matched to a roster student without exposing unrelated assessment records.
 - Empty results and missing RPCs show a safe unavailable state; no demo grades or fabricated roster entries are rendered.
+
+- On mobile-width viewports, manager roster and audit tables remain readable through a contained horizontal scroll region without widening the page.
