@@ -183,3 +183,7 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Replace the current post-then-print payout flow with draft, print/reprint, cancel/expire, and signed-confirmation RPCs plus UI integration.
 - [ ] Reconcile voucher schema and payout table/account mapping columns before migration consolidation; run the listed transaction/security tests in the deferred comprehensive test phase.
 - Current code still posts the payout before printing; the signed acknowledgement workflow is a design specification only, not active behavior.
+
+- [x] Added review-only `docs/sql/institute-teacher-payout-acknowledgement-v2-review.sql` with voucher draft, manager voucher list, cancellation, and signed-confirmation RPCs; only confirmation creates the payout, allocations, cash-ledger outflow, and audit event.
+- [ ] Resolve account-level concurrency locking shared with expenses/payroll and reconcile all writer RPCs before treating the balance check as safe.
+- [ ] Replace the manager UI's existing post-then-print handler with draft/print/confirm/cancel UI and ensure only confirmed payouts appear in teacher/manager paid totals.
