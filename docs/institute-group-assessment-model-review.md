@@ -35,7 +35,7 @@ Assessments are group/class subject events, not records attached to one student'
 - The assigned teacher enters each student's daily/monthly paper-exam score after physically marking the paper; grading changes pending -> graded. The platform stores the score and optional feedback; it does not conduct or auto-mark the paper exam. Attendance outcomes may set pending -> absent or excused, but attendance and result remain separate records. A result cannot be both graded and absent/excused.
 - Corrections require a reason, preserve the prior state in the audit table, and enforce score <= max_score.
 - Closed assessments are immutable except manager-authorized audited correction.
-- Define the teacher-of-record rule: the teacher assigned to the class/subject when the assessment is published remains authorized to grade/correct that assessment even if the student's teacher assignment later changes. Manager override remains available and audited.
+- Teacher-of-record rule: the teacher assigned to the class/subject when the assessment is published remains the owner of that assessment's frozen roster and retains grade/attendance authority if an individual student's subject assignment later changes. A newly assigned teacher does not inherit access to historical assessments. This authority is conditional on the original teacher account and teacher record remaining active; deactivation revokes that teacher's RPC access, but does not rewrite assessment ownership or the frozen roster. The manager retains historical read and audited correction authority.
 
 ## Required validations and tests before SQL consolidation
 
@@ -51,3 +51,7 @@ Assessments are group/class subject events, not records attached to one student'
 ## Superseded draft
 
 `docs/sql/institute-assessments-results-review.sql` and `docs/sql/institute-assessment-result-rpcs-v2-review.sql` remain historical review artifacts only. Do not consolidate or deploy their single-student-assignment model. A new SQL draft must be authored against the group model above and reviewed as one dependency-ordered migration.
+
+## Reassignment and deactivation boundary
+
+Changing a student's current subject-teacher assignment after publication must not mutate the assessment's teacher_id, frozen roster, or historical subject-assignment reference. The original active teacher remains responsible for that published assessment; the replacement teacher is responsible only for assessments created/published under their own assignment. If the original teacher is deactivated, their access is revoked for security, while manager oversight and audited corrections remain available.
