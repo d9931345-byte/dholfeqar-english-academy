@@ -93,7 +93,13 @@
 
         <section class="manager-panel hidden" id="panel-teachers">
           <div class="manager-panel-heading"><div><h2>إدارة المدرسين</h2><p>ربط كل مدرس بمواده وطلابه الفعليين ومستحقاته.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <section class="teacher-editor" aria-labelledby="teacherAccountHeading">
+          <section class="teacher-editor" aria-labelledby="teacherApplicationsHeading">
+  <h3 id="teacherApplicationsHeading">طلبات تسجيل المدرسين</h3>
+  <p class="small-help">طلبات الزوار تظهر هنا. الموافقة تنشئ حساباً مستقلاً للمدرس وتعرض كلمة مرور مؤقتة مرة واحدة لتسليمها له عبر قناة خاصة.</p>
+  <button type="button" id="refreshTeacherApplications">تحديث طلبات المدرسين</button>
+  <div id="teacherApplicationsList" class="manager-applications-list"><div class="manager-empty">جارٍ التحقق من خدمة طلبات المدرسين...</div></div>
+</section>
+<section class="teacher-editor" aria-labelledby="teacherAccountHeading">
   <h3 id="teacherAccountHeading">ربط حساب المدرس بالمنصة</h3>
   <p class="small-help">اربط سجل المدرس بحساب المنصة الصحيح. أدخل Auth User UUID كما يظهر في سجل المستخدم داخل Supabase Authentication بعد التأكد من هوية الحساب. لا تطلب من المدرس كلمة المرور أو رمز التحقق، ولا تعتمد على تشابه الاسم أو رقم الهاتف. يجب أن يكون الحساب موجوداً مسبقاً.</p>
   <form id="teacherAccountEditor">
