@@ -112,3 +112,61 @@
   #receiptPrintArea{display:block!important;position:absolute;inset:0;width:100%;background:#fff}
   .receipt-paper{max-width:none;margin:0;padding:8mm;border:0;border-radius:0}
 }
+
+
+/* Refined institute visual system — navy, teal, warm gold and soft ivory */
+:root{
+  --navy:#102746;
+  --navy2:#183b5d;
+  --gold:#c9a45f;
+  --ink:#203247;
+  --muted:#718096;
+  --line:#e5eaf0;
+  --teal:#187f82;
+  --surface:#ffffff;
+  --canvas:#f5f7fa;
+}
+body{background:var(--canvas)}
+.access-card,.module-card,.manager-panel,.manager-metrics article,.manager-application-card{box-shadow:0 8px 26px rgba(16,39,70,.055)}
+.brand-mark{background:linear-gradient(145deg,#e8f3f2,#f7f1e4);color:var(--teal);border:1px solid #dce8e5}
+.brand-mark svg{width:34px;height:34px;stroke-width:1.8}
+.topbar{border-bottom-color:#e7ebf0}
+.brand-copy span{color:#9b793e}
+.private-label{display:inline-flex;align-items:center;gap:8px;background:#eef6f5;border-color:#d8e9e6;color:#176e72}
+.private-label svg{width:16px;height:16px}
+.welcome{background:linear-gradient(118deg,#102746 0%,#173b5d 62%,#176f73 120%);box-shadow:0 14px 32px rgba(16,39,70,.12)}
+.welcome-icon{background:rgba(255,255,255,.06);border-color:rgba(218,190,132,.7)}
+.welcome-icon svg{width:42px;height:42px;stroke-width:1.45}
+.manager-nav{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 7px 22px rgba(16,39,70,.04)}
+.manager-nav-item{display:flex;align-items:center;gap:11px;width:100%;text-align:right;border:1px solid transparent;border-radius:12px;padding:12px 13px;background:transparent;color:#52647a;font:inherit;font-weight:700;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.manager-nav-item svg{width:19px;height:19px;flex:0 0 19px;color:#7890a5;stroke-width:1.9}
+.manager-nav-item:hover{background:#f3f7f8;color:var(--navy)}
+.manager-nav-item:hover svg{color:var(--teal)}
+.manager-nav-item.active{background:linear-gradient(100deg,#eaf4f3,#f8f5ed);border-color:#dceae7;color:var(--navy);box-shadow:inset -3px 0 0 var(--teal)}
+.manager-nav-item.active svg{color:var(--teal)}
+.manager-nav-item span:not(.nav-label){margin-inline-start:auto}
+.manager-shortcuts button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;text-align:right;background:linear-gradient(145deg,#fff,#fbfcfd);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px rgba(16,39,70,.035);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.manager-shortcuts button:hover{transform:translateY(-2px);border-color:#cbdedb;box-shadow:0 12px 24px rgba(16,39,70,.08)}
+.manager-shortcuts button>svg{width:23px;height:23px;padding:10px;box-sizing:content-box;border-radius:13px;background:#eaf4f3;color:var(--teal);stroke-width:1.8}
+.manager-shortcuts button b{color:var(--navy);font-size:15px}
+.manager-shortcuts button small{color:var(--muted);line-height:1.7}
+.manager-panel{background:transparent}
+.manager-panel-heading h2,.manager-panel h3{color:var(--navy)}
+.manager-tag{background:#f5f0e4;color:#85672f;border:1px solid #eee4ce}
+.status-pill{background:#eaf4ef;color:#28734b}
+.manager-filter-row button,.application-review-actions button,.allocation-save,.receipt-form>button{background:var(--teal)}
+.manager-filter-row button:hover,.application-review-actions button:hover,.allocation-save:hover,.receipt-form>button:hover{background:#126d70}
+.manager-metrics article{border-top:3px solid #d5e7e4}
+.manager-metrics article:nth-child(2){border-top-color:var(--gold)}
+.manager-metrics article:nth-child(3){border-top-color:#8ba8c3}
+.manager-metrics article:nth-child(4){border-top-color:#d9b4a7}
+.manager-info-grid article{border:1px solid var(--line);border-radius:14px;background:#fff}
+.manager-application-card{border:1px solid var(--line);border-radius:15px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(24,127,130,.28);outline-offset:2px}
+@media(max-width:760px){
+ .manager-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .manager-nav-item{justify-content:flex-start;min-height:48px;padding:9px;font-size:12px}
+ .manager-nav-item svg{width:17px;height:17px;flex-basis:17px}
+ .manager-nav-item span:not(.nav-label){display:none}
+}
+@media(max-width:420px){.manager-nav{grid-template-columns:1fr 1fr}.manager-nav-item{gap:7px;font-size:11px}}
