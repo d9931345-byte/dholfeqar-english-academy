@@ -802,36 +802,24 @@
     const employeeSelect = document.getElementById('payrollEmployee');
     const periodSelect = document.getElementById('payrollPeriod');
     const list = document.getElementById('payrollPeriodsList');
-    const { data: employees, error: employeeError } = await db.from('institute_employees')
-      .select('id,full_name,job_title,default_monthly_salary_iqd,is_active')
-      .eq('is_active',true).order('full_name');
-    if (employeeError) {
-      if (employeeSelect) employeeSelect.innerHTML = '<option value="">تعذر تحميل الموظفين</option>';
-      if (list) list.textContent = 'سجل الموظفين غير متاح؛ تحقق من تفعيل جداول المالية.';
-      return;
-    }
-    if (employeeSelect) employeeSelect.innerHTML = '<option value="">اختر الموظف</option>' + (employees || []).map(row =>
-      '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(row.full_name + ' — ' + row.job_title + ' — ' + formatIQD(row.default_monthly_salary_iqd)) + '</option>'
-    ).join('');
-    const { data: periods, error } = await db.from('institute_payroll_periods')
-      .select('id,employee_id,pay_month,salary_due_iqd,employee:institute_employees(full_name),payments:institute_payroll_payments(amount_iqd)')
-      .order('pay_month',{ascending:false}).limit(300);
+    const { data, error } = await db.rpc('institute_list_manager_payroll_v2', { p_limit: 300 });
     if (error) {
       console.error('Payroll periods load failed', error);
+      if (employeeSelect) employeeSelect.innerHTML = '<option value="">تعذر تحميل سجل الرواتب</option>';
       if (periodSelect) periodSelect.innerHTML = '<option value="">تعذر تحميل الاستحقاقات</option>';
       if (list) list.textContent = 'تعذر تحميل سجل استحقاقات الرواتب.';
       return;
     }
-    const rows = (periods || []).map(row => {
-      const employee = Array.isArray(row.employee) ? row.employee[0] : row.employee;
-      const paid = (row.payments || []).reduce((sum,p) => sum + Number(p.amount_iqd || 0),0);
-      return {...row, employee_name: employee?.full_name || 'موظف', paid, remaining: Math.max(0,Number(row.salary_due_iqd)-paid)};
-    });
-    if (periodSelect) periodSelect.innerHTML = '<option value="">اختر استحقاق الراتب</option>' + rows.filter(row=>row.remaining>0).map(row =>
-      '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(row.employee_name + ' — ' + String(row.pay_month).slice(0,7) + ' — متبقي ' + formatIQD(row.remaining)) + '</option>'
+    const rows = data || [];
+    const employees = [...new Map(rows.filter(row => row.is_active).map(row => [row.employee_id, row])).values()];
+    if (employeeSelect) employeeSelect.innerHTML = '<option value="">اختر الموظف</option>' + employees.map(row =>
+      '<option value="' + escapeHtml(row.employee_id) + '">' + escapeHtml(row.employee_name + ' — ' + row.job_title + ' — ' + formatIQD(row.default_salary_iqd)) + '</option>'
+    ).join('');
+    if (periodSelect) periodSelect.innerHTML = '<option value="">اختر استحقاق الراتب</option>' + rows.filter(row => Number(row.remaining_iqd) > 0).map(row =>
+      '<option value="' + escapeHtml(row.period_id) + '">' + escapeHtml(row.employee_name + ' — ' + String(row.pay_month).slice(0,7) + ' — متبقي ' + formatIQD(row.remaining_iqd)) + '</option>'
     ).join('');
     if (list) list.innerHTML = rows.length ? rows.map(row =>
-      '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.employee_name) + '</h3><p>' + escapeHtml(String(row.pay_month).slice(0,7)) + '</p></div><span class="manager-tag">استحقاق راتب</span></div><p><b>المستحق:</b> ' + escapeHtml(formatIQD(row.salary_due_iqd)) + ' · <b>المدفوع:</b> ' + escapeHtml(formatIQD(row.paid)) + ' · <b>المتبقي:</b> ' + escapeHtml(formatIQD(row.remaining)) + '</p></article>'
+      '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.employee_name) + '</h3><p>' + escapeHtml(String(row.pay_month).slice(0,7)) + '</p></div><span class="manager-tag">استحقاق راتب</span></div><p><b>المستحق:</b> ' + escapeHtml(formatIQD(row.salary_due_iqd)) + ' · <b>المدفوع:</b> ' + escapeHtml(formatIQD(row.paid_iqd)) + ' · <b>المتبقي:</b> ' + escapeHtml(formatIQD(row.remaining_iqd)) + '</p></article>'
     ).join('') : '<div class="manager-empty">لا توجد استحقاقات رواتب مسجلة.</div>';
   }
 
@@ -973,40 +961,26 @@
     const target = document.getElementById('instituteReceiptsList');
     if (!db || !target) return;
     target.innerHTML = '<b>جارٍ تحميل الوصولات...</b>';
-    const { data, error } = await db.from('institute_receipts')
-      .select('id,receipt_number,membership_id,amount_iqd,payment_method,received_at,payer_name,external_reference,notes')
-      .order('received_at', { ascending: false }).limit(200);
+    const { data, error } = await db.rpc('institute_list_manager_receipts_v2', { p_limit: 200 });
     if (error) {
       console.error('Receipt list load failed', error);
-      target.innerHTML = '<b>سجل الوصولات غير متاح حالياً.</b><p>قد تكون جداول المالية لم تُفعّل بعد.</p>';
+      target.innerHTML = '<b>سجل الوصولات غير متاح حالياً.</b><p>تأكد من تجهيز إجراء القراءة المالي للمدير.</p>';
       return;
     }
     if (!data?.length) {
       target.innerHTML = '<b>لا توجد وصولات مسجلة حتى الآن.</b>';
       return;
     }
-    const membershipIds = [...new Set(data.map(row => row.membership_id))];
-    const { data: memberships, error: membershipError } = await db.from('institute_memberships')
-      .select('id,application_id').in('id', membershipIds);
-    if (membershipError) {
-      console.error('Receipt membership names failed', membershipError);
-      target.innerHTML = '<b>تعذر تحميل أسماء أصحاب الوصولات.</b>';
-      return;
-    }
-    const applicationIds = [...new Set((memberships || []).map(row => row.application_id))];
-    const { data: applications, error: applicationError } = await db.from('institute_applications')
-      .select('id,student_name').in('id', applicationIds);
-    if (applicationError) {
-      console.error('Receipt application names failed', applicationError);
-      target.innerHTML = '<b>تعذر تحميل أسماء أصحاب الوصولات.</b>';
-      return;
-    }
-    const names = new Map((memberships || []).map(m => [m.id, (applications || []).find(a => a.id === m.application_id)?.student_name || 'طالب']));
-    const printable = data.map(row => ({...row, student_name: names.get(row.membership_id) || 'طالب'}));
+    const printable = data.map(row => ({
+      id: row.receipt_id, receipt_number: row.receipt_number,
+      student_name: row.student_name, amount_iqd: row.amount_iqd,
+      payment_method: row.payment_method, received_at: row.received_at,
+      payer_name: row.payer_name, notes: row.notes
+    }));
     target.innerHTML = printable.map(row => {
       const method = row.payment_method === 'cash' ? 'نقداً' : 'Mastercard';
       const date = new Date(row.received_at).toLocaleString('ar-IQ');
-      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>وصل رقم ' + escapeHtml(row.receipt_number) + '</h3><p>' + escapeHtml(row.student_name) + '</p></div><span class="manager-tag">' + method + '</span></div><p><b>المبلغ:</b> ' + escapeHtml(formatIQD(row.amount_iqd)) + ' · <b>التاريخ:</b> ' + escapeHtml(date) + '</p><button type="button" data-print-receipt="' + escapeHtml(row.id) + '">طباعة نسخة الوصل</button></article>';
+      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>وصل رقم ' + escapeHtml(row.receipt_number) + '</h3><p>' + escapeHtml(row.student_name || 'طالب') + '</p></div><span class="manager-tag">' + method + '</span></div><p><b>المبلغ:</b> ' + escapeHtml(formatIQD(row.amount_iqd)) + ' · <b>التاريخ:</b> ' + escapeHtml(date) + '</p><button type="button" data-print-receipt="' + escapeHtml(row.id) + '">طباعة نسخة الوصل</button></article>';
     }).join('');
     target.querySelectorAll('[data-print-receipt]').forEach(button => button.addEventListener('click', () => {
       const row = printable.find(item => item.id === button.dataset.printReceipt);
