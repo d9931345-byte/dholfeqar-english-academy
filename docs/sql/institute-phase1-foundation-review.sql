@@ -18,7 +18,7 @@ begin;
 alter table public.institute_applications
   add constraint institute_applications_student_name_four_parts_check
   check (
-    array_length(regexp_split_to_array(btrim(student_name), E'\\s+'), 1) >= 4
+    array_length(regexp_split_to_array(btrim(student_name), E'\\s+'), 1) = 4
   ) not valid;
 alter table public.institute_applications
   validate constraint institute_applications_student_name_four_parts_check;
