@@ -72,3 +72,14 @@ The repository contains the four Institute page shells, student and teacher entr
 ## Latest branch-only work — 2027-01-01\n\n- Added `docs/institute-group-assessments-security-pgtap-spec.md` covering synthetic role fixtures, teacher-of-record transfer behavior, grade/attendance audit, guardian privacy, and RPC hardening. It is a specification only; execution is deferred to the project-wide test phase at the owner's request.\n- Added `docs/sql/institute-group-timetable-audit-v2-review.sql`: reschedule/cancel operations append audit events in the same transaction, with manager-only bounded audit reader. Review-only SQL; no database execution.\n- Extended `institute-parent.html` with child-specific attendance and shareable teacher-note panels using `institute_list_group_attendance_v2` and `institute_list_student_notes_v2`, alongside the existing published-results view. These panels depend on the review RPCs being consolidated and deployed later; they are not live-ready today.\n\n## Release decision
 
 The Institute is not yet production-ready. The work may continue on this branch, but no SQL is run against the production Supabase project, no merge to `main`, and no production deploy occurs until the exact migration and test evidence are reviewed and explicitly approved.
+
+
+## Teacher portal integration — 2027-01-01
+
+The teacher portal UI now includes:
+- Teacher-scoped timetable listing through `institute_list_timetable_v2`.
+- Session attendance overview through `institute_list_group_attendance_v2`; NULL attendance is displayed as not recorded, not absent.
+- Teacher note creation through `institute_save_teacher_note_v2`, restricted to a current active student-subject assignment, with manager-only or student/verified-guardian visibility.
+- Teacher note reading through `institute_list_teacher_notes_v2`, filtered to the selected student's current assignment in the UI.
+
+These are UI integrations against review-only RPC definitions. They are not live-ready until the dependent SQL is consolidated, reviewed, explicitly approved, and applied; no tests were run in this work batch. Teacher attendance marking/correction UI, safe student profile/subject detail projection, and finance read-model verification remain open.
