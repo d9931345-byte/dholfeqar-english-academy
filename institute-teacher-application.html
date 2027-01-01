@@ -26,15 +26,7 @@
 <div class="teacher-apply-field"><label for="teacherPhone">رقم الهاتف</label><input id="teacherPhone" inputmode="numeric" maxlength="11" placeholder="07xxxxxxxxx" required></div>
 <div class="teacher-apply-field"><label for="teacherStage">المراحل التي تدرّسها</label><select id="teacherStage" required><option value="">اختر المرحلة</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option><option value="both">المرحلتان</option></select></div>
 <div class="teacher-apply-field"><label for="teacherExperience">سنوات الخبرة</label><input id="teacherExperience" type="number" min="0" max="60" value="0" required></div>
-<div class="teacher-apply-field full"><label>المواد التي تدرّسها</label><div class="teacher-subjects">
-<label><input type="checkbox" value="اللغة الإنكليزية">اللغة الإنكليزية</label>
-<label><input type="checkbox" value="الرياضيات">الرياضيات</label>
-<label><input type="checkbox" value="الفيزياء">الفيزياء</label>
-<label><input type="checkbox" value="الكيمياء">الكيمياء</label>
-<label><input type="checkbox" value="الأحياء">الأحياء</label>
-<label><input type="checkbox" value="اللغة العربية">اللغة العربية</label>
-<label><input type="checkbox" value="التربية الإسلامية">التربية الإسلامية</label>
-</div></div>
+<div class="teacher-apply-field full"><label for="teacherSubject">المادة التي تدرّسها (مادة واحدة فقط)</label><select id="teacherSubject" required><option value="">اختر مادة واحدة</option><option>اللغة الإنكليزية</option><option>الرياضيات</option><option>الفيزياء</option><option>الكيمياء</option><option>الأحياء</option><option>اللغة العربية</option><option>التربية الإسلامية</option></select><p class="teacher-apply-intro">لكل مدرس مادة تخصص واحدة، ويمكن للطالب اختيار مدرس مختلف لكل مادة.</p></div>
 <div class="teacher-apply-field full"><label for="teacherNote">معلومات إضافية (اختياري)</label><textarea id="teacherNote" maxlength="1000" placeholder="المؤهلات أو نبذة مختصرة"></textarea></div>
 </div>
 <div class="teacher-apply-actions"><button type="submit" id="teacherApplySubmit">إرسال طلب التسجيل</button></div>
@@ -49,8 +41,9 @@
  const digits=v=>String(v||'').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)>=0x6f0?d.charCodeAt(0)-0x6f0:d.charCodeAt(0)-0x660)).replace(/\D/g,'');
  form.addEventListener('submit',async event=>{
   event.preventDefault(); if(!form.reportValidity())return;
-  const subjects=[...form.querySelectorAll('.teacher-subjects input:checked')].map(x=>x.value);
-  if(!subjects.length){notice.textContent='اختر مادة واحدة على الأقل.';return;}
+  const subject=document.getElementById('teacherSubject').value;
+  if(!subject){notice.textContent='اختر مادة واحدة فقط.';return;}
+  const subjects=[subject];
   const stage=document.getElementById('teacherStage').value;
   const stages=stage==='both'?['sixth_preparatory','third_intermediate']:[stage];
   const phone=digits(document.getElementById('teacherPhone').value);
