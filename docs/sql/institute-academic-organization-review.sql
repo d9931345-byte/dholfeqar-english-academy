@@ -214,8 +214,8 @@ begin
 
   if exists (
     select 1
-      from jsonb_array_elements(p_subject_assignments) x
-     group by x->>'subject_id'
+      from jsonb_array_elements(p_subject_assignments) as elems(value)
+     group by value->>'subject_id'
     having count(*) > 1
   ) then
     raise exception 'Duplicate subject assignment';
@@ -242,8 +242,8 @@ begin
 
     if not exists (
       select 1
-        from jsonb_array_elements(v_application.subject_choices) choice
-       where choice->>'subject' = v_subject.subject_name
+        from jsonb_array_elements(v_application.subject_choices) as choices(value)
+       where value->>'subject' = v_subject.subject_name
     ) then
       raise exception 'Assigned subject was not selected in the application';
     end if;
