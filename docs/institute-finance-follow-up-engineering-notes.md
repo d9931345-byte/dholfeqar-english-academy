@@ -26,3 +26,24 @@
 ## Release status
 
 All SQL files listed above are review-only. No production SQL, merge, deployment, or test execution was performed. The project remains on the private feature branch pending complete migration consolidation, explicit review, approval and the later comprehensive test phase.
+
+
+## 2027-01-01 — teacher payout history and receipt-selector hardening
+
+- Added review-only `docs/sql/institute-teacher-payout-history-self-read-v2-review.sql`.
+  The payout history RPC derives the teacher identity from the caller's active
+  `institute_teacher_accounts` mapping and active teacher record; callers cannot
+  supply another teacher ID. It returns a bounded, newest-first payout history.
+- Integrated a payout-history section into `institute-teacher.html`, alongside
+  the existing self-scoped earned/paid/remaining summary. The UI calls
+  `institute_list_my_teacher_payouts_v2`; this remains dormant until the
+  reviewed SQL is separately approved and applied.
+- Replaced the manager receipt student selector's direct browser query joining
+  `institute_memberships` and `institute_applications` with the existing
+  manager-only finance options RPC. This reduces direct exposure of application
+  identity fields to the browser query layer.
+- Bumped the manager page script cache reference to v23 for the selector change.
+- No SQL was executed, no tests were run, and no production deployment or merge
+  occurred. These changes remain on the private feature branch.
+- Before activation, consolidate and review function signatures, table columns,
+  ACLs, function ownership, RLS behavior, and the complete migration order.
