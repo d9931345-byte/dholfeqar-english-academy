@@ -1,5 +1,7 @@
 -- REVIEW ONLY — DO NOT APPLY TO PRODUCTION.
 -- Group/class assessment v2 schema and lifecycle RPCs.
+-- Daily and monthly paper exams are teacher-managed: assigned teachers enter marks
+-- after correcting physical papers; this schema is not an online exam engine.
 -- Depends on canonical memberships, academic organization, and teacher accounts.
 -- This is a standalone review artifact; consolidate dependencies before release.
 
@@ -13,7 +15,7 @@ create table public.institute_assessments_v2 (
   teacher_id uuid not null references public.institute_teachers(id) on delete restrict,
   title text not null check (char_length(btrim(title)) between 1 and 160),
   assessment_type text not null check (assessment_type in
-    ('monthly_exam','midterm_exam','final_exam','quiz','homework','oral','participation','other')),
+    ('daily_exam','monthly_exam','midterm_exam','final_exam','quiz','homework','oral','participation','other')),
   assessment_date date not null,
   max_score numeric(7,2) not null check (max_score > 0),
   instructions text,
@@ -152,7 +154,7 @@ declare
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if nullif(btrim(coalesce(p_title,'')),'') is null or char_length(btrim(p_title))>160
-     or p_type is null or p_type not in ('monthly_exam','midterm_exam','final_exam','quiz','homework','oral','participation','other')
+     or p_type is null or p_type not in ('daily_exam','monthly_exam','midterm_exam','final_exam','quiz','homework','oral','participation','other')
      or p_date is null or p_max_score is null or p_max_score<=0
      or char_length(coalesce(p_instructions,''))>2000
      or p_assessment_mode is null or p_assessment_mode not in ('paper_in_person','online')
@@ -394,8 +396,8 @@ end;
 $function$;
 
 -- No direct table privileges; all reads and writes must use narrowly scoped RPCs.
-revoke all on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text,text,text) from public,anon;
-grant execute on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text) to authenticated;
+revoke all on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text,text,text) from public,anon,authenticated;
+grant execute on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text,text,text) to authenticated;
 revoke all on function public.institute_publish_group_assessment_v2(uuid) from public,anon;
 grant execute on function public.institute_publish_group_assessment_v2(uuid) to authenticated;
 revoke all on function public.institute_set_group_result_v2(uuid,uuid,text,numeric,text,text,text) from public,anon;
@@ -408,7 +410,9 @@ revoke all on function public.institute_list_my_group_assessments_v2(date,date) 
 grant execute on function public.institute_list_my_group_assessments_v2(date,date) to authenticated;
 
 -- Review blockers:
--- * Add manager/teacher exam-attendance marking and role-safe attendance readers.
+-- * Add manager/assigned-teacher exam-attendance marking and role-safe attendance readers.
+-- * Teacher grade entry is limited to the assessment teacher identity and frozen roster;
+--   daily_exam and monthly_exam are supported types, with paper_in_person as default.
 -- * Add guardian result reader with current verified-link checks and identical
 --   feedback privacy filtering; no guardian can call the student-only reader.
 -- * Add manager/teacher result list and manager-only audit reader.
