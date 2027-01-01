@@ -243,3 +243,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Static review found the shared assessment teacher authorization helper checked an active teacher-account mapping and active teacher record, but did not also require an approved canonical teacher membership for the same Auth user and teacher ID.
 - Tightened the review SQL helper so teacher access requires all three: active account mapping, active teacher record, and approved teacher membership. Manager authorization remains separate.
 - The change affects gradebook read, grading, exam attendance, and teacher-owned assessment operations that use the shared helper. Review-only SQL; no database execution and no tests were run. The isolated test specification must include suspended/pending teacher membership cases.
+
+
+## Approved teacher membership enforcement across read models — 2027-01-01
+
+- [x] Teacher assessment selector now requires an approved canonical teacher membership matching both the authenticated user and teacher ID, in addition to the active account mapping and teacher record.
+- [x] Teacher timetable and lesson-attendance read paths now apply the same approved-membership requirement to teacher-scoped rows.
+- [x] Teacher note reader now requires approved membership both for its active-teacher gate and for assignment-specific note visibility.
+- [x] Teacher finance summary and payout history self-read RPCs now deny access unless the authenticated user has the matching approved teacher membership.
+- [ ] Include pending, suspended, archived, mismatched teacher-ID and inactive mapping cases in the deferred comprehensive security test phase; confirm all updated function definitions and grants in the consolidated migration.
+- Review-only SQL changes on the feature branch. No database execution, tests, merge, or deployment were performed.
