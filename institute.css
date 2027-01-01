@@ -20,3 +20,14 @@
 .manager-filter-row{display:flex;gap:9px;margin-bottom:14px}.manager-filter-row input,.manager-filter-row select{font:inherit;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:#f8fafc;flex:1}.manager-empty{border:1px dashed #d7dee7;border-radius:13px;padding:35px 18px;text-align:center;color:var(--muted);margin-top:12px}.manager-empty b{color:var(--navy);font-size:14px}.manager-empty p{font-size:12px;line-height:1.8;margin:7px 0 0}.manager-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:760px){.manager-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-layout{grid-template-columns:1fr}.manager-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.manager-nav-item{font-size:12px;padding:10px 8px}.manager-panel{padding:16px}}
 @media(max-width:440px){.manager-shortcuts,.manager-info-grid{grid-template-columns:1fr}.manager-panel-heading{align-items:flex-start;flex-direction:column}.manager-filter-row{flex-direction:column}}
+
+
+/* Live institute application review cards */
+.manager-applications-list{display:grid;gap:14px}
+.manager-application-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:0;line-height:1.85}
+.manager-application-card h3{margin:0;color:var(--navy)}
+.manager-application-card p{margin:7px 0;color:var(--ink);overflow-wrap:anywhere}
+.manager-application-card small{color:var(--muted)}
+.application-review-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.application-review-actions button{border:0;border-radius:9px;padding:10px 15px;font:inherit;font-weight:750;cursor:pointer;background:var(--navy);color:#fff}
+.application-review-actions button[data-review="rejected"]{background:#f4eeee;color:#8b3030}
