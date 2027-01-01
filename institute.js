@@ -245,6 +245,12 @@
     }).join('');
     list.querySelectorAll('[data-toggle-teacher-account]').forEach(button=>button.addEventListener('click',async()=>{
       const next=button.dataset.nextActive==='true';
+      const mapping=links.find(item=>item.id===button.dataset.toggleTeacherAccount);
+      const teacher=mapping && teachers.find(item=>item.id===mapping.teacher_id);
+      if(next && (!teacher || !teacher.is_active)){
+        alert('لا يمكن إعادة ربط حساب مدرس غير نشط. فعّل سجل المدرس أولاً.');
+        return;
+      }
       if(!confirm(next?'إعادة تفعيل هذا الربط؟':'إلغاء ربط هذا الحساب بالمدرس؟')) return;
       button.disabled=true;
       const {error}=await db.from('institute_teacher_accounts').update({is_active:next,updated_at:new Date().toISOString()}).eq('id',button.dataset.toggleTeacherAccount);
@@ -456,10 +462,27 @@
     const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if(!db || !teacherId || !uuidPattern.test(userId)){status.textContent='اختر المدرس وأدخل Auth UUID صحيحاً.';return;}
     button.disabled=true;status.textContent='جارٍ التحقق من الربط وحفظه...';
+    const {data:managerData,error:managerError}=await db.auth.getUser();
+    if(managerError || !managerData?.user?.id){
+      status.textContent='انتهت جلسة المدير أو تعذر التحقق منها. سجّل الدخول مجدداً.';
+      button.disabled=false;return;
+    }
+    const {data:selectedTeacher,error:teacherError}=await db.from('institute_teachers')
+      .select('id,is_active').eq('id',teacherId).maybeSingle();
+    if(teacherError || !selectedTeacher){
+      status.textContent='تعذر التحقق من سجل المدرس المختار.';
+      button.disabled=false;return;
+    }
+    if(!selectedTeacher.is_active){
+      status.textContent='لا يمكن ربط حساب بمدرس غير نشط. فعّل سجل المدرس أولاً.';
+      button.disabled=false;return;
+    }
     const {data:existing,error:readError}=await db.from('institute_teacher_accounts').select('id').eq('teacher_id',teacherId).eq('is_active',true).maybeSingle();
     if(readError){status.textContent='جدول الربط غير متاح أو تعذرت قراءة البيانات.';button.disabled=false;return;}
     if(existing){status.textContent='هذا المدرس لديه حساب نشط مرتبط. ألغِ الربط السابق أولاً إذا كان التغيير مقصوداً.';button.disabled=false;return;}
-    const {error}=await db.from('institute_teacher_accounts').insert({teacher_id:teacherId,user_id:userId,is_active:true});
+    const {error}=await db.from('institute_teacher_accounts').insert({
+      teacher_id:teacherId,user_id:userId,is_active:true,created_by:managerData.user.id
+    });
     if(error){
       console.error('Teacher account link failed',error);
       status.textContent=error.code==='23505'?'هذا الحساب أو المدرس مرتبط مسبقاً بحساب نشط.':'تعذر الربط؛ تأكد من صحة Auth UUID وأن المستخدم موجود وأن SQL مفعّل.';
