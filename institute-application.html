@@ -107,7 +107,7 @@
   if(!user||!db)return;
   if(!form.reportValidity())return;
   const nameParts=val('studentName').split(/\s+/).filter(Boolean);
-  if(nameParts.length!==4){setNotice('يرجى كتابة الاسم الرباعي بأربعة أسماء بالضبط.','error');return}
+  if(nameParts.length<4){setNotice('يرجى كتابة الاسم الرباعي كاملاً، بأربعة أسماء على الأقل. ويمكن كتابة أكثر إذا كان الاسم مركباً.','error');return}
   const studentPhone=digits(val('studentPhone')), guardianPhone=digits(val('guardianPhone'));
   if(!/^07\d{9}$/.test(studentPhone)||!/^07\d{9}$/.test(guardianPhone)){setNotice('تأكد من أن رقم هاتف الطالب وولي الأمر يتكون من 11 رقماً ويبدأ بـ 07.','error');return}
   const selected=[...document.querySelectorAll('#subjectList input:checked')].map(x=>x.value);
