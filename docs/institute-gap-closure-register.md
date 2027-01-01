@@ -230,3 +230,9 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Static source review found that the teacher attendance UI matched roster students to a timetable session using only `class_name` and `subject_name`. Identically named sections in different class records could therefore be mixed in the browser view.
 - The roster projection review now carries the canonical `class_id` alongside the display name, and the teacher portal requests that field and matches attendance students by `class_id` plus subject.
 - This is a branch-only source correction. The projection SQL remains review-only; no SQL was executed and no tests were run. The timetable read model must continue returning the canonical `class_id`; confirm this in the consolidated migration and comprehensive test phase.
+
+
+## Timetable class identity contract — 2027-01-01
+
+- Follow-up inspection confirmed the timetable read RPC did not return `class_id`, although the teacher attendance UI now needs it to match the correct roster. Added `class_id` to the review RPC output and selected it from the canonical session record.
+- This additive field supports stable matching when different classes share the same display name. The SQL remains review-only; no production SQL or tests were run. Confirm all callers tolerate the additive output and include the matching RPC signature in the consolidated migration.
