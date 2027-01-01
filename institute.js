@@ -725,6 +725,7 @@
   }
   receiptMethod?.addEventListener('change', syncReceiptMethod);
 
+  let pendingReceiptRequestKey = null;
   document.getElementById('receiptForm')?.addEventListener('submit', async event => {
     event.preventDefault();
     if (!db) return;
@@ -748,6 +749,9 @@
     if (!confirm('تأكيد تسجيل قبض فعلي بمبلغ ' + formatIQD(amount) + '؟ لا يمكن حذف الوصل بعد تسجيله.')) return;
     button.disabled = true;
     status.textContent = 'جارٍ تسجيل الدفعة وإصدار رقم الوصل...';
+    // Keep the same key across retries in this page session. If the server
+    // committed but the response was lost, retrying cannot create a duplicate.
+    pendingReceiptRequestKey ||= crypto.randomUUID();
     const { data, error } = await db.rpc('institute_post_student_receipt', {
       p_membership_id: membershipId,
       p_amount_iqd: amount,
@@ -755,7 +759,8 @@
       p_external_reference: method === 'mastercard' ? reference : null,
       p_payer_name: payer || null,
       p_notes: notes || null,
-      p_mastercard_verified: method === 'mastercard' ? verified : false
+      p_mastercard_verified: method === 'mastercard' ? verified : false,
+      p_idempotency_key: pendingReceiptRequestKey
     });
     if (error || !data?.length) {
       console.error('Student receipt posting failed', error);
@@ -780,6 +785,7 @@
       application: { application: { student_name: selected } }
     };
     status.textContent = 'تم تسجيل القبض بنجاح. رقم الوصل: ' + result.receipt_number + '.';
+    pendingReceiptRequestKey = null;
     printReceipt(receipt, { allocated_iqd: result.allocated_iqd, credit_added_iqd: result.credit_added_iqd });
     event.target.reset();
     syncReceiptMethod();
