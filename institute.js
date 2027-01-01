@@ -338,30 +338,27 @@
     target.innerHTML = data.map(t => `<article class="manager-application-card">
       <div class="manager-panel-heading"><div><h3>${escapeHtml(t.subject)}</h3><p>${escapeHtml(t.full_name)}</p></div><span class="manager-tag">${t.is_active ? 'نشط' : 'متوقف'}</span></div>
       <div class="application-review-actions">
-        <button type="button" data-edit-teacher="${escapeHtml(t.id)}">تعديل</button>
+        <button type="button" data-edit-teacher="${escapeHtml(t.id)}">تعديل الاسم</button>
         <button type="button" data-toggle-teacher="${escapeHtml(t.id)}">${t.is_active ? 'إيقاف مؤقت' : 'إعادة تفعيل'}</button>
-        <button type="button" data-delete-teacher="${escapeHtml(t.id)}">حذف</button>
       </div>
     </article>`).join('');
 
     target.querySelectorAll('[data-edit-teacher]').forEach(button => button.addEventListener('click', async () => {
       const teacher = data.find(x => x.id === button.dataset.editTeacher);
       if (!teacher) return;
-      const name = prompt('اسم المدرس:', teacher.full_name);
+      const name = prompt('اسم المدرس الجديد:', teacher.full_name);
       if (name === null) return;
-      const subject = prompt('اكتب المادة كما تظهر بالقائمة:\\n' + allowedSubjects.join('، '), teacher.subject);
-      if (subject === null) return;
-      if (name.trim().length < 3 || !allowedSubjects.includes(subject.trim())) {
-        alert('تحقق من الاسم واختر مادة من القائمة المعتمدة.');
+      if (name.trim().length < 3) {
+        alert('اسم المدرس يجب أن يتكون من ثلاثة أحرف على الأقل.');
         return;
       }
       button.disabled = true;
       const { error: updateError } = await db.from('institute_teachers')
-        .update({ full_name: name.trim(), subject: subject.trim(), updated_at: new Date().toISOString() })
+        .update({ full_name: name.trim(), updated_at: new Date().toISOString() })
         .eq('id', teacher.id);
       if (updateError) {
-        console.error('Teacher update failed', updateError);
-        alert('تعذر حفظ التعديل.');
+        console.error('Teacher rename failed', updateError);
+        alert('تعذر حفظ الاسم. لم تتغير مادة المدرس.');
         button.disabled = false;
         return;
       }
@@ -386,20 +383,7 @@
       await loadManagerMetrics();
     }));
 
-    target.querySelectorAll('[data-delete-teacher]').forEach(button => button.addEventListener('click', async () => {
-      const teacher = data.find(x => x.id === button.dataset.deleteTeacher);
-      if (!teacher || !confirm('حذف المدرس من قائمة المعهد؟ سيؤدي ذلك إلى إزالة سجله من هذه القائمة.')) return;
-      button.disabled = true;
-      const { error: deleteError } = await db.from('institute_teachers').delete().eq('id', teacher.id);
-      if (deleteError) {
-        console.error('Teacher delete failed', deleteError);
-        alert('تعذر حذف المدرس.');
-        button.disabled = false;
-        return;
-      }
-      await loadTeachers();
-      await loadManagerMetrics();
-    }));
+
   }
 
   async function loadClasses() {
