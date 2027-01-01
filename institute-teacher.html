@@ -53,7 +53,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <button id="teacherSignIn" type="button">تسجيل الدخول</button>
   <p id="teacherAccessStatus" class="teacher-auth-status" role="status" aria-live="polite"></p>
 </section>
-<div id="teacherDashboard" class="teacher-hidden">
+<section id="teacherPasswordSetup" class="teacher-auth teacher-hidden" aria-labelledby="teacherPasswordTitle"><h2 id="teacherPasswordTitle">تغيير كلمة المرور</h2><p>لأمان حسابك، يجب تغيير كلمة المرور المؤقتة قبل فتح لوحة المدرس.</p><label for="teacherNewPassword">كلمة المرور الجديدة</label><input id="teacherNewPassword" type="password" autocomplete="new-password" minlength="10"><label for="teacherNewPasswordConfirm">تأكيد كلمة المرور</label><input id="teacherNewPasswordConfirm" type="password" autocomplete="new-password" minlength="10"><button id="teacherChangePassword" type="button">حفظ كلمة المرور</button><p id="teacherPasswordStatus" class="teacher-auth-status" role="status" aria-live="polite"></p></section>\n<div id="teacherDashboard" class="teacher-hidden">
 <header class="top"><div><strong>GEEL AL-MUSTAQBAL INSTITUTE</strong><h1>لوحة المدرس</h1></div><a class="back" href="institute.html">العودة إلى لوحة الإدارة</a></header>
 <main>
   <section class="intro"><h2>مرحباً بك في لوحة المدرس</h2><p>مساحة خاصة لمتابعة المواد والطلاب والحضور والدرجات والمستحقات، مع إظهار بيانات المدرس وطلابه المرتبطين به فقط.</p></section><section class="panel" id="teacherLiveRoster"><h3>قائمة طلابي المعتمدة</h3><p class="empty" id="teacherRosterStatus">جارٍ التحقق من قائمة الطلاب...</p><div id="teacherRosterList"></div></section>
@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (window.lucide?.createIcons) window.lucide.createIcons();
   const status = document.getElementById("teacherAccessStatus");
   const access = document.getElementById("teacherAccess");
-  const dashboard = document.getElementById("teacherDashboard");
+  const dashboard = document.getElementById("teacherDashboard");\n  const passwordSetup = document.getElementById("teacherPasswordSetup");
   const button = document.getElementById("teacherSignIn");
   const db = window.supabase.createClient(
     "https://zgaedqrrbneesvlsuylp.supabase.co",
@@ -141,6 +141,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadTeacherRoster();
     return true;
   }
+  document.getElementById("teacherChangePassword").addEventListener("click", async () => {
+    const next=document.getElementById("teacherNewPassword").value;
+    const confirm=document.getElementById("teacherNewPasswordConfirm").value;
+    const out=document.getElementById("teacherPasswordStatus");
+    if(next.length<10){out.textContent="استخدم كلمة مرور من 10 أحرف على الأقل.";return;}
+    if(next!==confirm){out.textContent="كلمتا المرور غير متطابقتين.";return;}
+    const changeButton=document.getElementById("teacherChangePassword");
+    changeButton.disabled=true;out.textContent="جارٍ تحديث كلمة المرور...";
+    try{
+      const {data,error}=await db.functions.invoke("institute-teacher-requests",{body:{action:"change_own_password",new_password:next}});
+      if(error||!data?.success){out.textContent=data?.error||"تعذر تغيير كلمة المرور.";return;}
+      await db.auth.refreshSession();
+      const {data:currentSession}=await db.auth.getSession();
+      out.textContent="تم تغيير كلمة المرور.";
+      await verifyTeacher(currentSession.session);
+    }catch(err){console.error("Teacher password update failed",err);out.textContent="حدث خطأ أثناء تغيير كلمة المرور.";}
+    finally{changeButton.disabled=false;}
+  });
   const { data: current } = await db.auth.getSession();
   if (current.session) await verifyTeacher(current.session);
   button.addEventListener("click", async () => {
