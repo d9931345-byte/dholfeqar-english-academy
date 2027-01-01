@@ -5,6 +5,9 @@
   const app = document.getElementById('instituteApp');
   const gate = document.getElementById('accessCheck');
   let db = null;
+  const loginForm = document.getElementById('managerLoginForm');
+  const loginStatus = document.getElementById('managerLoginStatus');
+  const loginButton = document.getElementById('managerLoginButton');
 
   function deny(text) {
     message.textContent = text; gate.classList.remove('hidden');
@@ -157,7 +160,12 @@
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
     const { data, error } = await db.auth.getSession();
-    if (error || !data?.session?.user?.id) { deny('هذه لوحة إدارة خاصة. سجّل الدخول بحساب المنصة أولاً.'); return; }
+    if (error) { deny('تعذر قراءة جلسة الدخول. أعد تحميل الصفحة.'); return; }
+    if (!data?.session?.user?.id) {
+      deny('سجّل الدخول بحساب المنصة الذي مُنح صلاحية مدير المعهد.');
+      loginForm?.classList.remove('hidden');
+      return;
+    }
     const { data: isManager, error: roleError } = await db.rpc('is_institute_admin');
     if (roleError) {
       console.error('Institute manager authorization check failed', roleError);
@@ -178,5 +186,35 @@
       if (panel === 'teachers') loadTeachers();
     });
   });
+  loginForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const email = document.getElementById('managerLoginEmail').value.trim();
+    const password = document.getElementById('managerLoginPassword').value;
+    loginStatus.textContent = 'جارٍ تسجيل الدخول والتحقق من صلاحية المدير...';
+    loginButton.disabled = true;
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      loginStatus.textContent = 'تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.';
+      loginButton.disabled = false;
+      return;
+    }
+    const { data: isManager, error: roleError } = await db.rpc('is_institute_admin');
+    if (roleError || isManager !== true) {
+      await db.auth.signOut({ scope: 'local' });
+      loginStatus.textContent = roleError
+        ? 'تم الدخول لكن تعذر التحقق من صلاحية مدير المعهد.'
+        : 'هذا الحساب لا يملك صلاحية مدير المعهد.';
+      loginButton.disabled = false;
+      return;
+    }
+    loginForm.classList.add('hidden');
+    loginButton.disabled = false;
+    loginStatus.textContent = '';
+    allow();
+    await loadApplications();
+    await loadTeachers();
+  });
+
   init().catch(error => { console.error('Institute access initialization failed', error); deny('تعذر التحقق من صلاحية الدخول حالياً.'); });
 })();
