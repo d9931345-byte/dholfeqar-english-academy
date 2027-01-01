@@ -109,7 +109,7 @@
   const nameParts=val('studentName').split(/\s+/).filter(Boolean);
   if(nameParts.length!==4){setNotice('يرجى كتابة الاسم الرباعي بأربعة أسماء بالضبط.','error');return}
   const studentPhone=digits(val('studentPhone')), guardianPhone=digits(val('guardianPhone'));
-  if(!/^07\\d{9}$/.test(studentPhone)||!/^07\\d{9}$/.test(guardianPhone)){setNotice('تأكد من أن رقم هاتف الطالب وولي الأمر يتكون من 11 رقماً ويبدأ بـ 07.','error');return}
+  if(!/^07\d{9}$/.test(studentPhone)||!/^07\d{9}$/.test(guardianPhone)){setNotice('تأكد من أن رقم هاتف الطالب وولي الأمر يتكون من 11 رقماً ويبدأ بـ 07.','error');return}
   const selected=[...document.querySelectorAll('#subjectList input:checked')].map(x=>x.value);
   if(!selected.length||selected.length>7){setNotice('اختر من مادة واحدة إلى سبع مواد.','error');return}
   const subjects=selected.map(subject=>{
@@ -122,7 +122,7 @@
   }
   const payload={
    user_id:user.id,
-   student_name:val('studentName'),
+   student_name:nameParts.join(' '),
    school_name:val('schoolName'),
    stage:stage.value,
    gender:document.getElementById('gender').value,
