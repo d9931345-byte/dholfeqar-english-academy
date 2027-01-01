@@ -52,7 +52,7 @@ begin
   if p_amount_iqd is null or p_amount_iqd <= 0 then
     raise exception 'Receipt amount must be a positive IQD integer';
   end if;
-  if p_payment_method not in ('cash', 'mastercard') then
+  if p_payment_method is null or p_payment_method not in ('cash', 'mastercard') then
     raise exception 'Unsupported payment method';
   end if;
   if p_payment_method = 'mastercard' then
