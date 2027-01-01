@@ -126,7 +126,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function verifyTeacher(session) {
     if (!session?.user) return false;
     const { data, error } = await db.from("institute_teacher_accounts")
-      .select("id,is_active").eq("user_id", session.user.id).eq("is_active", true).maybeSingle();
+      .select("id,is_active").eq("user_id", session.user.id).eq("is_active", true).limit(1).maybeSingle();
     if (error) {
       status.textContent = "تعذر التحقق من ربط حساب المدرس. قد تحتاج قاعدة البيانات إلى تفعيل جدول ربط المدرسين أولاً.";
       console.error("Teacher account verification failed", error);
