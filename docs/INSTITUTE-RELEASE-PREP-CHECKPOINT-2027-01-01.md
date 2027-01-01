@@ -290,3 +290,12 @@ The manager clarified that compound names are common and the registration rule i
 - Read-only production catalog inspection confirmed `handle_new_student()` already skips server-created institute-teacher Auth users and preserves the four-or-more-name, 11-digit phone, and student profile insert logic. Keep the live function and `on_auth_user_created` trigger unchanged; do not apply the duplicate review definition.
 - Confirmed guardian RPCs and storage draft use `institute_guardian_student_links`; the verified-current and pending partial unique indexes are complementary. The assembled migration must create the table and both indexes before dependent RPCs. Guardian data reads remain blocked until exact identity-scoped read functions and tests are complete.
 - This pass was static source review plus read-only production catalog inspection. No production DDL, DML, ACL or trigger changes; no deployment or merge.
+
+
+## Pass 19 — attendance and teacher-note authorization hardening
+
+- Updated `institute_list_group_attendance_v2` so non-manager teacher/student/guardian reads require the rostered student membership to be approved. Manager access remains unchanged. File SHA: `4e897777df7210c70e2a523efe70a891dea22791`.
+- Updated `institute_archive_teacher_note_v2` so a non-manager must be the currently assigned teacher with active teacher account/record and approved teacher membership. File SHA: `996e7ffc65f5e04db6b8dfac38e135c680d8467d`.
+- Identified a blocking schema mismatch: v2 attendance RPCs write to `institute_attendance_records`, but its storage-draft `session_id` FK points to v1 `institute_timetable_sessions`, while v2 sessions live in `institute_timetable_sessions_v2`. This requires explicit final migration design and preflight; do not assume inserts will work.
+- Marked the legacy attendance RPC fragment as superseded by v2 and excluded from the v2 release candidate. Note audit table must precede save/archive/read RPCs.
+- Static source review only. No production database changes, merge, or deployment.
