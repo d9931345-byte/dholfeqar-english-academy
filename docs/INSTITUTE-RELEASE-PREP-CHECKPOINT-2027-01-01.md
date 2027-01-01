@@ -226,3 +226,11 @@ The manager clarified that compound names are common and the registration rule i
 - Moved those ACL statements inside the review transaction, immediately before `ROLLBACK`, so the function exists when ACLs are applied during the review transaction. The subsequent rollback still intentionally removes all review changes; this remains a review-only artifact, not a deployable migration.
 - Corrected registration test case 28 to say the submitted normalized name has at least four parts, consistent with the manager's clarified rule.
 - No production SQL, live application, deployment, or merge was changed. These edits are source-review corrections only.
+
+
+## Eleventh-pass receipt idempotency race fix — 2027-01-01
+
+- Found a concurrency gap in `institute_post_student_receipt`: the idempotency key was checked before the student-membership row lock. Concurrent requests using the same key against different memberships could both pass the initial lookup and race at the unique constraint; same-membership requests also lacked an explicit key-level serialization guarantee.
+- Added a transaction-scoped advisory lock derived from the UUID idempotency key before the existing lookup. This serializes lookup-and-insert for the same key globally, while the membership row lock continues to serialize FIFO allocation for receipts to the same student.
+- Extended the finance test plan for same-key concurrent retries across same and different memberships, matching-payload replay, changed-payload rejection, and exactly one receipt/ledger event.
+- Static source edit only. The SQL remains review-only and unexecuted; no production schema/data, deployment, or merge changed. The concurrency behavior must still be proven in the isolated database test suite.
