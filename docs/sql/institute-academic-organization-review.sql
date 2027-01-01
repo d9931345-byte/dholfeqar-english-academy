@@ -86,9 +86,13 @@ revoke all on public.institute_memberships, public.institute_subjects,
   public.institute_student_subjects from public, anon, authenticated;
 
 grant select, insert, update on public.institute_memberships,
-  public.institute_subjects, public.institute_classes,
-  public.institute_class_assignments, public.institute_student_subjects
+  public.institute_subjects, public.institute_classes
   to authenticated;
+
+-- Assignment history is read-only through the Data API.
+-- Writes are allowed only through the manager-checked atomic RPCs below.
+grant select on public.institute_class_assignments,
+  public.institute_student_subjects to authenticated;
 
 drop policy if exists institute_memberships_manager_all on public.institute_memberships;
 create policy institute_memberships_manager_all on public.institute_memberships
@@ -142,7 +146,7 @@ create or replace function public.institute_assign_student(
 )
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $func$
 declare
