@@ -726,6 +726,7 @@
   receiptMethod?.addEventListener('change', syncReceiptMethod);
 
   let pendingReceiptRequestKey = null;
+  const receiptRetryStorageKey = 'geelInstitutePendingReceiptV1';
   document.getElementById('receiptForm')?.addEventListener('submit', async event => {
     event.preventDefault();
     if (!db) return;
@@ -749,9 +750,28 @@
     if (!confirm('تأكيد تسجيل قبض فعلي بمبلغ ' + formatIQD(amount) + '؟ لا يمكن حذف الوصل بعد تسجيله.')) return;
     button.disabled = true;
     status.textContent = 'جارٍ تسجيل الدفعة وإصدار رقم الوصل...';
-    // Keep the same key across retries in this page session. If the server
-    // committed but the response was lost, retrying cannot create a duplicate.
-    pendingReceiptRequestKey ||= crypto.randomUUID();
+    // Persist the request key across reloads as well as retries. A changed
+    // payload gets a fresh key; an uncertain retry with the same payload
+    // reuses its original key and cannot create a second receipt.
+    const receiptFingerprint = JSON.stringify([
+      membershipId, amount, method, method === 'mastercard' ? reference : '',
+      payer, notes, method === 'mastercard' ? verified : false
+    ]);
+    try {
+      const savedRaw = localStorage.getItem(receiptRetryStorageKey);
+      const saved = savedRaw ? JSON.parse(savedRaw) : null;
+      if (saved?.fingerprint === receiptFingerprint && saved?.key) {
+        pendingReceiptRequestKey = saved.key;
+      } else {
+        pendingReceiptRequestKey = crypto.randomUUID();
+        localStorage.setItem(receiptRetryStorageKey, JSON.stringify({
+          fingerprint: receiptFingerprint, key: pendingReceiptRequestKey
+        }));
+      }
+    } catch (storageError) {
+      console.warn('Receipt retry persistence unavailable; using in-page request key.', storageError);
+      pendingReceiptRequestKey ||= crypto.randomUUID();
+    }
     const { data, error } = await db.rpc('institute_post_student_receipt', {
       p_membership_id: membershipId,
       p_amount_iqd: amount,
@@ -786,6 +806,7 @@
     };
     status.textContent = 'تم تسجيل القبض بنجاح. رقم الوصل: ' + result.receipt_number + '.';
     pendingReceiptRequestKey = null;
+    try { localStorage.removeItem(receiptRetryStorageKey); } catch (_) {}
     printReceipt(receipt, { allocated_iqd: result.allocated_iqd, credit_added_iqd: result.credit_added_iqd });
     event.target.reset();
     syncReceiptMethod();
