@@ -25,7 +25,7 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 - The academic-organization SQL transaction-boundary defect is fixed in the review artifact; this is a static source check only, not a PostgreSQL execution or schema validation.
 
 ### P0 — data model and security blockers
-1. **Timetable v2 is a design draft, not complete.** The new `institute-group-timetable-v2-review.sql` uses class + subject + teacher and snapshots eligible students. The earlier timetable and attendance drafts still target the superseded shape and must not be consolidated. Before release:
+1. **Timetable v2 is a design draft, not complete.** The new `institute-group-timetable-v2-review.sql` uses class + subject + teacher and snapshots eligible students. A separate role-scoped timetable read RPC now exists. The earlier timetable and attendance drafts still target the superseded shape and must not be consolidated. Before release:
    - session belongs to class + subject + teacher, not one student's assignment;
    - add a session roster/snapshot or validate active class students and their matching subject assignments at attendance time;
    - teacher identity must resolve from the session's teacher mapping;
@@ -35,7 +35,7 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 2. **Guardian request concurrency:** advisory lock and one-pending partial unique index are now in the review draft; still test concurrent retries in an isolated database.
 3. **Guardian lifecycle constraints:** verify/reject/revoke transitions and review metadata must agree with the table CHECK constraints. Decide whether rejected requests may be resubmitted and preserve request history without duplicate active links.
 4. **Attendance correction audit:** table and correction RPC drafts exist; still add manager-only audit read path, finalize historical assignment correction rules, and test manager override.
-5. **Teacher notes:** append-only audit table, archive/read RPC, and audited save RPC drafts now exist. Manager-only audit reads are now drafted. Still add a safe teacher read model, verify active-assignment/teacher-of-record behavior, and test guardian-link revocation races and note visibility.
+5. **Teacher notes:** append-only audit table, archive/read RPC, and audited save RPC drafts now exist. Manager-only audit reads are now drafted. Still add a safe teacher note read model, verify active-assignment/teacher-of-record behavior, and test guardian-link revocation races and note visibility.
 6. **Read models:** no approved student, teacher, guardian, or manager read views/RPCs yet for timetable, attendance, notes, classes, subjects, results, finance, receipts. Do not grant broad table access as a shortcut.
 7. **RPC consistency:** review all SECURITY DEFINER owners, fixed search_path, EXECUTE ACLs, input validation, locking, and cross-table invariants in one consolidated migration. Check that helper functions are not accidentally executable by anon/public.
 8. **Schema ordering:** consolidate dependencies so the migration creates memberships before academic organization, then timetable/attendance/notes, then RPCs/views/policies. Remove duplicate or conflicting definitions.
