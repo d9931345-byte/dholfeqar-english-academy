@@ -130,9 +130,24 @@
         </section>
 
         <section class="manager-panel hidden" id="panel-receipts">
-          <div class="manager-panel-heading"><div><h2>وصولات القبض</h2><p>وصل مرقّم لكل دفعة مع إمكانية الطباعة.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <div class="manager-info-grid"><article><b>طرق الدفع</b><p>نقداً أو Mastercard</p></article><article><b>بيانات الوصل</b><p>الطالب، المبلغ، المواد، التاريخ، المستلم</p></article></div>
-          <div class="manager-empty"><b>إصدار الوصولات غير مفعّل بعد</b><p>سيُربط لاحقاً بدفتر الصندوق والطابعة، مع رقم تسلسلي وسجل تدقيق.</p></div>
+          <div class="manager-panel-heading"><div><h2>وصولات القبض</h2><p>تسجيل الدفعات الفعلية وإصدار وصل مرقّم قابل للطباعة.</p></div><button type="button" id="refreshReceipts">تحديث الوصولات</button></div>
+          <form id="receiptForm" class="teacher-editor receipt-form">
+            <div class="manager-filter-row">
+              <label>الطالب المعتمد<select id="receiptMembership" required><option value="">اختر الطالب</option></select></label>
+              <label>المبلغ بالدينار العراقي<input id="receiptAmount" type="number" min="1" step="1" required placeholder="مثال: 100000"></label>
+              <label>طريقة الدفع<select id="receiptMethod" required><option value="cash">نقداً</option><option value="mastercard">Mastercard</option></select></label>
+              <label id="receiptReferenceWrap" class="hidden">رقم مرجع Mastercard<input id="receiptReference" maxlength="160" placeholder="رقم العملية"></label>
+              <label>اسم الدافع<input id="receiptPayer" maxlength="160" placeholder="اختياري"></label>
+              <label>ملاحظات<input id="receiptNotes" maxlength="1000" placeholder="اختياري"></label>
+            </div>
+            <label class="receipt-verify hidden" id="receiptVerifyWrap"><input type="checkbox" id="receiptMastercardVerified"> أؤكد أنني تحققت من عملية Mastercard خارجياً.</label>
+            <p class="small-help">يمكن تسجيل أي مبلغ موجب. يوزع النظام الدفعة على أقدم المستحقات أولاً، وأي فائض يبقى رصيداً للطالب.</p>
+            <button type="submit" id="postReceiptButton">تسجيل القبض وإصدار الوصل</button>
+            <p id="receiptFormStatus" role="status" aria-live="polite"></p>
+          </form>
+          <div id="receiptPrintArea" class="receipt-print-area hidden"></div>
+          <h3>سجل الوصولات</h3>
+          <div id="instituteReceiptsList" class="manager-applications-list"><b>جارٍ تحميل الوصولات...</b></div>
         </section>
 
         <section class="manager-panel hidden" id="panel-expenses">
