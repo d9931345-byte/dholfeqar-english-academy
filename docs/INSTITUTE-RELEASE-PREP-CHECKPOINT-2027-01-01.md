@@ -180,3 +180,14 @@ A read-only production constraint inspection found that `institute_applications.
 - The reviewed foundation source contains a proposed `NOT VALID` then `VALIDATE CONSTRAINT` four-part check using PostgreSQL whitespace splitting. It has not been applied.
 - Before applying, verify the registration page's client-side validation and user-facing error handling so students receive a clear message instead of a generic database error. Then add the database constraint as a narrow, additive migration; do not change other application fields or existing academy registration.
 - No production change was made in this pass.
+
+
+## Follow-up registration form audit — 2027-01-01
+
+- Inspected `institute-application.html` on the release-preparation branch.
+- The browser already enforces exactly four whitespace-separated name parts and displays a clear Arabic validation message. The label is also explicitly “الاسم الرباعي”.
+- The submitted student name is now normalized with `nameParts.join(' ')`, so extra/repeated whitespace is not persisted.
+- Found and corrected a separate phone-validation defect: the JavaScript regular expression had an over-escaped digit token, so it was matching a literal backslash/d rather than nine digits. It now uses `/^07\d{9}$/` for both student and guardian numbers after digit normalization.
+- Verified the committed source lines after the update. Commit: `4e40b0bf8c105da06e1223c03879618ee95457a1`.
+- The database still does **not** enforce exactly four name parts in production. The proposed constraint remains review-only and has not been applied. This must be tested in a clean isolated Supabase sandbox before release; no production schema/data changes were made.
+- No deployment, merge, or production Supabase mutation was performed.
