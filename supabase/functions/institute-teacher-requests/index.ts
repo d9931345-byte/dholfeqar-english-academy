@@ -146,6 +146,16 @@ Deno.serve(async req => {
         if(accountError) throw accountError;
         const {error:loginError}=await admin.from("institute_teacher_logins").insert({user_id:authId,username,created_by:manager.id});
         if(loginError) throw loginError;
+
+        // The membership RPC is an idempotent, service-role-only operation.
+        // Preserve all provisioned records if its outcome is uncertain.
+        finalizationUncertain=true;
+        const {data:membershipId,error:membershipError}=await admin.rpc("institute_ensure_teacher_membership",{
+          p_teacher_id:teacherId,p_user_id:authId,p_manager_id:manager.id
+        });
+        if(membershipError||!membershipId) throw membershipError||new Error("Teacher membership creation returned no id");
+        finalizationUncertain=false;
+
         const {data:approved,error:updateError}=await admin.from("institute_teacher_applications").update({
           status:"approved",teacher_id:teacherId,auth_user_id:authId,updated_at:new Date().toISOString()
         }).eq("id",id).eq("status","provisioning").select("id").maybeSingle();
