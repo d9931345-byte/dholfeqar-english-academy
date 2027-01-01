@@ -133,9 +133,9 @@ payroll_month as (
 ),
 cash_month as (
   select date_trunc('month', occurred_at)::date as month,
-         sum(amount_iqd) filter (where direction in ('in','reversal_in'))::bigint
+         coalesce(sum(amount_iqd) filter (where direction in ('in','reversal_in')), 0)::bigint
            as ledger_in_iqd,
-         sum(amount_iqd) filter (where direction in ('out','reversal_out'))::bigint
+         coalesce(sum(amount_iqd) filter (where direction in ('out','reversal_out')), 0)::bigint
            as ledger_out_iqd
   from public.institute_cash_ledger
   group by 1
