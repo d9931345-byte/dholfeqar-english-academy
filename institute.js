@@ -493,23 +493,20 @@
 
   async function loadManagerMetrics() {
     if (!db) return;
-    const [pending, approved, teachers, rejected] = await Promise.all([
-      db.from('institute_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      db.from('institute_applications').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
-      db.from('institute_teachers').select('id', { count: 'exact', head: true }).eq('is_active', true),
-      db.from('institute_applications').select('id', { count: 'exact', head: true }).eq('status', 'rejected')
-    ]);
+    const { data, error } = await db.rpc('institute_get_manager_dashboard_metrics_v2');
     const cards = document.querySelectorAll('.manager-metrics article');
-    const values = [
-      [pending, 'طلبات بانتظار المراجعة'],
-      [approved, 'طلبات مقبولة'],
-      [teachers, 'مدرسون نشطون'],
-      [rejected, 'طلبات مرفوضة']
-    ];
-    values.forEach(([result, label], index) => {
-      if (!cards[index]) return;
-      cards[index].querySelector('b').textContent = result.error ? '—' : String(result.count ?? 0);
-      cards[index].querySelector('small').textContent = result.error ? 'تعذر تحميل العدد' : label;
+    const values = error || !data?.[0]
+      ? null
+      : [
+          [data[0].pending_applications, 'طلبات بانتظار المراجعة'],
+          [data[0].approved_applications, 'طلبات مقبولة'],
+          [data[0].active_teachers, 'مدرسون نشطون'],
+          [data[0].rejected_applications, 'طلبات مرفوضة']
+        ];
+    cards.forEach((card, index) => {
+      if (!card) return;
+      card.querySelector('b').textContent = values ? String(values[index][0] ?? 0) : '—';
+      card.querySelector('small').textContent = values ? values[index][1] : 'تعذر تحميل العدد';
     });
   }
 
