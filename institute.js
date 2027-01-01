@@ -25,7 +25,7 @@
     target.innerHTML = '<b>جارٍ تحميل الطلبات...</b>';
     const { data, error } = await db.from('institute_applications')
       .select('id,student_name,school_name,stage,gender,branch,student_phone,home_address,guardian_name,guardian_phone,subject_choices,status,created_at')
-      .order('created_at', { ascending: false }).limit(100);
+      .order('created_at', { ascending: false }).limit(300);
     if (error) {
       console.error('Institute applications load failed', error);
       target.innerHTML = '<b>تعذر تحميل الطلبات</b><p>تأكد من تطبيق ترحيل قاعدة بيانات التسجيل.</p>';
@@ -36,7 +36,7 @@
       return;
     }
     target.className = 'manager-applications-list';
-    target.innerHTML = data.map(row => {
+    target.innerHTML = filtered.map(row => {
       const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
       const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
       const subjects = Array.isArray(row.subject_choices) ? row.subject_choices.map(x => escapeHtml(x.subject) + (Array.isArray(x.preferred_teachers) && x.preferred_teachers.length ? ' — ' + x.preferred_teachers.map(t => escapeHtml(t.name)).join('، ') : '')).join(' | ') : '';
@@ -73,6 +73,50 @@
       await loadApplications();
     }));
   }
+
+  async function loadStudents() {
+    const target = document.getElementById('instituteStudentsList');
+    if (!target || !db) return;
+    target.innerHTML = '<div class="manager-empty"><b>جارٍ تحميل الطلبات المقبولة...</b></div>';
+    const { data, error } = await db.from('institute_applications')
+      .select('id,student_name,school_name,stage,gender,branch,student_phone,home_address,guardian_name,guardian_phone,subject_choices,created_at,reviewed_at')
+      .eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(300);
+    if (error) {
+      console.error('Accepted institute applications load failed', error);
+      target.innerHTML = '<div class="manager-empty"><b>تعذر تحميل القائمة</b><p>تحقق من الاتصال والصلاحيات.</p></div>';
+      return;
+    }
+    const search = (document.getElementById('studentSearch')?.value || '').trim().toLocaleLowerCase();
+    const stageFilter = document.getElementById('studentStage')?.value || 'all';
+    const filtered = (data || []).filter(row =>
+      (stageFilter === 'all' || row.stage === stageFilter) &&
+      (!search || [row.student_name,row.student_phone,row.school_name].some(v => String(v || '').toLocaleLowerCase().includes(search)))
+    );
+    if (!filtered.length) {
+      target.innerHTML = '<div class="manager-empty"><b>لا توجد طلبات مقبولة مطابقة</b><p>تظهر هنا الطلبات التي وافقت عليها الإدارة.</p></div>';
+      return;
+    }
+    target.innerHTML = filtered.map(row => {
+      const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
+      const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
+      const subjects = Array.isArray(row.subject_choices) ? row.subject_choices.map(x => escapeHtml(x.subject)).join('، ') : '—';
+      return `<article class="manager-application-card">
+        <div class="manager-panel-heading"><div><h3>${escapeHtml(row.student_name)}</h3><p>${stage} · ${gender} · ${row.branch === 'scientific' ? 'علمي' : row.branch === 'literary' ? 'أدبي' : ''}</p></div><span class="manager-tag">مقبول</span></div>
+        <p><b>المدرسة:</b> ${escapeHtml(row.school_name)} · <b>الهاتف:</b> ${escapeHtml(row.student_phone)}</p>
+        <p><b>ولي الأمر:</b> ${escapeHtml(row.guardian_name)} · ${escapeHtml(row.guardian_phone)}</p>
+        <p><b>العنوان:</b> ${escapeHtml(row.home_address)}</p>
+        <p><b>المواد المطلوبة:</b> ${subjects}</p>
+        <small>تاريخ الموافقة: ${row.reviewed_at ? new Date(row.reviewed_at).toLocaleString('ar-IQ') : '—'}</small>
+      </article>`;
+    }).join('');
+  }
+
+  document.getElementById('applicationSearch')?.addEventListener('input', loadApplications);
+  document.getElementById('applicationStatus')?.addEventListener('change', loadApplications);
+  document.getElementById('refreshApplications')?.addEventListener('click', loadApplications);
+  document.getElementById('studentSearch')?.addEventListener('input', loadStudents);
+  document.getElementById('studentStage')?.addEventListener('change', loadStudents);
+  document.getElementById('refreshStudents')?.addEventListener('click', loadStudents);
 
   const allowedSubjects = ['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
 
