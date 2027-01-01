@@ -4,20 +4,25 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 
 ## Completed in this review batch
 - Guardian link request, manager verification/rejection, and manager revocation RPC draft.
-- Attendance marking and reasoned correction RPC draft with an audit table.
-- Timetable manager save/cancel and teacher-note save RPC draft.
-- Cancellation reason is stored separately from the room label.
+- Guardian duplicate pending requests are now serialized with an advisory transaction lock and guarded by a partial unique index.
+- Attendance marking and reasoned correction RPC draft with an audit table (still tied to the earlier timetable draft and must be rewritten for v2).
+- Teacher-note save RPC draft (still missing append-only change audit and archive RPC).
+- Identified and documented that a group timetable must not be modeled as one student's subject assignment.
+- Added a normalized group timetable v2 review draft: class + subject + teacher, with a roster snapshot of eligible students.
+- Added class/teacher overlap checks with transaction-scoped advisory locks in the v2 creation draft.
 - All SQL artifacts are explicitly review-only and end in ROLLBACK.
 
 ## Still incomplete — must not be described as live-ready
 
 ### P0 — data model and security blockers
-1. **Timetable model is not yet fit for group teaching.** Current session row references one student-specific `institute_student_subjects` assignment as the teacher/subject anchor while also storing a class. That does not prove every student in the class has the same subject/teacher assignment and may cause false attendance/session eligibility. Redesign before release:
+1. **Timetable v2 is a design draft, not complete.** The new `institute-group-timetable-v2-review.sql` uses class + subject + teacher and snapshots eligible students. The earlier timetable and attendance drafts still target the superseded shape and must not be consolidated. Before release:
    - session belongs to class + subject + teacher, not one student's assignment;
    - add a session roster/snapshot or validate active class students and their matching subject assignments at attendance time;
    - teacher identity must resolve from the session's teacher mapping;
-   - retain historical roster membership for audit.
-2. **Guardian request concurrency:** request RPC needs a transaction-scoped advisory lock on guardian/student pair before checking/creating pending requests. Add a unique partial index for one pending request per pair. Test concurrent retries.
+   - retain historical roster membership for audit;
+   - add v2 update/cancel RPCs and rewrite attendance to validate the snapshot;
+   - test concurrent class and teacher overlaps using isolated identities.
+2. **Guardian request concurrency:** advisory lock and one-pending partial unique index are now in the review draft; still test concurrent retries in an isolated database.
 3. **Guardian lifecycle constraints:** verify/reject/revoke transitions and review metadata must agree with the table CHECK constraints. Decide whether rejected requests may be resubmitted and preserve request history without duplicate active links.
 4. **Attendance correction audit:** ensure audit table/table owner and manager-only read path are included in final migration. Add explicit correction policy for historical teacher assignments and manager override.
 5. **Teacher notes:** add append-only note change audit, archive RPC, and role-scoped note read models. Parent visibility must require both explicit visibility and a current verified guardian link.
