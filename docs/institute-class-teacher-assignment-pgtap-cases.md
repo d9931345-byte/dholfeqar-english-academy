@@ -13,9 +13,9 @@ Status: specification only; not executed.
 ## Class and section integrity
 
 1. A class section is unique by academic year, stage, gender, branch, and section code.
-2. Capacity is either null (unlimited/not configured) or a positive integer.
+2. Capacity is a required positive integer within the configured range (1–60).
 3. A closed or paused section cannot accept new active student or teacher assignments.
-4. Section stage, gender, branch, and academic year must match the student's approved application and membership.
+4. Section stage, gender, branch, and academic year must match the student's approved application and membership.\n5. Sixth Preparatory sections require branch = `scientific` or `literary`; Third Intermediate sections require branch = NULL.\n6. A Sixth Scientific student cannot be assigned to a Sixth Literary section, or vice versa.
 5. The value and meaning of `branch` must remain consistent with the existing application field; do not silently rename it.
 
 ## Student placement
@@ -35,7 +35,7 @@ Status: specification only; not executed.
 3. Teacher membership must resolve to the same user as the active existing `institute_teacher_accounts` mapping.
 4. Assigned subject must match the existing `institute_teachers.subject` value for that teacher.
 5. Only one active teacher may own a given subject in a given class section.
-6. A teacher may teach multiple sections and, if the roster supports it, multiple subjects.
+6. A teacher may teach multiple sections, but each teacher record/account is mapped to exactly one subject.
 7. Paused/ended assignments do not grant roster access.
 8. Teachers cannot create or modify their own assignments.
 
@@ -80,3 +80,4 @@ Implement executable pgTAP tests and pass them in an isolated test project. Revi
 - A class change refreshes the current class label, while the roster projection continues to omit student/guardian contact and financial information.
 
 These cases are review requirements only and remain unexecuted.
+\n\n## Scientific/literary branch coverage\n\n- Create separate Sixth Preparatory sections for scientific boys, scientific girls, literary boys, and literary girls.\n- Reject Sixth Preparatory sections with a NULL or unsupported branch.\n- Reject Third Intermediate sections with a non-NULL branch.\n- Reject allocation and transfer when the section branch differs from the approved application branch.\n- Confirm the branch remains visible in manager class filters and roster context without exposing guardian/contact data.\n
