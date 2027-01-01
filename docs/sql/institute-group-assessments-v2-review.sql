@@ -566,6 +566,37 @@ end;
 $function$;
 
 
+
+-- List only currently verified children for the authenticated guardian.
+-- No raw guardian/student contact details are returned.
+create function public.institute_list_my_verified_children_v2()
+returns table (
+  student_membership_id uuid,student_name text,stage text,academic_year text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare v_actor uuid := (select auth.uid());
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  return query
+  select sm.id,ap.student_name,ap.stage,sm.academic_year
+    from public.institute_guardian_student_links l
+    join public.institute_memberships gm on gm.id=l.guardian_membership_id
+    join public.institute_memberships sm on sm.id=l.student_membership_id
+    join public.institute_applications ap on ap.id=sm.application_id
+   where gm.user_id=v_actor and gm.membership_type='guardian' and gm.status='approved'
+     and sm.membership_type='student' and sm.status='approved'
+     and gm.academic_year=sm.academic_year
+     and l.status='verified' and l.valid_to is null
+   order by ap.student_name
+   limit 50;
+end;
+$function$;
+
+
 -- Verified guardian result reader. A guardian sees only currently verified links
 -- for approved memberships in the same academic year; private feedback is hidden.
 create function public.institute_list_guardian_group_results_v2(
@@ -671,6 +702,8 @@ grant execute on function public.institute_list_group_result_audit_v2(uuid) to a
 
 revoke all on function public.institute_list_teacher_assessments_v2() from public,anon,authenticated;
 grant execute on function public.institute_list_teacher_assessments_v2() to authenticated;
+revoke all on function public.institute_list_my_verified_children_v2() from public,anon,authenticated;
+grant execute on function public.institute_list_my_verified_children_v2() to authenticated;
 revoke all on function public.institute_list_guardian_group_results_v2(uuid,date,date) from public,anon,authenticated;
 grant execute on function public.institute_list_guardian_group_results_v2(uuid,date,date) to authenticated;
 revoke all on function public.institute_list_manager_group_results_v2(uuid) from public,anon,authenticated;
