@@ -52,7 +52,7 @@ branchWrap.hidden=true;
 const digits=v=>String(v||'').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)>=0x6f0?d.charCodeAt(0)-0x6f0:d.charCodeAt(0)-0x660)).replace(/\D/g,'');
 form.addEventListener('submit',async e=>{
  e.preventDefault();status.textContent='';const d=Object.fromEntries(new FormData(form).entries());
- const chosen=[...document.querySelectorAll('#subjects .subject-check:checked')].map(x=>({subject:x.value,teacher_name:document.querySelector('.teacher-select[data-subject=\"'+x.value+'\"]').value,test_teacher:true}));
+ const chosen=[...document.querySelectorAll('#subjects .subject-row')].filter(row=>row.querySelector('.subject-check').checked).map(row=>({subject:row.querySelector('.subject-check').value,teacher_name:row.querySelector('.teacher-select').value,test_teacher:true}));
  d.student_phone=digits(d.student_phone);d.guardian_phone=digits(d.guardian_phone);
  if(d.student_name.trim().split(/\s+/).length<4){status.textContent='يرجى إدخال الاسم الرباعي أو أكثر.';return;}
  if(!/^07\d{9}$/.test(d.student_phone)||!/^07\d{9}$/.test(d.guardian_phone)){status.textContent='رقم الهاتف يجب أن يتكون من 11 رقماً ويبدأ بـ 07.';return;}
