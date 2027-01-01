@@ -25,6 +25,7 @@ declare
   v_available integer;
   v_allocation integer;
   v_total integer := 0;
+  v_account_balance bigint;
   v_earning record;
 begin
   if v_actor is null or not (select public.is_institute_admin()) then
@@ -61,6 +62,16 @@ begin
 
   if p_amount_iqd > v_available then
     raise exception 'Payout exceeds the teacher unpaid earned balance (% IQD)', v_available;
+  end if;
+
+  select coalesce(sum(case when direction in ('in','reversal_in') then amount_iqd
+                           when direction in ('out','reversal_out') then -amount_iqd
+                           else 0 end),0)
+    into v_account_balance
+    from public.institute_cash_ledger
+   where account=p_payment_method;
+  if p_amount_iqd>v_account_balance then
+    raise exception 'Insufficient % account balance (% IQD)',p_payment_method,greatest(v_account_balance,0);
   end if;
 
   insert into public.institute_teacher_payouts (
@@ -137,6 +148,7 @@ declare
   v_institute_earned bigint;
   v_institute_spent bigint;
   v_available bigint;
+  v_account_balance bigint;
 begin
   if v_actor is null or not (select public.is_institute_admin()) then
     raise exception 'Only an institute manager may post expenses' using errcode='42501';
@@ -178,6 +190,16 @@ begin
   v_available := v_institute_earned-v_institute_spent;
   if p_amount_iqd > v_available then
     raise exception 'Expense exceeds available institute 40%% share (% IQD)', greatest(v_available,0);
+  end if;
+
+  select coalesce(sum(case when direction in ('in','reversal_in') then amount_iqd
+                           when direction in ('out','reversal_out') then -amount_iqd
+                           else 0 end),0)
+    into v_account_balance
+    from public.institute_cash_ledger
+   where account=p_payment_method;
+  if p_amount_iqd>v_account_balance then
+    raise exception 'Insufficient % account balance (% IQD)',p_payment_method,greatest(v_account_balance,0);
   end if;
 
   insert into public.institute_expenses(
@@ -227,6 +249,7 @@ declare
   v_institute_earned bigint;
   v_institute_spent bigint;
   v_available bigint;
+  v_account_balance bigint;
 begin
   if v_actor is null or not (select public.is_institute_admin()) then
     raise exception 'Only an institute manager may pay employee salaries' using errcode='42501';
@@ -273,6 +296,16 @@ begin
   v_available := v_institute_earned-v_institute_spent;
   if p_amount_iqd>v_available then
     raise exception 'Salary payment exceeds available institute 40%% share (% IQD)', greatest(v_available,0);
+  end if;
+
+  select coalesce(sum(case when direction in ('in','reversal_in') then amount_iqd
+                           when direction in ('out','reversal_out') then -amount_iqd
+                           else 0 end),0)
+    into v_account_balance
+    from public.institute_cash_ledger
+   where account=p_payment_method;
+  if p_amount_iqd>v_account_balance then
+    raise exception 'Insufficient % account balance (% IQD)',p_payment_method,greatest(v_account_balance,0);
   end if;
 
   insert into public.institute_payroll_payments(
