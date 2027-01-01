@@ -71,43 +71,84 @@
     }));
   }
 
+  const TEACHERS_STORAGE_KEY = 'geel_al mustaqbal_teacher_preview_v1'.replaceAll(' ', '');
+  const allowedSubjects = ['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
+
+  function readPreviewTeachers() {
+    try {
+      const value = JSON.parse(localStorage.getItem(TEACHERS_STORAGE_KEY) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch { return []; }
+  }
+  function savePreviewTeachers(rows) {
+    localStorage.setItem(TEACHERS_STORAGE_KEY, JSON.stringify(rows));
+  }
+
   async function loadTeachers() {
     const target = document.getElementById('teacherDirectoryList');
-    if (!target || !db) return;
-    const { data, error } = await db.from('institute_teachers').select('id,full_name,subject,is_active').order('subject').order('full_name');
-    if (error) { target.innerHTML = '<b>تعذر تحميل قائمة المدرسين.</b>'; console.error(error); return; }
-    if (!data?.length) { target.innerHTML = '<b>لم تتم إضافة مدرسين بعد.</b><p>ابدأ بإضافة أسماء الكادر والمواد التي يدرّسونها.</p>'; return; }
-    target.innerHTML = data.map(t => '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>'+escapeHtml(t.full_name)+'</h3><p>'+escapeHtml(t.subject)+'</p></div><span class="manager-tag">'+(t.is_active?'يظهر في الاستمارة':'متوقف')+'</span></div><div class="application-review-actions"><button type="button" data-edit-teacher="'+t.id+'">تعديل</button><button type="button" data-toggle-teacher="'+t.id+'" data-active="'+t.is_active+'">'+(t.is_active?'إيقاف مؤقت':'إعادة تفعيل')+'</button><button type="button" data-delete-teacher="'+t.id+'">حذف</button></div></article>').join('');
-    target.querySelectorAll('[data-edit-teacher]').forEach(button=>button.addEventListener('click',async()=>{
-      const teacher=data.find(x=>x.id===button.dataset.editTeacher);
-      const name=prompt('تعديل اسم المدرس:',teacher.full_name); if(name===null)return;
-      const subject=prompt('اكتب المادة كما هي بالقائمة:',teacher.subject); if(subject===null)return;
-      const allowed=['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
-      if(!name.trim()||!allowed.includes(subject.trim())){alert('تحقق من الاسم والمادة.');return}
-      const {error}=await db.from('institute_teachers').update({full_name:name.trim(),subject:subject.trim(),updated_at:new Date().toISOString()}).eq('id',teacher.id);
-      if(error){alert(error.message);return} await loadTeachers();
+    if (!target) return;
+    const data = readPreviewTeachers().sort((a,b) => a.subject.localeCompare(b.subject, 'ar') || a.full_name.localeCompare(b.full_name, 'ar'));
+    if (!data.length) {
+      target.innerHTML = '<div class="manager-empty"><b>لم تتم إضافة مدرسين بعد</b><p>أضف أول مدرس من النموذج أعلاه، وستظهر المواد وأسماء مدرسيها هنا.</p></div>';
+      return;
+    }
+    target.innerHTML = data.map(t => `<article class="manager-application-card">
+      <div class="manager-panel-heading"><div><h3>${escapeHtml(t.subject)}</h3><p>${escapeHtml(t.full_name)}</p></div><span class="manager-tag">${t.is_active ? 'نشط' : 'متوقف'}</span></div>
+      <div class="application-review-actions">
+        <button type="button" data-edit-teacher="${escapeHtml(t.id)}">تعديل</button>
+        <button type="button" data-toggle-teacher="${escapeHtml(t.id)}">${t.is_active ? 'إيقاف مؤقت' : 'إعادة تفعيل'}</button>
+        <button type="button" data-delete-teacher="${escapeHtml(t.id)}">حذف</button>
+      </div>
+    </article>`).join('');
+
+    target.querySelectorAll('[data-edit-teacher]').forEach(button => button.addEventListener('click', () => {
+      const rows = readPreviewTeachers();
+      const teacher = rows.find(x => x.id === button.dataset.editTeacher);
+      if (!teacher) return;
+      const name = prompt('اسم المدرس:', teacher.full_name);
+      if (name === null) return;
+      const subject = prompt('المادة:\n' + allowedSubjects.join('، '), teacher.subject);
+      if (subject === null) return;
+      if (!name.trim() || !allowedSubjects.includes(subject.trim())) { alert('تحقق من الاسم واختر مادة من القائمة المعتمدة.'); return; }
+      teacher.full_name = name.trim();
+      teacher.subject = subject.trim();
+      savePreviewTeachers(rows);
+      loadTeachers();
     }));
-    target.querySelectorAll('[data-toggle-teacher]').forEach(button=>button.addEventListener('click',async()=>{
-      const active=button.dataset.active!=='true';
-      const {error}=await db.from('institute_teachers').update({is_active:active,updated_at:new Date().toISOString()}).eq('id',button.dataset.toggleTeacher);
-      if(error){alert(error.message);return} await loadTeachers();
+    target.querySelectorAll('[data-toggle-teacher]').forEach(button => button.addEventListener('click', () => {
+      const rows = readPreviewTeachers();
+      const teacher = rows.find(x => x.id === button.dataset.toggleTeacher);
+      if (!teacher) return;
+      teacher.is_active = !teacher.is_active;
+      savePreviewTeachers(rows);
+      loadTeachers();
     }));
-    target.querySelectorAll('[data-delete-teacher]').forEach(button=>button.addEventListener('click',async()=>{
-      if(!confirm('حذف اسم المدرس من قائمة الاختيار؟'))return;
-      const {error}=await db.from('institute_teachers').delete().eq('id',button.dataset.deleteTeacher);
-      if(error){alert(error.message);return} await loadTeachers();
+    target.querySelectorAll('[data-delete-teacher]').forEach(button => button.addEventListener('click', () => {
+      if (!confirm('حذف هذا المدرس من قائمة المعاينة؟')) return;
+      savePreviewTeachers(readPreviewTeachers().filter(x => x.id !== button.dataset.deleteTeacher));
+      loadTeachers();
     }));
   }
 
-  document.getElementById('teacherEditor')?.addEventListener('submit',async event=>{
+  document.getElementById('teacherEditor')?.addEventListener('submit', event => {
     event.preventDefault();
-    const name=document.getElementById('teacherName').value.trim();
-    const subject=document.getElementById('teacherSubject').value;
-    const button=document.getElementById('saveTeacher'); button.disabled=true;
-    const {error}=await db.from('institute_teachers').insert({full_name:name,subject});
-    button.disabled=false;
-    if(error){alert(error.code==='23505'?'هذا المدرس مضاف مسبقاً لهذه المادة.':error.message);return}
-    event.target.reset(); await loadTeachers();
+    const name = document.getElementById('teacherName').value.trim();
+    const subject = document.getElementById('teacherSubject').value;
+    if (!name || !allowedSubjects.includes(subject)) return;
+    const rows = readPreviewTeachers();
+    if (rows.some(x => x.full_name.toLocaleLowerCase() === name.toLocaleLowerCase() && x.subject === subject)) {
+      alert('هذا المدرس مضاف مسبقاً لهذه المادة.');
+      return;
+    }
+    rows.push({ id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), full_name: name, subject, is_active: true });
+    try {
+      savePreviewTeachers(rows);
+    } catch {
+      alert('تعذر حفظ بيانات المعاينة على هذا الجهاز.');
+      return;
+    }
+    event.target.reset();
+    loadTeachers();
   });
 
   async function init() {
