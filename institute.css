@@ -89,3 +89,26 @@
 .allocation-save{margin-top:15px;border:0;border-radius:9px;padding:11px 17px;background:var(--navy);color:#fff;font:inherit;font-weight:750;cursor:pointer}
 .allocation-save:disabled{opacity:.6;cursor:wait}.allocation-status{font-size:12px;color:var(--muted)}
 @media(max-width:520px){.allocation-subject-grid{grid-template-columns:1fr}}
+
+
+/* Receipt entry and thermal/A4 print layout */
+.receipt-form label{display:grid;gap:6px;min-width:190px;flex:1;color:var(--navy);font-weight:700}
+.receipt-form input,.receipt-form select{box-sizing:border-box;width:100%;min-height:43px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;color:var(--ink)}
+.receipt-form>button{border:0;border-radius:10px;padding:12px 18px;background:var(--navy);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.receipt-form>button:disabled{opacity:.6;cursor:wait}
+.receipt-verify{display:flex!important;align-items:center;gap:8px;margin:10px 0}
+.receipt-verify input{width:auto;min-height:0}
+#receiptFormStatus{min-height:1.5em;color:var(--navy);font-weight:700}
+.receipt-print-area{background:#fff;color:#111}
+.receipt-paper{max-width:620px;margin:16px auto;padding:28px;border:1px solid #d7dce4;border-radius:10px;text-align:center;line-height:1.9}
+.receipt-paper h2,.receipt-paper h3{margin:5px 0;color:#102746}
+.receipt-paper>p{text-align:right;margin:9px 0}
+.receipt-paper .receipt-number{font-weight:800;border-block:1px dashed #999;padding:8px;margin:14px 0}
+.receipt-signatures{display:flex;justify-content:space-between;margin-top:42px;padding-top:12px;border-top:1px solid #bbb;font-weight:700}
+@media print{
+  @page{size:A5 portrait;margin:12mm}
+  body *{visibility:hidden!important}
+  #receiptPrintArea,#receiptPrintArea *{visibility:visible!important}
+  #receiptPrintArea{display:block!important;position:absolute;inset:0;width:100%;background:#fff}
+  .receipt-paper{max-width:none;margin:0;padding:8mm;border:0;border-radius:0}
+}
