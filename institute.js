@@ -173,7 +173,7 @@
         const teacherOpts = (tr.data || []).filter(t => t.subject === choice.subject).map(t => '<option value="' + escapeHtml(t.id) + '" ' + (selected === t.id ? 'selected' : '') + '>' + escapeHtml(t.full_name) + '</option>').join('');
         return '<label class="allocation-subject"><span>' + escapeHtml(choice.subject) + '</span><select data-subject-id="' + escapeHtml(subject?.id || '') + '" required><option value="">اختر المدرس</option>' + teacherOpts + '</select></label>';
       }).join('');
-      return '<article class="manager-application-card allocation-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.student_name) + '</h3><p>' + (row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط') + ' · ' + (row.gender === 'boys' ? 'بنين' : 'بنات') + ' · ' + escapeHtml(m.academic_year) + '</p></div><span class="manager-tag">' + (cur.classId ? 'موزع' : 'بانتظار التوزيع') + '</span></div><label class="allocation-class-label">الشعبة<select data-class-id required><option value="">اختر الشعبة</option>' + classOpts + '</select></label>' + (matching.length ? '' : '<p class="small-help">لا توجد شعبة نشطة مطابقة؛ أنشئها في قسم المواد والشُعب.</p>') + '<h4>المدرس لكل مادة</h4><div class="allocation-subject-grid">' + subjectHtml + '</div>' + (cur.classId ? '<p class="small-help">تم حفظ التوزيع الحالي. تغيير الشعبة أو المدرس مع الاحتفاظ بالتاريخ سيُفعّل في خطوة إدارة النقل.</p>' : '<button type="button" class="allocation-save" data-save-allocation="' + escapeHtml(m.id) + '">حفظ التوزيع</button>') + '<p class="allocation-status" aria-live="polite"></p></article>';
+      return '<article class="manager-application-card allocation-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.student_name) + '</h3><p>' + (row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط') + ' · ' + (row.gender === 'boys' ? 'بنين' : 'بنات') + ' · ' + escapeHtml(m.academic_year) + '</p></div><span class="manager-tag">' + (cur.classId ? 'موزع' : 'بانتظار التوزيع') + '</span></div><label class="allocation-class-label">الشعبة<select data-class-id required><option value="">اختر الشعبة</option>' + classOpts + '</select></label>' + (matching.length ? '' : '<p class="small-help">لا توجد شعبة نشطة مطابقة؛ أنشئها في قسم المواد والشُعب.</p>') + '<h4>المدرس لكل مادة</h4><div class="allocation-subject-grid">' + subjectHtml + '</div>' + '<button type="button" class="allocation-save" data-save-allocation="' + escapeHtml(m.id) + '">' + (cur.classId ? 'حفظ التعديل ونقل الطالب' : 'حفظ التوزيع') + '</button>' + '<p class="allocation-status" aria-live="polite"></p></article>';
     }).join('');
     allocationTarget.querySelectorAll('[data-save-allocation]').forEach(button => button.addEventListener('click', async () => {
       const card = button.closest('.allocation-card'), classId = card.querySelector('[data-class-id]')?.value;
@@ -183,13 +183,13 @@
       }
       button.disabled = true; status.textContent = 'جارٍ حفظ التوزيع...';
       const payload = selects.map(s => ({subject_id:s.dataset.subjectId,teacher_id:s.value}));
-      const saved = await db.rpc('institute_assign_student',{p_membership_id:button.dataset.saveAllocation,p_class_id:classId,p_subject_assignments:payload});
+      const saved = await db.rpc('institute_transfer_student',{p_membership_id:button.dataset.saveAllocation,p_class_id:classId,p_subject_assignments:payload});
       if (saved.error) {
         console.error(saved.error);
         status.textContent = 'تعذر الحفظ: ' + (saved.error.message || 'تحقق من إعداد قاعدة البيانات.');
         button.disabled = false; return;
       }
-      status.textContent = 'تم حفظ التوزيع.';
+      status.textContent = 'تم حفظ التوزيع الجديد مع الاحتفاظ بسجل الانتقالات السابقة.';
       await loadStudents();
     }));
   }
