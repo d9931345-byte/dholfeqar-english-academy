@@ -19,6 +19,7 @@ create table if not exists public.institute_teacher_roster (
   student_name text not null,
   stage text not null
     check (stage in ('sixth_preparatory','third_intermediate')),
+  class_id uuid references public.institute_classes(id) on delete set null,
   class_name text,
   subject_name text not null,
   refreshed_at timestamptz not null default now()
@@ -106,7 +107,7 @@ begin
 
   insert into public.institute_teacher_roster (
     assignment_id, teacher_id, membership_id,
-    student_name, stage, class_name, subject_name, refreshed_at
+    student_name, stage, class_id, class_name, subject_name, refreshed_at
   )
   select
     s.id,
@@ -114,6 +115,7 @@ begin
     m.id,
     ap.student_name,
     ap.stage,
+    c.class_id,
     c.class_name,
     sub.subject_name,
     now()
@@ -122,7 +124,7 @@ begin
   join public.institute_applications ap on ap.id = m.application_id
   join public.institute_subjects sub on sub.id = s.subject_id
   left join lateral (
-    select cls.class_name
+    select cls.id as class_id, cls.class_name
       from public.institute_class_assignments ca
       join public.institute_classes cls on cls.id = ca.class_id
      where ca.membership_id = m.id
@@ -140,6 +142,7 @@ begin
         membership_id = excluded.membership_id,
         student_name = excluded.student_name,
         stage = excluded.stage,
+        class_id = excluded.class_id,
         class_name = excluded.class_name,
         subject_name = excluded.subject_name,
         refreshed_at = now();
