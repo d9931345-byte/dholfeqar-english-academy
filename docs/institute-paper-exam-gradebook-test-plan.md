@@ -63,3 +63,12 @@ Status: test specification only. No database tests have been executed.
 - Teacher account/teacher-record deactivation revokes teacher RPC access, while the assessment's teacher_id and frozen roster remain unchanged for historical ownership and manager review.
 - Publishing seeds one unmarked exam-attendance row and one pending result row per frozen roster member; repeated or concurrent publish attempts cannot duplicate rows.
 - Verify every new SECURITY DEFINER reader has fixed search_path, explicit auth checks, and execute ACLs restricted to authenticated callers; direct table access remains revoked.
+
+## Guardian portal integration checks
+
+- The parent portal requires an authenticated session and calls only the verified-children RPC; it must not query guardian-link or application tables directly.
+- The verified-children RPC returns only children linked to the caller's approved guardian membership, with current verified links and approved student memberships in the same academic year.
+- No pending, rejected, revoked, expired, or cross-year link appears in the parent list.
+- Selecting a child calls the guardian result RPC; tampering with the membership UUID must return authorization failure for an unlinked student.
+- Private teacher feedback remains hidden from guardians even if the client requests the result RPC directly.
+- Parent portal shows no synthetic student or result data when there is no verified link or the RPC is unavailable.
