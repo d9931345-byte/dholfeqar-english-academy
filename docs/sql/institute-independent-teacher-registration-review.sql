@@ -1,6 +1,7 @@
 -- REVIEW ONLY — DO NOT RUN ON PRODUCTION.
 -- Independent guest teacher applications and Auth identities.
--- This migration is intentionally separate from the academy student registration flow.
+-- This migration is separate from academy student registration and does not
+-- change profiles.role or any academy RLS policy.
 
 begin;
 
@@ -26,130 +27,34 @@ create table if not exists public.institute_teacher_applications (
 create index if not exists institute_teacher_applications_status_created_idx
   on public.institute_teacher_applications(status, created_at desc);
 
+-- One row per subject-specific teacher record; one Auth user may own several rows.
 create table if not exists public.institute_teacher_accounts (
   id uuid primary key default gen_random_uuid(),
-  teacher_id uuid not null references public.institute_teachers(id) on delete restrict,
+  teacher_id uuid not null unique references public.institute_teachers(id) on delete restrict,
   user_id uuid not null references auth.users(id) on delete restrict,
   is_active boolean not null default true,
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (teacher_id)
+  updated_at timestamptz not null default now()
 );
-
-alter table public.institute_teacher_accounts
-  add column if not exists username text;
-
-drop index if exists public.institute_teacher_accounts_one_active_user;
-create unique index if not exists institute_teacher_accounts_one_active_teacher
-  on public.institute_teacher_accounts(teacher_id) where is_active;
+create index if not exists institute_teacher_accounts_user_active_idx
+  on public.institute_teacher_accounts(user_id) where is_active;
 
 create table if not exists public.institute_teacher_logins (
   user_id uuid primary key references auth.users(id) on delete restrict,
   username text not null unique
-    check (username = lower(username) and username ~ '^[a-z0-9_]{4,24}
-
-alter table public.institute_teacher_applications enable row level security;
-alter table public.institute_teacher_accounts enable row level security;
-
-revoke all on public.institute_teacher_applications from public, anon, authenticated;
-revoke all on public.institute_teacher_accounts from public, anon, authenticated;
-grant select on public.institute_teacher_accounts to authenticated;
-
-drop policy if exists institute_teacher_accounts_manager_read on public.institute_teacher_accounts;
-create policy institute_teacher_accounts_manager_read
-  on public.institute_teacher_accounts for select to authenticated
-  using ((select public.is_institute_admin()));
-
-drop policy if exists institute_teacher_accounts_read_own on public.institute_teacher_accounts;
-create policy institute_teacher_accounts_read_own
-  on public.institute_teacher_accounts for select to authenticated
-  using (user_id = (select auth.uid()) and is_active);
-
--- The trusted Edge Function is the only writer for all three tables (service_role).
--- The manager identity is verified server-side against institute_admins.
--- No anon INSERT policy is granted: public submissions pass through validation
--- and rate limiting in the Edge Function.
-
--- Important: the current on_auth_user_created trigger calls handle_new_student
--- and unconditionally inserts a student profile. Teacher Auth identities must
--- be explicitly exempted using server-controlled app_metadata.account_type.
--- This preserves the existing student validation path unchanged.
-create or replace function public.handle_new_student()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare
-  v_grade text;
-  v_full_name text;
-  v_phone text;
-  v_phone_digits text;
-  v_city text;
-  v_school text;
-  v_name_parts integer;
-begin
-  if new.raw_app_meta_data ->> 'account_type' = 'institute_teacher' then
-    return new;
-  end if;
-
-  v_grade := nullif(btrim(new.raw_user_meta_data ->> 'grade_level'), '');
-  v_full_name := nullif(btrim(new.raw_user_meta_data ->> 'full_name'), '');
-  v_phone := nullif(btrim(new.raw_user_meta_data ->> 'phone'), '');
-  v_city := nullif(btrim(new.raw_user_meta_data ->> 'city'), '');
-  v_school := nullif(btrim(new.raw_user_meta_data ->> 'school_name'), '');
-  v_phone_digits := regexp_replace(coalesce(v_phone, ''), '[^0-9]', '', 'g');
-  v_name_parts := case when v_full_name is null then 0
-    else cardinality(regexp_split_to_array(btrim(v_full_name), '[[:space:]]+')) end;
-
-  if v_full_name is null or v_name_parts < 4 then
-    raise exception 'يجب إدخال أربعة أسماء على الأقل';
-  end if;
-  if length(v_phone_digits) <> 11 then
-    raise exception 'رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط';
-  end if;
-  if v_city is null then raise exception 'يرجى إدخال المدينة'; end if;
-  if v_school is null then raise exception 'يرجى إدخال اسم المدرسة'; end if;
-  if v_grade is null or v_grade not in ('السادس الإعدادي','الخامس الإعدادي','الثالث المتوسط') then
-    raise exception 'يرجى اختيار الصف أو المرحلة الدراسية';
-  end if;
-
-  insert into public.profiles (
-    id, full_name, phone, city, school_name, grade_level, role, approval_status
-  ) values (
-    new.id, v_full_name, v_phone_digits, v_city, v_school, v_grade, 'student', 'approved'
-  );
-
-  return new;
-end;
-$function$;
-
--- Keep the trigger function private; Supabase Auth invokes it as part of user creation.
-revoke all on function public.handle_new_student() from public, anon, authenticated;
-
-commit;
-
--- Required pre-production verification:
--- 1) Normal academy student registration still inserts an approved student profile.
--- 2) A server-created Auth user with app_metadata.account_type='institute_teacher'
---    creates no profiles row and cannot pass academy student role checks.
--- 3) An ordinary client cannot INSERT/SELECT teacher applications or mutate teacher accounts.
--- 4) Only the manager Edge Function can approve/reject/provision.
--- 5) Teacher login resolves username through institute_teacher_accounts, never profiles.
--- 6) Teacher A cannot read Teacher B's roster; no access to academy exam RPCs or student data.
-),
+    check (username = lower(username) and username ~ '^[a-z0-9_]{4,24}$'),
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now()
 );
-alter table public.institute_teacher_logins enable row level security;
-revoke all on public.institute_teacher_logins from public, anon, authenticated;
 
 alter table public.institute_teacher_applications enable row level security;
 alter table public.institute_teacher_accounts enable row level security;
+alter table public.institute_teacher_logins enable row level security;
 
 revoke all on public.institute_teacher_applications from public, anon, authenticated;
 revoke all on public.institute_teacher_accounts from public, anon, authenticated;
+revoke all on public.institute_teacher_logins from public, anon, authenticated;
 grant select on public.institute_teacher_accounts to authenticated;
 
 drop policy if exists institute_teacher_accounts_manager_read on public.institute_teacher_accounts;
@@ -162,22 +67,19 @@ create policy institute_teacher_accounts_read_own
   on public.institute_teacher_accounts for select to authenticated
   using (user_id = (select auth.uid()) and is_active);
 
--- The trusted Edge Function is the only writer for both tables (service_role).
--- The manager identity is verified server-side against institute_admins.
--- No anon INSERT policy is granted: public submissions pass through validation
--- and rate limiting in the Edge Function.
+-- Only the trusted Edge Function writes application, mapping, and login rows.
+-- The function verifies manager identity against institute_admins.
+-- Public submission does not receive direct table privileges.
 
--- Important: the current on_auth_user_created trigger calls handle_new_student
--- and unconditionally inserts a student profile. Teacher Auth identities must
--- be explicitly exempted using server-controlled app_metadata.account_type.
--- This preserves the existing student validation path unchanged.
+-- Preserve the exact existing student-trigger validation and insert behavior.
+-- The only behavior change is the early return for server-created teacher users.
 create or replace function public.handle_new_student()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare
+DECLARE
   v_grade text;
   v_full_name text;
   v_phone text;
@@ -185,10 +87,10 @@ declare
   v_city text;
   v_school text;
   v_name_parts integer;
-begin
-  if new.raw_app_meta_data ->> 'account_type' = 'institute_teacher' then
-    return new;
-  end if;
+BEGIN
+  IF new.raw_app_meta_data ->> 'account_type' = 'institute_teacher' THEN
+    RETURN new;
+  END IF;
 
   v_grade := nullif(btrim(new.raw_user_meta_data ->> 'grade_level'), '');
   v_full_name := nullif(btrim(new.raw_user_meta_data ->> 'full_name'), '');
@@ -196,41 +98,46 @@ begin
   v_city := nullif(btrim(new.raw_user_meta_data ->> 'city'), '');
   v_school := nullif(btrim(new.raw_user_meta_data ->> 'school_name'), '');
   v_phone_digits := regexp_replace(coalesce(v_phone, ''), '[^0-9]', '', 'g');
-  v_name_parts := case when v_full_name is null then 0
-    else cardinality(regexp_split_to_array(btrim(v_full_name), '[[:space:]]+')) end;
+  v_name_parts := CASE
+    WHEN v_full_name IS NULL THEN 0
+    ELSE cardinality(regexp_split_to_array(btrim(v_full_name), '[[:space:]]+'))
+  END;
 
-  if v_full_name is null or v_name_parts < 4 then
-    raise exception 'يجب إدخال أربعة أسماء على الأقل';
-  end if;
-  if length(v_phone_digits) <> 11 then
-    raise exception 'رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط';
-  end if;
-  if v_city is null then raise exception 'يرجى إدخال المدينة'; end if;
-  if v_school is null then raise exception 'يرجى إدخال اسم المدرسة'; end if;
-  if v_grade is null or v_grade not in ('السادس الإعدادي','الخامس الإعدادي','الثالث المتوسط') then
-    raise exception 'يرجى اختيار الصف أو المرحلة الدراسية';
-  end if;
+  IF v_full_name IS NULL OR v_name_parts < 4 THEN
+    RAISE EXCEPTION 'يجب إدخال أربعة أسماء على الأقل';
+  END IF;
+  IF length(v_phone_digits) <> 11 THEN
+    RAISE EXCEPTION 'رقم الهاتف يجب أن يتكون من 11 رقماً بالضبط';
+  END IF;
+  IF v_city IS NULL THEN
+    RAISE EXCEPTION 'يرجى إدخال المدينة';
+  END IF;
+  IF v_school IS NULL THEN
+    RAISE EXCEPTION 'يرجى إدخال اسم المدرسة';
+  END IF;
+  IF v_grade IS NULL OR v_grade NOT IN ('السادس الإعدادي','الخامس الإعدادي','الثالث المتوسط') THEN
+    RAISE EXCEPTION 'يرجى اختيار الصف أو المرحلة الدراسية';
+  END IF;
 
-  insert into public.profiles (
+  INSERT INTO public.profiles (
     id, full_name, phone, city, school_name, grade_level, role, approval_status
-  ) values (
+  )
+  VALUES (
     new.id, v_full_name, v_phone_digits, v_city, v_school, v_grade, 'student', 'approved'
   );
 
-  return new;
-end;
+  RETURN new;
+END;
 $function$;
 
--- Keep the trigger function private; Supabase Auth invokes it as part of user creation.
 revoke all on function public.handle_new_student() from public, anon, authenticated;
 
 commit;
 
--- Required pre-production verification:
--- 1) Normal academy student registration still inserts an approved student profile.
--- 2) A server-created Auth user with app_metadata.account_type='institute_teacher'
---    creates no profiles row and cannot pass academy student role checks.
--- 3) An ordinary client cannot INSERT/SELECT teacher applications or mutate teacher accounts.
--- 4) Only the manager Edge Function can approve/reject/provision.
--- 5) Teacher login resolves username through institute_teacher_accounts, never profiles.
--- 6) Teacher A cannot read Teacher B's roster; no access to academy exam RPCs or student data.
+-- Release tests:
+-- 1) Normal student registration still creates the same approved student profile.
+-- 2) Only server app_metadata.account_type='institute_teacher' skips that profile.
+-- 3) No anon/authenticated direct access to application or login tables.
+-- 4) Manager-only approval and provisioning; duplicate concurrent approval is blocked.
+-- 5) One teacher identity can map to several subject-specific teacher records.
+-- 6) Teacher cannot read another teacher's roster or academy student-only data.
