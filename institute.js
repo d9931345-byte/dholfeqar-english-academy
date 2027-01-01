@@ -778,6 +778,147 @@
     button.disabled = false;
   });
 
+  async function loadPayrollData() {
+    if (!db) return;
+    const employeeSelect = document.getElementById('payrollEmployee');
+    const periodSelect = document.getElementById('payrollPeriod');
+    const list = document.getElementById('payrollPeriodsList');
+    const { data: employees, error: employeeError } = await db.from('institute_employees')
+      .select('id,full_name,job_title,default_monthly_salary_iqd,is_active')
+      .eq('is_active',true).order('full_name');
+    if (employeeError) {
+      if (employeeSelect) employeeSelect.innerHTML = '<option value="">تعذر تحميل الموظفين</option>';
+      if (list) list.textContent = 'سجل الموظفين غير متاح؛ تحقق من تفعيل جداول المالية.';
+      return;
+    }
+    if (employeeSelect) employeeSelect.innerHTML = '<option value="">اختر الموظف</option>' + (employees || []).map(row =>
+      '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(row.full_name + ' — ' + row.job_title + ' — ' + formatIQD(row.default_monthly_salary_iqd)) + '</option>'
+    ).join('');
+    const { data: periods, error } = await db.from('institute_payroll_periods')
+      .select('id,employee_id,pay_month,salary_due_iqd,employee:institute_employees(full_name),payments:institute_payroll_payments(amount_iqd)')
+      .order('pay_month',{ascending:false}).limit(300);
+    if (error) {
+      console.error('Payroll periods load failed', error);
+      if (periodSelect) periodSelect.innerHTML = '<option value="">تعذر تحميل الاستحقاقات</option>';
+      if (list) list.textContent = 'تعذر تحميل سجل استحقاقات الرواتب.';
+      return;
+    }
+    const rows = (periods || []).map(row => {
+      const employee = Array.isArray(row.employee) ? row.employee[0] : row.employee;
+      const paid = (row.payments || []).reduce((sum,p) => sum + Number(p.amount_iqd || 0),0);
+      return {...row, employee_name: employee?.full_name || 'موظف', paid, remaining: Math.max(0,Number(row.salary_due_iqd)-paid)};
+    });
+    if (periodSelect) periodSelect.innerHTML = '<option value="">اختر استحقاق الراتب</option>' + rows.filter(row=>row.remaining>0).map(row =>
+      '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(row.employee_name + ' — ' + String(row.pay_month).slice(0,7) + ' — متبقي ' + formatIQD(row.remaining)) + '</option>'
+    ).join('');
+    if (list) list.innerHTML = rows.length ? rows.map(row =>
+      '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.employee_name) + '</h3><p>' + escapeHtml(String(row.pay_month).slice(0,7)) + '</p></div><span class="manager-tag">استحقاق راتب</span></div><p><b>المستحق:</b> ' + escapeHtml(formatIQD(row.salary_due_iqd)) + ' · <b>المدفوع:</b> ' + escapeHtml(formatIQD(row.paid)) + ' · <b>المتبقي:</b> ' + escapeHtml(formatIQD(row.remaining)) + '</p></article>'
+    ).join('') : '<div class="manager-empty">لا توجد استحقاقات رواتب مسجلة.</div>';
+  }
+
+  document.getElementById('employeeForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const name = document.getElementById('employeeName').value.trim();
+    const job = document.getElementById('employeeJob').value.trim();
+    const salary = Number(document.getElementById('employeeSalary').value);
+    const status = document.getElementById('employeeStatus');
+    const button = document.getElementById('saveEmployeeButton');
+    if (name.length<2 || job.length<2 || !Number.isSafeInteger(salary) || salary<0) {
+      status.textContent = 'تحقق من الاسم والوظيفة والراتب.';
+      return;
+    }
+    button.disabled = true;
+    const { error } = await db.from('institute_employees').insert({
+      full_name:name, job_title:job, default_monthly_salary_iqd:salary, is_active:true
+    });
+    if (error) {
+      console.error('Employee create failed',error);
+      status.textContent = 'تعذر حفظ الموظف. تحقق من تفعيل جدول الموظفين وصلاحيات المدير.';
+    } else {
+      status.textContent = 'تم حفظ الموظف.';
+      event.target.reset();
+      document.getElementById('employeeSalary').value = '250000';
+      await loadPayrollData();
+    }
+    button.disabled = false;
+  });
+
+  document.getElementById('payrollPeriodForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const employeeId = document.getElementById('payrollEmployee').value;
+    const month = document.getElementById('payrollMonth').value;
+    const override = document.getElementById('payrollDue').value.trim();
+    const status = document.getElementById('payrollPeriodStatus');
+    const button = document.getElementById('createPayrollPeriodButton');
+    if (!employeeId || !/^\\d{4}-\\d{2}$/.test(month) || (override && (!Number.isSafeInteger(Number(override)) || Number(override)<0))) {
+      status.textContent = 'اختر الموظف والشهر وأدخل استحقاقاً صحيحاً إن أردت تعديله.';
+      return;
+    }
+    const { data: sessionData } = await db.auth.getSession();
+    const actor = sessionData?.session?.user?.id;
+    if (!actor) { status.textContent = 'انتهت جلسة المدير؛ أعد تسجيل الدخول.'; return; }
+    if (!confirm('تثبيت استحقاق راتب هذا الموظف لهذا الشهر؟ لا يمكن تكرار الشهر نفسه.')) return;
+    button.disabled = true;
+    const { data: employee, error: employeeError } = await db.from('institute_employees')
+      .select('default_monthly_salary_iqd').eq('id',employeeId).single();
+    if (employeeError || !employee) {
+      status.textContent = 'تعذر قراءة الراتب الافتراضي للموظف.';
+      button.disabled = false; return;
+    }
+    const due = override ? Number(override) : Number(employee.default_monthly_salary_iqd);
+    const { error } = await db.from('institute_payroll_periods').insert({
+      employee_id:employeeId, pay_month:month+'-01', salary_due_iqd:due, created_by:actor
+    });
+    if (error) {
+      console.error('Payroll period creation failed',error);
+      status.textContent = 'تعذر تثبيت الاستحقاق؛ قد يكون الشهر مسجلاً مسبقاً أو الجداول غير مفعّلة.';
+    } else {
+      status.textContent = 'تم تثبيت استحقاق الراتب لهذا الشهر: '+formatIQD(due)+'.';
+      event.target.reset();
+      await loadPayrollData();
+    }
+    button.disabled = false;
+  });
+
+  bindFinancePaymentMethod('payrollMethod','payrollReferenceWrap','payrollVerifyWrap','payrollReference','payrollVerified');
+  document.getElementById('payrollPaymentForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const periodId = document.getElementById('payrollPeriod').value;
+    const amount = Number(document.getElementById('payrollAmount').value);
+    const method = document.getElementById('payrollMethod').value;
+    const reference = document.getElementById('payrollReference').value.trim();
+    const verified = document.getElementById('payrollVerified').checked;
+    const notes = document.getElementById('payrollNotes').value.trim();
+    const status = document.getElementById('payrollPaymentStatus');
+    const button = document.getElementById('payPayrollButton');
+    if (!periodId || !Number.isSafeInteger(amount) || amount<=0 || (method==='mastercard' && (!reference || !verified))) {
+      status.textContent = 'اختر الاستحقاق وأدخل مبلغاً صحيحاً، وأكمل بيانات Mastercard عند الدفع بالبطاقة.';
+      return;
+    }
+    if (!confirm('تأكيد تسجيل دفعة الراتب بمبلغ '+formatIQD(amount)+'؟')) return;
+    button.disabled = true;
+    const { data,error } = await db.rpc('institute_payroll_employee',{
+      p_payroll_period_id:periodId,p_amount_iqd:amount,p_payment_method:method,
+      p_external_reference:method==='mastercard'?reference:null,p_notes:notes||null,
+      p_mastercard_verified:method==='mastercard'?verified:false
+    });
+    if (error || !data?.length) {
+      console.error('Payroll payment failed',error);
+      status.textContent = 'تعذر تسجيل دفعة الراتب؛ قد تتجاوز المتبقي أو رصيد حصة المعهد/الصندوق.';
+    } else {
+      status.textContent = 'تم تسجيل دفعة الراتب. المتبقي لهذا الشهر: '+formatIQD(data[0].remaining_salary_iqd)+'.';
+      event.target.reset();
+      bindFinancePaymentMethod('payrollMethod','payrollReferenceWrap','payrollVerifyWrap','payrollReference','payrollVerified');
+      await loadPayrollData();
+      await loadFinanceDashboard();
+    }
+    button.disabled = false;
+  });
+  document.getElementById('refreshPayroll')?.addEventListener('click',loadPayrollData);
+
   document.getElementById('refreshFinance')?.addEventListener('click', loadFinanceDashboard);
   document.getElementById('refreshMonthlyFinance')?.addEventListener('click', loadMonthlyFinanceReport);
 
@@ -1006,6 +1147,7 @@
       if (panel === 'academic') loadClasses();
       if (panel === 'overview') loadManagerMetrics();
       if (panel === 'finance') { loadFinanceDashboard(); loadFinanceActionOptions(); }
+      if (panel === 'expenses') loadPayrollData();
       if (panel === 'reports') loadMonthlyFinanceReport();
       if (panel === 'receipts') { loadReceiptStudents(); loadReceipts(); }
     });
