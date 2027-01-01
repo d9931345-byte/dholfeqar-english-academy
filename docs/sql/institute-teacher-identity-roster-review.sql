@@ -1,127 +1,119 @@
 -- REVIEW ONLY — DO NOT RUN ON PRODUCTION.
--- Teacher identity mapping and least-privilege roster foundation.
--- Depends on docs/sql/institute-academic-organization-review.sql.
--- No production objects are changed by committing this file.
+-- Reconciles the EXISTING production institute_teacher_accounts table.
+-- Do not CREATE or recreate that table.
+--
+-- Live shape confirmed by read-only inspection:
+-- id, teacher_id, user_id, is_active, created_by, created_at, updated_at.
+-- teacher_id already has a UNIQUE constraint across all rows.
+-- Existing RLS permits manager/owner SELECT; authenticated clients have SELECT
+-- only. No direct client write grant is required.
 
 begin;
 
--- One explicit Auth identity per teacher record. Only a manager can create
--- or change this mapping; a teacher cannot claim a teacher record.
-create table if not exists public.institute_teacher_accounts (
-  id uuid primary key default gen_random_uuid(),
-  teacher_id uuid not null references public.institute_teachers(id) on delete restrict,
-  user_id uuid not null references auth.users(id) on delete restrict,
-  is_active boolean not null default true,
-  created_by uuid not null references auth.users(id) on delete restrict,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
+-- Preflight: this aborts rather than silently choosing a mapping if legacy
+-- data ever contains more than one active teacher record for a user.
+do $preflight$
+begin
+  if exists (
+    select 1
+      from public.institute_teacher_accounts
+     where is_active
+     group by user_id
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate active teacher-account mappings exist; manager reconciliation required';
+  end if;
+end;
+$preflight$;
 
-create unique index if not exists institute_teacher_accounts_one_active_teacher
-  on public.institute_teacher_accounts(teacher_id) where is_active;
+-- A user identity can be linked to at most one active teacher record.
+-- The existing UNIQUE(teacher_id) already prevents multiple account rows
+-- for a teacher record, including inactive history.
 create unique index if not exists institute_teacher_accounts_one_active_user
-  on public.institute_teacher_accounts(user_id) where is_active;
+  on public.institute_teacher_accounts(user_id)
+  where is_active;
 
-alter table public.institute_teacher_accounts enable row level security;
-revoke all on public.institute_teacher_accounts from public, anon, authenticated;
--- Client writes are permitted only through the manager RLS policy below.
--- Teachers and ordinary authenticated users still cannot write any row.
-grant select, insert, update, delete on public.institute_teacher_accounts to authenticated;
-
-drop policy if exists institute_teacher_accounts_manager_all
-  on public.institute_teacher_accounts;
-create policy institute_teacher_accounts_manager_all
-  on public.institute_teacher_accounts for all to authenticated
-  using ((select public.is_institute_admin()))
-  with check ((select public.is_institute_admin()));
-
-drop policy if exists institute_teacher_accounts_read_own
-  on public.institute_teacher_accounts;
-create policy institute_teacher_accounts_read_own
-  on public.institute_teacher_accounts for select to authenticated
-  using (user_id = (select auth.uid()) and is_active);
-
--- Helper checks a teacher's identity against the mapping table.
--- SECURITY INVOKER is intentional: the caller must have SELECT on their own
--- mapping row and the mapping table RLS policy remains in force.
-create or replace function public.is_institute_teacher()
-returns boolean
-language sql
-stable
-security invoker
+-- Manager-only linking RPC. It never accepts a teacher name as identity,
+-- never creates an Auth user, and never accepts/stores a password.
+create or replace function public.institute_link_teacher_account(
+  p_teacher_id uuid,
+  p_user_id uuid
+)
+returns uuid
+language plpgsql
+security definer
 set search_path = ''
 as $function$
-  select exists (
-    select 1
-      from public.institute_teacher_accounts a
-     where a.user_id = (select auth.uid())
-       and a.is_active
-  );
+declare
+  v_mapping_id uuid;
+begin
+  if (select auth.uid()) is null
+     or not exists (
+       select 1 from public.institute_admins ia
+        where ia.user_id = (select auth.uid())
+     ) then
+    raise exception 'Only an institute manager may link teacher accounts'
+      using errcode = '42501';
+  end if;
+
+  if p_user_id is null or not exists (
+    select 1 from auth.users u where u.id = p_user_id
+  ) then
+    raise exception 'A valid existing platform account is required';
+  end if;
+
+  perform 1
+    from public.institute_teachers t
+   where t.id = p_teacher_id
+     and t.is_active
+   for update;
+
+  if not found then
+    raise exception 'Active teacher record not found' using errcode = 'P0002';
+  end if;
+
+  if exists (
+    select 1 from public.institute_teacher_accounts a
+     where a.teacher_id = p_teacher_id
+  ) then
+    raise exception 'This teacher record already has an account mapping; manager review required';
+  end if;
+
+  if exists (
+    select 1 from public.institute_teacher_accounts a
+     where a.user_id = p_user_id and a.is_active
+  ) then
+    raise exception 'This platform account is already linked to an active teacher record';
+  end if;
+
+  insert into public.institute_teacher_accounts (
+    teacher_id, user_id, is_active, created_by, created_at, updated_at
+  ) values (
+    p_teacher_id, p_user_id, true, (select auth.uid()),
+    statement_timestamp(), statement_timestamp()
+  )
+  returning id into v_mapping_id;
+
+  return v_mapping_id;
+end;
 $function$;
 
-revoke all on function public.is_institute_teacher() from public, anon;
-grant execute on function public.is_institute_teacher() to authenticated;
-
--- Teachers can read only their own current assignments. Managers retain
--- manager-only full access through the existing manager policy.
-drop policy if exists institute_student_subjects_teacher_read
-  on public.institute_student_subjects;
-create policy institute_student_subjects_teacher_read
-  on public.institute_student_subjects for select to authenticated
-  using (
-    valid_to is null
-    and status = 'active'
-    and exists (
-      select 1
-        from public.institute_teacher_accounts a
-       where a.teacher_id = institute_student_subjects.teacher_id
-         and a.user_id = (select auth.uid())
-         and a.is_active
-    )
-  );
-
--- A teacher can read only the membership IDs attached to their current
--- assignments. This is deliberately not a grant to student application data.
-drop policy if exists institute_memberships_teacher_read
-  on public.institute_memberships;
-create policy institute_memberships_teacher_read
-  on public.institute_memberships for select to authenticated
-  using (
-    status = 'approved'
-    and exists (
-      select 1
-        from public.institute_student_subjects s
-        join public.institute_teacher_accounts a
-          on a.teacher_id = s.teacher_id
-       where s.membership_id = institute_memberships.id
-         and s.valid_to is null
-         and s.status = 'active'
-         and a.user_id = (select auth.uid())
-         and a.is_active
-    )
-  );
-
--- IMPORTANT DATA-MINIMIZATION GATE:
--- Do not grant teachers SELECT on institute_applications. That table contains
--- home addresses and guardian details. The teacher roster must expose only a
--- minimal projection (student name, stage, class label, subject) after a
--- separate review of column-level grants or a narrowly scoped read endpoint.
--- Do not solve this by granting table-wide SELECT to teachers.
---
--- No INSERT/UPDATE/DELETE policies are added for teachers. Final assignments
--- remain manager-controlled through the reviewed manager RPC.
---
--- Mapping changes must be manager-mediated and audited. A future manager RPC
--- should validate that teacher_id is active, user_id is a real auth identity,
--- and no other active mapping conflicts before insert/update.
+revoke all on function public.institute_link_teacher_account(uuid, uuid)
+  from public, anon;
+grant execute on function public.institute_link_teacher_account(uuid, uuid)
+  to authenticated;
 
 commit;
 
--- Manual verification before production:
--- A. Manager can create one mapping; teacher cannot create or alter any mapping.
--- B. Teacher A sees only assignment rows where teacher_id maps to their auth.uid().
--- C. Teacher A cannot read Teacher B's assignment or membership IDs.
--- D. A paused, completed, or historical assignment is not in the current roster.
--- E. An unrelated authenticated user sees no teacher mapping or roster rows.
--- F. No teacher can SELECT institute_applications, guardian phones, or home addresses.
--- G. Existing manager policies continue to allow manager review/allocation.
+-- Tests before production:
+-- 1. Manager JWT can link an existing active teacher to an existing Auth user.
+-- 2. Non-manager and anon cannot call the RPC.
+-- 3. A teacher cannot self-link or alter their own mapping.
+-- 4. Duplicate teacher_id and duplicate active user_id are rejected.
+-- 5. Inactive teacher records and unknown Auth UUIDs are rejected.
+-- 6. Deactivation/relink procedure is separately audited; this RPC never
+--    silently reassigns an existing teacher mapping.
+-- 7. Function owner and EXECUTE ACL are reviewed.
+-- 8. Verify no authenticated INSERT/UPDATE/DELETE grant was added to table.
+--
+-- This is a review artifact only. No production DDL or RPC was executed.
