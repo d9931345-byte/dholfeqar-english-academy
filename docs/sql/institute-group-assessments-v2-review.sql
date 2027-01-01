@@ -567,6 +567,9 @@ begin
     join public.institute_teacher_accounts ta on ta.teacher_id=a.teacher_id
    where ta.user_id=v_actor and ta.is_active
      and exists(select 1 from public.institute_teachers t where t.id=a.teacher_id and t.is_active)
+     and exists(select 1 from public.institute_memberships tm
+                 where tm.user_id=v_actor and tm.teacher_id=a.teacher_id
+                   and tm.membership_type='teacher' and tm.status='approved')
      and a.status in ('published','closed')
    order by a.assessment_date desc,a.created_at desc
    limit 100;
