@@ -212,9 +212,63 @@
   document.getElementById('refreshApplications')?.addEventListener('click', loadApplications);
   document.getElementById('studentSearch')?.addEventListener('input', loadStudents);
   document.getElementById('studentStage')?.addEventListener('change', loadStudents);
-  document.getElementById('refreshStudents')?.addEventListener('click', loadStudents);
+  document.getElementById('refreshStudents')?.addEventListener('click', loadStudents);\n  document.getElementById('refreshTeacherApplications')?.addEventListener('click', loadTeacherApplications);
 
   const allowedSubjects = ['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
+
+  async function callTeacherRequests(action, payload = {}) {
+    const { data: sessionData, error: sessionError } = await db.auth.getSession();
+    if (sessionError || !sessionData?.session?.access_token) throw new Error('انتهت جلسة المدير. سجّل الدخول مجدداً.');
+    const response = await fetch(SUPABASE_URL + '/functions/v1/institute-teacher-requests', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_PUBLISHABLE_KEY,
+        'Authorization': 'Bearer ' + sessionData.session.access_token
+      },
+      body: JSON.stringify({ action, ...payload })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'تعذر تنفيذ طلب المدرسين.');
+    return result;
+  }
+
+  async function loadTeacherApplications() {
+    const target = document.getElementById('teacherApplicationsList');
+    if (!target || !db) return;
+    target.innerHTML = '<div class="manager-empty">جارٍ تحميل طلبات المدرسين...</div>';
+    try {
+      const result = await callTeacherRequests('list');
+      const rows = result.applications || [];
+      if (!rows.length) { target.innerHTML = '<div class="manager-empty">لا توجد طلبات تسجيل مدرسين حالياً.</div>'; return; }
+      target.innerHTML = rows.map(row => {
+        const status = row.status === 'pending' ? 'بانتظار الموافقة' : row.status === 'provisioning' ? 'جارٍ تجهيز الحساب' : row.status === 'approved' ? 'تمت الموافقة' : 'مرفوض';
+        const actions = row.status === 'pending' ? '<div class="application-review-actions"><button type="button" data-teacher-approve="' + escapeHtml(row.id) + '">موافقة وإنشاء الحساب</button><button type="button" data-teacher-reject="' + escapeHtml(row.id) + '">رفض الطلب</button></div>' : '';
+        return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>' + escapeHtml(row.full_name) + '</h3><p>' + escapeHtml(row.phone) + '</p></div><span class="manager-tag">' + status + '</span></div><p><b>المواد:</b> ' + (row.subjects || []).map(escapeHtml).join('، ') + '</p><p><b>المراحل:</b> ' + (row.stages || []).map(x => x === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط').join('، ') + ' · <b>الخبرة:</b> ' + Number(row.experience_years || 0) + ' سنة</p>' + (row.note ? '<p><b>ملاحظات:</b> ' + escapeHtml(row.note) + '</p>' : '') + (row.manager_note ? '<p><b>ملاحظة الإدارة:</b> ' + escapeHtml(row.manager_note) + '</p>' : '') + '<small>' + escapeHtml(new Date(row.created_at).toLocaleString('ar-IQ')) + '</small>' + actions + '</article>';
+      }).join('');
+      target.querySelectorAll('[data-teacher-approve]').forEach(button => button.addEventListener('click', async () => {
+        const username = (prompt('اختر اسم مستخدم إنجليزياً للمدرس (4–24 رمزاً):') || '').trim().toLowerCase();
+        if (!/^[a-z0-9_]{4,24}$/.test(username)) { alert('اسم المستخدم غير صالح.'); return; }
+        if (!confirm('تأكيد الموافقة وإنشاء حساب المدرس المستقل؟')) return;
+        button.disabled = true;
+        try {
+          const result = await callTeacherRequests('approve', { application_id: button.dataset.teacherApprove, username });
+          alert('تم إنشاء الحساب. اسم المستخدم: ' + result.teacher.username + '\\nكلمة المرور المؤقتة: ' + result.teacher.temporary_password + '\\nسلّمها للمدرس عبر قناة خاصة واطلب منه تغييرها فور الدخول. لن تظهر مرة أخرى.');
+          await loadTeacherApplications(); await loadTeacherAccounts(); await loadTeachers();
+        } catch (error) { alert(error.message || 'تعذر إنشاء الحساب.'); button.disabled = false; }
+      }));
+      target.querySelectorAll('[data-teacher-reject]').forEach(button => button.addEventListener('click', async () => {
+        if (!confirm('تأكيد رفض طلب المدرس؟')) return;
+        const note = (prompt('سبب الرفض (اختياري):') || '').trim();
+        button.disabled = true;
+        try { await callTeacherRequests('reject', { application_id: button.dataset.teacherReject, manager_note: note }); await loadTeacherApplications(); }
+        catch (error) { alert(error.message || 'تعذر رفض الطلب.'); button.disabled = false; }
+      }));
+    } catch (error) {
+      console.error('Teacher applications unavailable', error);
+      target.innerHTML = '<div class="manager-empty"><b>خدمة طلبات المدرسين غير مفعّلة بعد.</b><p>' + escapeHtml(error.message) + '</p><p>لم يتم تغيير أي طلب.</p></div>';
+    }
+  }
 
   async function loadTeacherAccounts() {
     const list = document.getElementById('teacherAccountList');
@@ -806,7 +860,7 @@
     allow();
     await loadApplications();
     await loadTeachers();
-    await loadTeacherAccounts();
+    await loadTeacherAccounts();\n    await loadTeacherApplications();
     await loadManagerMetrics();
   });
 
