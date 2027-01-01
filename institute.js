@@ -212,7 +212,8 @@
   document.getElementById('refreshApplications')?.addEventListener('click', loadApplications);
   document.getElementById('studentSearch')?.addEventListener('input', loadStudents);
   document.getElementById('studentStage')?.addEventListener('change', loadStudents);
-  document.getElementById('refreshStudents')?.addEventListener('click', loadStudents);\n  document.getElementById('refreshTeacherApplications')?.addEventListener('click', loadTeacherApplications);
+  document.getElementById('refreshStudents')?.addEventListener('click', loadStudents);
+  document.getElementById('refreshTeacherApplications')?.addEventListener('click', loadTeacherApplications);
 
   const allowedSubjects = ['اللغة الإنكليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','اللغة العربية','التربية الإسلامية'];
 
@@ -860,7 +861,8 @@
     allow();
     await loadApplications();
     await loadTeachers();
-    await loadTeacherAccounts();\n    await loadTeacherApplications();
+    await loadTeacherAccounts();
+    await loadTeacherApplications();
     await loadManagerMetrics();
   });
 
