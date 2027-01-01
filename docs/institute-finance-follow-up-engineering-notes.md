@@ -82,3 +82,12 @@ All SQL files listed above are review-only. No production SQL, merge, deployment
 - Added idempotent handling for a repeated confirmation after a successful post, plus a cancellation path for unsigned vouchers.
 - Important unresolved concurrency blocker: the current draft checks cash/card balance but does not yet share an account-level lock with expense/payroll writers. This must be reconciled before activation; the SQL is review-only and not production-safe as-is.
 - The manager UI still uses the old post-then-print sequence. It has not been switched to the new RPCs until the shared ledger locking and UI state flow are reconciled. No SQL, tests, merge, or deployment were performed.
+
+
+## 2027-01-01 — shared finance outflow lock reconciliation
+
+- Inspected the existing review-only finance settlement RPCs. The legacy teacher payout, operating expense, and payroll payment functions all serialize their account-balance checks with the same transaction advisory lock: `pg_advisory_xact_lock(hashtext('geel_future_institute_share_spend'))`.
+- Updated the signed teacher payout voucher prepare and confirm RPCs to acquire that exact shared lock immediately before reading the cash/Mastercard ledger balance. This aligns both stages with the existing expense/payroll/payout writers and prevents those concurrent outflows from independently passing a stale balance check.
+- The prepare-stage lock is only a momentary validation; a draft does not reserve funds. Confirmation rechecks the balance under the same lock and remains the only operation that posts the payout.
+- Consolidation must preserve this exact lock key in every account-balance/outflow/reversal writer. New outflow code that omits it would reopen the race.
+- SQL remains review-only; no production SQL, merge, deployment, or tests were performed. The deferred comprehensive test phase must still verify concurrent contention across payout, expense, payroll, and reversal paths.
