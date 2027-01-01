@@ -12,11 +12,11 @@ The production application schema is already established and differs from the re
 
 The approval draft assumes a membership table with an `application_id` column and a student-only model. The canonical membership proposal instead allows four membership types and has additional approval state. Approval SQL must be rewritten against one final schema, not patched onto either draft.
 
-The teacher identity draft is incompatible with the production schema:
-- Production `institute_teacher_accounts` has a unique `teacher_id` constraint already and does not have the proposed `one_active_user` uniqueness constraint.
-- Production teacher mapping columns are `teacher_id`, `user_id`, `is_active`, `created_by`, timestamps.
-- The teacher draft's assignment predicates reference `valid_to`, `teacher_id`, and `membership_id` fields in `institute_student_subjects`, whereas the registration draft defines `ends_on`, `teacher_membership_id`, and `student_membership_id`. These are incompatible shapes. Do not deploy the teacher SQL as written.
-- The teacher draft must not recreate the already existing teacher account table.
+The initial teacher identity draft was incompatible with the production schema and has since been replaced on the development branch:
+- Production `institute_teacher_accounts` already exists with columns `id`, `teacher_id`, `user_id`, `is_active`, `created_by`, `created_at`, and `updated_at`; it has a unique constraint on `teacher_id` across all rows.
+- The replacement `docs/sql/institute-teacher-identity-roster-review.sql` does not recreate that table. It proposes a partial unique index for one active teacher mapping per Auth user and a manager-only linking RPC.
+- The replacement remains review-only. It has not been executed or tested against isolated identities. In particular, deactivation and relinking need a deliberate history policy because the existing unique `teacher_id` constraint prevents inserting a second mapping row for that teacher.
+- Do not use the superseded initial teacher SQL from history.
 
 The guardian-link draft is structurally closer to the canonical model, but its membership RLS assumptions and trigger access need tests before release. In particular, a SECURITY INVOKER trigger function will execute under the invoking user's RLS visibility; manager-only access to membership rows can make trigger validation fail for non-manager users. Keep all link writes manager-only and test the trigger as the actual manager role, or redesign the validation path carefully. Do not grant broad membership visibility to solve this.
 
