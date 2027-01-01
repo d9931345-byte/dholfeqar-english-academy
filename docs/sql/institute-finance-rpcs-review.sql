@@ -15,7 +15,8 @@ create or replace function public.institute_post_student_receipt(
   p_external_reference text default null,
   p_payer_name text default null,
   p_notes text default null,
-  p_mastercard_verified boolean default false
+  p_mastercard_verified boolean default false,
+  p_idempotency_key uuid
 )
 returns table (
   receipt_id uuid,
@@ -32,6 +33,9 @@ declare
   v_membership public.institute_memberships%rowtype;
   v_receipt_id uuid;
   v_receipt_number bigint;
+  v_existing public.institute_receipts%rowtype;
+  v_existing_allocated integer;
+  v_existing_credit integer;
   v_remaining integer;
   v_open_balance integer;
   v_allocation integer;
@@ -48,6 +52,38 @@ begin
 
   if p_membership_id is null then
     raise exception 'Student membership is required';
+  end if;
+  if p_idempotency_key is null then
+    raise exception 'A receipt request key is required';
+  end if;
+
+  -- A retry after a timeout returns the original posted receipt rather than
+  -- creating a second financial event. Reusing the key with changed payload
+  -- is rejected.
+  select * into v_existing
+    from public.institute_receipts
+   where idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.membership_id <> p_membership_id
+       or v_existing.amount_iqd <> p_amount_iqd
+       or v_existing.payment_method <> p_payment_method
+       or coalesce(v_existing.external_reference,'') <>
+          coalesce(nullif(btrim(p_external_reference),''),'') then
+      raise exception 'Receipt request key was already used with different details'
+        using errcode = '22023';
+    end if;
+    select coalesce(sum(allocated_iqd),0)::integer
+      into v_existing_allocated
+      from public.institute_receipt_allocations
+     where receipt_id = v_existing.id;
+    select coalesce(sum(amount_iqd),0)::integer
+      into v_existing_credit
+      from public.institute_student_credit_ledger
+     where receipt_id = v_existing.id
+       and entry_type = 'unapplied_payment';
+    return query select v_existing.id, v_existing.receipt_number,
+      v_existing_allocated, v_existing_credit;
+    return;
   end if;
   if p_amount_iqd is null or p_amount_iqd <= 0 then
     raise exception 'Receipt amount must be a positive IQD integer';
@@ -79,10 +115,10 @@ begin
   end if;
 
   insert into public.institute_receipts (
-    membership_id, amount_iqd, payment_method, received_by,
+    membership_id, amount_iqd, idempotency_key, payment_method, received_by,
     external_reference, payer_name, notes
   ) values (
-    p_membership_id, p_amount_iqd, p_payment_method, v_actor,
+    p_membership_id, p_amount_iqd, p_idempotency_key, p_payment_method, v_actor,
     nullif(btrim(p_external_reference), ''),
     nullif(btrim(p_payer_name), ''),
     nullif(btrim(p_notes), '')
@@ -200,10 +236,10 @@ end;
 $func$;
 
 revoke all on function public.institute_post_student_receipt(
-  uuid, integer, text, text, text, text, boolean
+  uuid, integer, text, text, text, text, boolean, uuid
 ) from public, anon;
 grant execute on function public.institute_post_student_receipt(
-  uuid, integer, text, text, text, text, boolean
+  uuid, integer, text, text, text, text, boolean, uuid
 ) to authenticated;
 
 -- REVIEW / TEST GATES BEFORE LIVE USE:
