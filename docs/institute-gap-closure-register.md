@@ -223,3 +223,10 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Confirmed the page references the refreshed `institute.js?v=26` asset.
 - [ ] Runtime, printer, database security, idempotency and concurrency tests remain deferred to the comprehensive final test phase.
 - Static source inspection only; no database calls, SQL execution, merge or deployment.
+
+
+## Teacher attendance roster identity fix — 2027-01-01
+
+- Static source review found that the teacher attendance UI matched roster students to a timetable session using only `class_name` and `subject_name`. Identically named sections in different class records could therefore be mixed in the browser view.
+- The roster projection review now carries the canonical `class_id` alongside the display name, and the teacher portal requests that field and matches attendance students by `class_id` plus subject.
+- This is a branch-only source correction. The projection SQL remains review-only; no SQL was executed and no tests were run. The timetable read model must continue returning the canonical `class_id`; confirm this in the consolidated migration and comprehensive test phase.
