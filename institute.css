@@ -184,3 +184,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .portal-header .brand-copy h1{color:var(--navy)}
 .portal-hero{background:linear-gradient(118deg,#102746 0%,#173b5d 62%,#176f73 120%);box-shadow:0 14px 32px rgba(16,39,70,.11)}
 .portal-steps,.portal-alert{border-radius:16px}
+
+/* Finance payout vouchers */
+.finance-voucher-paper{direction:rtl;max-width:760px;margin:0 auto;padding:28px;color:#172b43;background:#fff;font-family:Arial,sans-serif;line-height:1.9;border:1px solid #d9e0e6}.finance-voucher-paper header{text-align:center;border-bottom:2px solid #b79a5b;padding-bottom:12px;margin-bottom:18px}.finance-voucher-paper h2{margin:0;color:#102746}.finance-voucher-paper h3{text-align:center;margin:18px 0}.finance-voucher-paper .receipt-number{padding:8px 12px;background:#f4f6f8;border-radius:8px;margin:12px 0}.finance-voucher-paper p{margin:8px 0}.finance-voucher-paper small{display:block;text-align:center;margin-top:18px}
+@media print{body *{visibility:hidden!important}#financePrintArea,#financePrintArea *{visibility:visible!important}#financePrintArea{display:block!important;position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}.finance-voucher-paper{border:0!important;max-width:none!important;padding:12mm!important}}
