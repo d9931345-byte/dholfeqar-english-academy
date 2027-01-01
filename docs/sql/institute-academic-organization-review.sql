@@ -307,7 +307,7 @@ create or replace function public.institute_transfer_student(
 )
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $func$
 declare
