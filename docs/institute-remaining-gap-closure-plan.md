@@ -22,6 +22,8 @@ Status: branch-only engineering review. No production SQL, merge, or deployment 
 
 ## Still incomplete — must not be described as live-ready
 
+- The academic-organization SQL transaction-boundary defect is fixed in the review artifact; this is a static source check only, not a PostgreSQL execution or schema validation.
+
 ### P0 — data model and security blockers
 1. **Timetable v2 is a design draft, not complete.** The new `institute-group-timetable-v2-review.sql` uses class + subject + teacher and snapshots eligible students. The earlier timetable and attendance drafts still target the superseded shape and must not be consolidated. Before release:
    - session belongs to class + subject + teacher, not one student's assignment;
