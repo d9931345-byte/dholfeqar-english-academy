@@ -76,6 +76,21 @@ Deno.serve(async req => {
       return reply(200,{success:true,application:{id:data.id,status:data.status,created_at:data.created_at}},origin);
     }
 
+    if(action==="change_own_password") {
+      const token=req.headers.get("Authorization")?.replace(/^Bearer\\s+/i,"")||"";
+      if(!token) return reply(401,{error:"سجّل الدخول أولاً."},origin);
+      const {data:auth,error:authError}=await admin.auth.getUser(token);
+      if(authError||!auth.user||auth.user.app_metadata?.account_type!=="institute_teacher")
+        return reply(403,{error:"هذه العملية متاحة لحساب مدرس معتمد فقط."},origin);
+      const mapped=await admin.from("institute_teacher_accounts").select("id").eq("user_id",auth.user.id).eq("is_active",true).limit(1).maybeSingle();
+      if(mapped.error||!mapped.data) return reply(403,{error:"حساب المدرس غير مرتبط حالياً بالمعهد."},origin);
+      const password=String(body.new_password||"");
+      if(password.length<10||password.length>128) return reply(400,{error:"يجب أن تتكون كلمة المرور الجديدة من 10 أحرف على الأقل."},origin);
+      const {error:updateError}=await admin.auth.admin.updateUserById(auth.user.id,{password,app_metadata:{...auth.user.app_metadata,must_change_password:false}});
+      if(updateError) return reply(400,{error:"تعذر تحديث كلمة المرور. حاول مجدداً."},origin);
+      return reply(200,{success:true,message:"تم تغيير كلمة المرور بنجاح."},origin);
+    }
+
     const manager=await requireManager(req);
     if(!manager) return reply(403,{error:"هذه العملية متاحة لمدير المعهد فقط."},origin);
 
@@ -116,7 +131,7 @@ Deno.serve(async req => {
       try {
         const {data:authData,error:authError}=await admin.auth.admin.createUser({
           email,password:temp,email_confirm:true,
-          app_metadata:{account_type:"institute_teacher"},
+          app_metadata:{account_type:"institute_teacher",must_change_password:true},
           user_metadata:{full_name:application.full_name,phone:application.phone}
         });
         if(authError||!authData.user) throw authError||new Error("Auth user creation failed");
