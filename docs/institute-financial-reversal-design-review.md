@@ -82,3 +82,20 @@ Two safe policy choices require the Institute manager's explicit decision before
 2. **No automatic teacher recovery:** reverse the student's receipt and Institute share, but hold the teacher-paid portion as a separately audited Institute loss/receivable pending a separately approved settlement. This avoids automatic deductions from future teacher earnings.
 
 Until a policy is selected, receipt reversals that touch already-paid teacher earnings remain blocked. No reversal RPC has been implemented.
+
+
+## Manager-selected policy — 2027-01-01
+
+**Selected default: no automatic recovery or offset from teacher earnings.**
+
+If a student receipt is reversed after the related teacher earning has already been paid:
+
+1. Reverse the student's receipt/allocation and the Institute's 40% share through an audited, append-only transaction.
+2. Do not alter, cancel, or silently debit the historic signed teacher payout.
+3. Record the already-paid teacher portion as a separately identified **pending settlement amount** for manager review; do not automatically classify it as a teacher debt or deduct it from later earnings.
+4. Any later recovery from the teacher requires a separate documented settlement, explicit manager approval, a recorded reason, and a clear teacher-facing statement/acknowledgement. It must be posted as a distinct audited transaction, never as a hidden reduction to a future payout.
+5. Until such a settlement is approved and implemented, the receipt reversal workflow must stop before committing if it cannot safely represent the teacher-paid portion.
+
+Rationale: protect the integrity of signed payout vouchers and avoid unilateral deductions or negative teacher balances. This is the conservative default; it does not waive the Institute's ability to resolve a genuine overpayment through a separately documented settlement.
+
+This is a design decision only. No reversal RPC, ledger table, SQL migration, or production change has been created or executed by this note. The future migration must implement this policy and pass isolated accounting and authorization tests before release.
