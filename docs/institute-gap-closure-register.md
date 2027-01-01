@@ -253,3 +253,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Teacher finance summary and payout history self-read RPCs now deny access unless the authenticated user has the matching approved teacher membership.
 - [ ] Include pending, suspended, archived, mismatched teacher-ID and inactive mapping cases in the deferred comprehensive security test phase; confirm all updated function definitions and grants in the consolidated migration.
 - Review-only SQL changes on the feature branch. No database execution, tests, merge, or deployment were performed.
+
+
+## Approved teacher membership enforcement — write paths — 2027-01-01
+
+- [x] Teacher lesson-attendance marking now requires the active account mapping, active teacher record, and matching approved teacher membership.
+- [x] Reasoned lesson-attendance correction now applies the same approved-membership requirement before changing a record or writing its audit event.
+- [x] Teacher-note create/update now requires the matching approved teacher membership in addition to the current active student-subject assignment and active teacher mapping.
+- [x] Static inspection confirmed the teacher roster RLS policy already requires an approved teacher membership and active current student-subject assignment.
+- [ ] Include all pending/suspended/archived, mismatched identity, inactive mapping, and transfer cases in the deferred comprehensive test phase; consolidate all related function versions and ACLs before release.
+- Review-only SQL on the feature branch. No database execution, tests, merge, or deployment were performed.
