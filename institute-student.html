@@ -13,6 +13,7 @@
 <main>
 <section class="welcome-student"><h2>مرحباً بك في لوحة الطالب</h2><p>من هنا تتابع بياناتك الدراسية في معهد جيل المستقبل. تظهر المعلومات الخاصة بحسابك وعضويتك المعتمدة فقط.</p></section>
 <div class="student-alert" id="studentFinanceStatus" role="status" aria-live="polite">جارٍ التحقق من عضويتك وتحميل كشفك المالي...</div>
+<section class="student-card" id="studentInstituteResults" style="margin:18px 0"><span class="ico"><i data-lucide="clipboard-check"></i></span><h3>نتائج امتحانات المعهد</h3><p>تعرض هنا نتائج الامتحانات المنشورة الخاصة بعضويتك المعتمدة فقط.</p><p id="studentResultsStatus" class="empty" role="status" aria-live="polite">جارٍ تحميل النتائج...</p><div id="studentResultsList"></div></section>
 <section class="student-grid" aria-label="أقسام الطالب">
 <article class="student-card"><span class="ico"><i data-lucide="id-card"></i></span><h3>ملفي الدراسي</h3><p>المرحلة، المدرسة، الشعبة وحالة عضويتك بعد اعتماد الإدارة.</p><span class="empty">بانتظار الربط</span></article>
 <article class="student-card"><span class="ico"><i data-lucide="book-open"></i></span><h3>موادي ومدرسوني</h3><p>المواد المسجل بها والمدرس المرتبط بكل مادة.</p><span class="empty">بانتظار الربط</span></article>
@@ -45,6 +46,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     cards.innerHTML = "";
     receiptsTarget.innerHTML = "";
     return;
+  }
+  const resultsStatus=document.getElementById("studentResultsStatus");
+  const resultsList=document.getElementById("studentResultsList");
+  const today=new Date();
+  const to=today.toISOString().slice(0,10);
+  const fromDate=new Date(today.getTime()-92*86400000);
+  const from=fromDate.toISOString().slice(0,10);
+  const {data:examResults,error:examResultsError}=await db.rpc("institute_list_my_group_assessments_v2",{p_from:from,p_to:to});
+  if(examResultsError){console.error("Institute exam results load failed",examResultsError);resultsStatus.textContent="نتائج الامتحانات غير متاحة حالياً. لم نعرض بيانات تقديرية.";}
+  else if(!examResults?.length){resultsStatus.textContent="لا توجد نتائج منشورة خلال آخر 93 يوماً.";}
+  else{
+    resultsStatus.textContent="عدد النتائج المنشورة: "+examResults.length;
+    resultsList.innerHTML=examResults.map(row=>{
+      const state={pending:"بانتظار التصحيح",graded:"تم التصحيح",absent:"غائب",excused:"معذور"}[row.result_status]||row.result_status;
+      const feedback=row.teacher_feedback?'<p>'+escapeHtml(row.teacher_feedback)+'</p>':'';
+      return '<article style="border-top:1px solid #e5ebf0;padding:12px 0"><b>'+escapeHtml(row.title)+'</b><p>'+escapeHtml(row.subject_name)+' · '+escapeHtml(row.class_name)+' · '+escapeHtml(row.assessment_date)+'</p><p>النتيجة: '+state+' · الدرجة: '+(row.score===null?'—':escapeHtml(row.score)+' / '+escapeHtml(row.max_score))+'</p>'+feedback+'</article>';
+    }).join("");
   }
   status.textContent = "جارٍ تحميل عضويتك المعتمدة...";
   const { data: memberships, error: membershipError } = await db.from("institute_memberships")
