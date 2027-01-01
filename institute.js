@@ -737,6 +737,8 @@
       status.textContent = 'تعذر تسجيل الصرف. قد يتجاوز المبلغ مستحقات المدرس أو رصيد الصندوق المتاح.';
     } else {
       status.textContent = 'تم تسجيل الصرف وتخصيص ' + formatIQD(data[0].allocated_iqd) + ' من مستحقات المدرس.';
+      const teacherName = document.getElementById('payoutTeacher').selectedOptions[0]?.textContent || '—';
+      printFinanceVoucher({title:'وصل صرف مستحقات مدرس',reference:String(data[0].payout_id || '').slice(0,8),personLabel:'اسم المدرس',person:teacherName,amount,method,date:new Date().toLocaleString('ar-IQ'),details:[{label:'المبلغ المخصص من المستحقات',value:formatIQD(data[0].allocated_iqd)}],notes});
       event.target.reset();
       bindFinancePaymentMethod('payoutMethod','payoutReferenceWrap','payoutVerifyWrap','payoutReference','payoutVerified');
       await loadFinanceDashboard();
@@ -771,6 +773,7 @@
       status.textContent = 'تعذر تسجيل المصروف. قد يتجاوز حصة المعهد المتاحة أو رصيد حساب الدفع.';
     } else {
       status.textContent = 'تم تسجيل المصروف. المتاح من حصة المعهد: ' + formatIQD(data[0].institute_share_available_iqd) + '.';
+      printFinanceVoucher({title:'وصل صرف مصروف تشغيلي',reference:String(data[0].expense_id || '').slice(0,8),personLabel:'التصنيف',person:document.getElementById('expenseCategory').selectedOptions[0]?.textContent || category,amount,method,date:new Date().toLocaleString('ar-IQ'),details:[{label:'التفاصيل',value:description}],notes:''});
       event.target.reset();
       bindFinancePaymentMethod('expenseMethod','expenseReferenceWrap','expenseVerifyWrap','expenseReference','expenseVerified');
       await loadFinanceDashboard();
@@ -910,6 +913,8 @@
       status.textContent = 'تعذر تسجيل دفعة الراتب؛ قد تتجاوز المتبقي أو رصيد حصة المعهد/الصندوق.';
     } else {
       status.textContent = 'تم تسجيل دفعة الراتب. المتبقي لهذا الشهر: '+formatIQD(data[0].remaining_salary_iqd)+'.';
+      const periodLabel = document.getElementById('payrollPeriod').selectedOptions[0]?.textContent || '—';
+      printFinanceVoucher({title:'وصل صرف راتب موظف',reference:String(data[0].payroll_payment_id || '').slice(0,8),personLabel:'استحقاق الموظف',person:periodLabel,amount,method,date:new Date().toLocaleString('ar-IQ'),details:[{label:'المتبقي من استحقاق الراتب',value:formatIQD(data[0].remaining_salary_iqd)}],notes});
       event.target.reset();
       bindFinancePaymentMethod('payrollMethod','payrollReferenceWrap','payrollVerifyWrap','payrollReference','payrollVerified');
       await loadPayrollData();
@@ -986,6 +991,18 @@
       const row = printable.find(item => item.id === button.dataset.printReceipt);
       if (row) printReceipt({...row, application: { application: { student_name: row.student_name } }});
     }));
+  }
+
+
+  function printFinanceVoucher({ title, reference, personLabel, person, amount, method, date, details = [], notes = '' }) {
+    const area = document.getElementById('financePrintArea');
+    if (!area) return;
+    const rows = details.filter(item => item && item.value !== undefined && item.value !== null && item.value !== '')
+      .map(item => '<p><b>' + escapeHtml(item.label) + ':</b> ' + escapeHtml(item.value) + '</p>').join('');
+    area.innerHTML = '<article class="finance-voucher-paper"><header><h2>معهد جيل المستقبل</h2><p>GEEL AL-MUSTAQBAL INSTITUTE</p></header><h3>' + escapeHtml(title) + '</h3><div class="receipt-number">مرجع القيد: ' + escapeHtml(reference || '—') + '</div><p><b>' + escapeHtml(personLabel) + ':</b> ' + escapeHtml(person || '—') + '</p><p><b>المبلغ المصروف:</b> ' + escapeHtml(formatIQD(amount)) + '</p><p><b>طريقة الدفع:</b> ' + (method === 'cash' ? 'نقداً' : 'Mastercard') + '</p><p><b>التاريخ:</b> ' + escapeHtml(date || new Date().toLocaleString('ar-IQ')) + '</p>' + rows + (notes ? '<p><b>ملاحظات:</b> ' + escapeHtml(notes) + '</p>' : '') + '<div class="receipt-signatures"><span>توقيع المستلم</span><span>توقيع الإدارة وختم المعهد</span></div><small>وصل صرف داخلي — يحتفظ به ضمن سجلات المعهد.</small></article>';
+    area.classList.remove('hidden');
+    window.print();
+    area.classList.add('hidden');
   }
 
   function printReceipt(row, extra = {}) {
