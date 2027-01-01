@@ -98,3 +98,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Student portal profile and subject cards now use this RPC instead of placeholder text. Subject rows are scoped to the selected latest academic-year membership.
 - The RPC intentionally does not expose home address, student/guardian phone numbers, or raw application JSON.
 - Review-only SQL dependency; not executed. UI is integrated in the feature branch and awaits consolidated migration plus the later comprehensive test phase.
+
+## Guardian timetable and finance panels — 2027-01-01
+
+- Extended the role-scoped timetable read RPC with an optional student-membership filter. A guardian can now request sessions for one selected child; the server still requires an active verified guardian link.
+- Added the guardian timetable panel, showing subject, class, date, teacher, time, and room for the selected child.
+- Added review-only guardian finance RPCs for monthly fee summary and receipts. Both verify the current authenticated guardian against a live verified link on every call.
+- The finance summary exposes monthly due/paid/remaining totals and student credit only. The receipt reader exposes receipt number, amount, method, time, and external reference. It does not expose teacher earnings, institute cash, expenses, payroll, or audit records.
+- Added the matching guardian finance and receipts UI.
+- Review-only SQL; no SQL was executed and no tests were run. The panels are integrated on the feature branch and remain gated on migration consolidation and the deferred comprehensive test phase.
