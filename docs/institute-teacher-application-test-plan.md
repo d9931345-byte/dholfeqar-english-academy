@@ -33,3 +33,14 @@ Status: review-only. Tests must run in a staging environment before production.
 - Verify service-role secret exists only in Edge Function secrets.
 - Deploy the Edge Function and migration only after explicit approval.
 - Do not merge or publish to main as part of this review.
+
+## Automatic teacher membership provisioning (review-only)
+- [ ] On manager approval, the Edge Function creates exactly one approved teacher membership for academic year 2026-2027 after creating the Auth user, teacher row, account mapping, and login row.
+- [ ] The membership RPC rejects an invalid manager ID, mismatched user/teacher mapping, inactive teacher, or inactive mapping.
+- [ ] Retrying after a successful membership insert returns the same membership ID and creates no duplicate.
+- [ ] An existing membership with a different user, non-approved status, or missing approval metadata is rejected for manager reconciliation.
+- [ ] The RPC is not executable by anon or authenticated clients; only service_role may invoke it.
+- [ ] If membership creation or application finalization has an uncertain outcome, provisioned records are preserved and the application remains for manager reconciliation; no automatic destructive cleanup runs.
+- [ ] If provisioning fails before membership creation and the outcome is certain, cleanup removes only records created by that attempt and returns the application to pending only when cleanup fully succeeds.
+- [ ] Confirm the teacher roster RLS sees the approved teacher membership only for the matching academic year and teacher mapping.
+- [ ] These are acceptance cases only; they have not been executed against an isolated Supabase database.
