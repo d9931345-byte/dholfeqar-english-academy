@@ -98,6 +98,10 @@ begin
     raise exception 'Payout exceeds teacher unpaid earnings' using errcode = '22023';
   end if;
 
+  -- Share the exact transaction lock used by expense/payroll and legacy payout writers.
+  -- This serializes the account-balance check against every existing outflow path.
+  perform pg_advisory_xact_lock(hashtext('geel_future_institute_share_spend'));
+
   select coalesce(sum(
     case when l.direction in ('in','reversal_in') then l.amount_iqd
          else -l.amount_iqd end
@@ -216,6 +220,10 @@ begin
     raise exception 'Teacher unpaid earnings changed; prepare a new voucher' using errcode='22023';
   end if;
 
+  -- Share the exact transaction lock used by expense/payroll and legacy payout writers.
+  -- This serializes the account-balance check against every existing outflow path.
+  perform pg_advisory_xact_lock(hashtext('geel_future_institute_share_spend'));
+
   select coalesce(sum(case when l.direction in ('in','reversal_in')
                            then l.amount_iqd else -l.amount_iqd end),0)
     into v_balance
@@ -324,10 +332,14 @@ commit;
 
 -- REVIEW BLOCKERS / TESTS (deferred):
 -- 1. Verify canonical table/column definitions, particularly teacher account and ledger balance semantics.
--- 2. Serialize balance checks across all payout/expense/payroll writers (account-level advisory/row lock is required);
---    this draft's per-teacher lock alone does not serialize competing account outflows.
+-- 2. Both prepare and confirm acquire the same transaction advisory lock used by
+--    institute_pay_teacher, institute_post_expense, and institute_payroll_employee:
+--    hashtext('geel_future_institute_share_spend'). Consolidated migration must
+--    preserve this exact lock key in every account-balance/outflow writer.
 -- 3. Ensure payout history read RPC returns only confirmed payouts (all rows in payouts are confirmed).
 -- 4. Verify the unique voucher_id alteration and existing payout compatibility.
 -- 5. Test manager-only access, unsigned rejection, idempotent retry, concurrent payout/expense contention,
 --    stale earnings, stale account balance, cancel/confirm races, and exact ledger/allocations reconciliation.
--- 6. No production execution is authorized by this review artifact.
+-- 6. Verify the shared lock is retained in every consolidated outflow/reversal RPC;
+--    any new writer that bypasses it invalidates account-balance concurrency safety.
+-- 7. No production execution is authorized by this review artifact.
