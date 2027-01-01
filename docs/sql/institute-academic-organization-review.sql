@@ -26,12 +26,19 @@ create table if not exists public.institute_classes (
   academic_year text not null,
   stage text not null check (stage in ('sixth_preparatory','third_intermediate')),
   gender text not null check (gender in ('boys','girls')),
+  -- Sixth Preparatory classes are split by scientific/literary branch.
+  -- Third Intermediate has no branch and must keep branch NULL.
+  branch text check (branch in ('scientific','literary')),
   class_name text not null check (char_length(btrim(class_name)) between 1 and 40),
   capacity integer not null default 25 check (capacity between 1 and 60),
   status text not null default 'active' check (status in ('active','inactive','archived')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (academic_year, stage, gender, class_name)
+  check (
+    (stage = 'sixth_preparatory' and branch in ('scientific','literary'))
+    or (stage = 'third_intermediate' and branch is null)
+  ),
+  unique (academic_year, stage, gender, branch, class_name)
 );
 
 -- Historical assignments: close the previous row with valid_to; never overwrite history.
@@ -118,7 +125,7 @@ commit;
 
 -- Before production use:
 -- 1. Add transactional validation that class capacity is not exceeded and
---    class stage/gender matches the student's approved application.
+--    class stage/gender/branch matches the student's approved application.
 -- 2. Validate teacher-subject-stage compatibility.
 -- 3. Add least-privilege SELECT policies for students/teachers/guardians.
 -- 4. Implement an approval transaction that creates membership from an
@@ -188,8 +195,9 @@ begin
 
   if v_class.academic_year <> v_membership.academic_year
      or v_class.stage <> v_application.stage
-     or v_class.gender <> v_application.gender then
-    raise exception 'Class year, stage, or gender does not match the student';
+     or v_class.gender <> v_application.gender
+     or v_class.branch is distinct from v_application.branch then
+    raise exception 'Class year, stage, gender, or branch does not match the student';
   end if;
 
   select count(*) into v_current_count
@@ -271,7 +279,7 @@ grant execute on function public.institute_assign_student(uuid, uuid, jsonb)
   to authenticated;
 
 -- Before production use, test concurrent allocation to the same class and
--- membership, malformed JSON, teacher inactivity, and stage/gender mismatch.
+-- membership, malformed JSON, teacher inactivity, and stage/gender/branch mismatch.
 -- RLS policies for student/teacher/guardian reads must be designed separately.
 
 
@@ -345,8 +353,9 @@ begin
 
   if v_class.academic_year <> v_membership.academic_year
      or v_class.stage <> v_application.stage
-     or v_class.gender <> v_application.gender then
-    raise exception 'Class year, stage, or gender does not match the student';
+     or v_class.gender <> v_application.gender
+     or v_class.branch is distinct from v_application.branch then
+    raise exception 'Class year, stage, gender, or branch does not match the student';
   end if;
 
   select count(*) into v_current_count
@@ -442,4 +451,4 @@ grant execute on function public.institute_transfer_student(uuid, uuid, jsonb)
   to authenticated;
 
 -- Test transfer into a full class, same-class teacher change, repeated transfer,
--- mismatched stage/gender, and rollback after an invalid teacher before production.
+-- mismatched stage/gender/branch, and rollback after an invalid teacher before production.
