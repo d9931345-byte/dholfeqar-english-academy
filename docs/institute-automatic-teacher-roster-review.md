@@ -99,3 +99,19 @@ A separate review-only SQL proposal, `docs/sql/institute-teacher-roster-projecti
 The projection is synchronized after subject-assignment changes, class-assignment changes, and manager edits to the student's display-safe application fields. The teacher's SELECT policy is tied to the active teacher-account mapping and never trusts a teacher ID supplied by the browser.
 
 This is still a proposal, not a live database feature. It must be reviewed together with its dependencies, tested with separate teacher accounts, and explicitly approved before production execution. The teacher dashboard remains disconnected until then.
+
+
+## Manager-controlled teacher account linking
+
+The manager dashboard now contains a review-stage account-linking form. The manager selects an active teacher record and enters the exact Supabase Auth user UUID for that teacher. The form does not ask for, store, or expose a password, email verification code, or recovery token.
+
+Operational procedure:
+1. Create or confirm the teacher's ordinary platform login account.
+2. Obtain the account's Auth user UUID from the trusted Supabase Authentication user record (not from a name-only match).
+3. Select the corresponding teacher record in the manager dashboard and enter that UUID.
+4. The unique active indexes reject a second active account for the same teacher or a second active teacher mapping for the same user.
+5. The manager can deactivate a mapping. Deactivation removes the account's teacher access through RLS; it does not delete the teacher record or historical assignments.
+
+The dashboard checks that the mapping table is available and reports clearly when its migration has not been applied. The form does not create Auth users and cannot recover an unknown UUID. This avoids unsafe matching by display name or phone number.
+
+The manager UI is still gated by the manager session and database RLS. The new UI is not live until the review-only mapping SQL is approved and applied. The teacher portal still needs its own authenticated session gate and the minimal roster read integration before teachers can use it.
