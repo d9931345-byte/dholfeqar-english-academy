@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     button.disabled = true; status.textContent = "جارٍ التحقق من بيانات الدخول...";
     try {
       const { data, error } = await db.functions.invoke("student-auth", {
-        body: { action: "login", identifier, password }
+        body: { action: "teacher_login", identifier, password }
       });
       if (error || !data?.session) {
         status.textContent = data?.error || "اسم المستخدم أو كلمة المرور غير صحيحة.";
