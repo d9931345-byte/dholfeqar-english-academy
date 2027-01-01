@@ -153,3 +153,22 @@ Read-only Supabase advisor checks were run on the production academy project on 
 ### Scope decision
 Do not mass-revoke function execution or add blanket RLS policies based only on advisor warnings. That could break academy student workflows. Keep this as a separate security-review item after institute release work, and inspect institute-specific access paths individually.
 - Advisor snapshot is read-only; no settings, grants, policies, or data were changed.
+
+
+## Eighth-pass production schema vs manager direct-table access
+Compared the manager browser page's direct Supabase table operations with the live production catalog and RLS policies.
+
+### Live production state confirmed (read-only)
+- Production still has only the initial institute objects: `institute_admins`, `institute_applications`, `institute_teachers`, `institute_teacher_accounts`, `institute_teacher_applications`, and `institute_teacher_logins`.
+- Production has no `institute_%` RPC functions at all.
+- Current policies cover only manager identity, own/manager application access, teacher-account owner/manager reads, and active teacher directory reads plus manager writes.
+- The manager browser page contains direct reads/writes for future objects including `institute_memberships`, `institute_classes`, `institute_subjects`, `institute_class_assignments`, `institute_student_subjects`, and finance/payroll objects such as `institute_payroll_periods` and `institute_receipts`. These objects are not present in production at this time.
+- This confirms the page is not currently a complete operational manager console against production. Several code paths are intentionally guarded and display unavailable-state messages when the underlying schema is absent.
+
+### Access-model issue to resolve in the final build
+- The manager page uses direct table operations for class/subject/student allocation and teacher directory maintenance, while other workflows use RPCs. The final migration must explicitly authorize only manager operations for these tables and avoid adding broad teacher/student/guardian direct table grants.
+- Payroll period creation and receipt display also use direct table operations after or alongside RPCs; exact grants and manager-only RLS must be included and verified.
+- The teacher, student, and guardian pages primarily call scoped RPCs; those RPCs must independently enforce assignment/ownership/link checks. Frontend filtering is not an authorization boundary.
+
+### Status
+Read-only catalog, policy, and source inspection only. No production table, policy, grant, function, record, or application deployment was changed.
