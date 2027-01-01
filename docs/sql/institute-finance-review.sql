@@ -64,6 +64,7 @@ create table if not exists public.institute_receipts (
   receipt_number bigint generated always as identity unique,
   membership_id uuid not null references public.institute_memberships(id) on delete restrict,
   amount_iqd integer not null check (amount_iqd > 0),
+  idempotency_key uuid not null unique,
   payment_method text not null check (payment_method in ('cash','mastercard')),
   received_at timestamptz not null default now(),
   received_by uuid not null references auth.users(id) on delete restrict,
