@@ -74,3 +74,11 @@ All SQL files listed above are review-only. No production SQL, merge, deployment
 - Specified a safer two-stage design: manager creates a non-financial draft voucher; teacher signs the printed receipt and dates it; manager confirms the signed receipt; only then does one transaction post payout allocations, ledger outflow, and audit.
 - Drafts must not affect paid totals or teacher remaining balance. Confirmations must be manager-only, idempotent, concurrency-safe, and tied to a unique voucher number. Reprints retain the same number and are visibly marked.
 - This is a design artifact only. Existing payout UI/RPC behavior has not yet been changed; no SQL, tests, merge, or deployment were performed.
+
+## 2027-01-01 — branch-only payout acknowledgement RPC design
+
+- Added `docs/sql/institute-teacher-payout-acknowledgement-v2-review.sql`: voucher table, bounded manager list, prepare, cancel, and signed-confirmation RPCs.
+- The prepare step creates a non-financial voucher and audit event only. The confirmation step requires explicit manager attestation that the teacher physically signed, records the actual receipt date, and in one transaction creates the payout, FIFO earning allocations, cash/card ledger outflow, voucher linkage, and audit event.
+- Added idempotent handling for a repeated confirmation after a successful post, plus a cancellation path for unsigned vouchers.
+- Important unresolved concurrency blocker: the current draft checks cash/card balance but does not yet share an account-level lock with expense/payroll writers. This must be reconciled before activation; the SQL is review-only and not production-safe as-is.
+- The manager UI still uses the old post-then-print sequence. It has not been switched to the new RPCs until the shared ledger locking and UI state flow are reconciled. No SQL, tests, merge, or deployment were performed.
