@@ -650,6 +650,36 @@ begin
 end;
 $function$;
 
+
+-- Manager-only bounded selector for published/closed assessments.
+create function public.institute_list_manager_assessments_v2()
+returns table (
+  assessment_id uuid,title text,assessment_type text,assessment_date date,
+  max_score numeric,assessment_status text,assessment_mode text,
+  class_name text,subject_name text,teacher_name text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not (select public.is_institute_admin()) then
+    raise exception 'Only institute manager may list group assessments' using errcode='42501';
+  end if;
+  return query
+  select a.id,a.title,a.assessment_type,a.assessment_date,a.max_score,a.status,
+         a.assessment_mode,c.class_name,s.subject_name,t.full_name
+    from public.institute_assessments_v2 a
+    join public.institute_classes c on c.id=a.class_id
+    join public.institute_subjects s on s.id=a.subject_id
+    join public.institute_teachers t on t.id=a.teacher_id
+   where a.status in ('published','closed')
+   order by a.assessment_date desc,a.created_at desc
+   limit 100;
+end;
+$function$;
+
 -- Manager-wide assessment reader, bounded to one assessment and its frozen roster.
 create function public.institute_list_manager_group_results_v2(p_assessment_id uuid)
 returns table (
@@ -740,3 +770,6 @@ grant execute on function public.institute_list_my_group_assessments_v2(date,dat
 -- * Review SECURITY DEFINER ownership, fixed search_path, ACLs, and helper
 --   invocation model in one consolidated migration.
 rollback;
+
+revoke all on function public.institute_list_manager_assessments_v2() from public,anon,authenticated;
+grant execute on function public.institute_list_manager_assessments_v2() to authenticated;
