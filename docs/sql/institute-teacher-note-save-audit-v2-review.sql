@@ -52,6 +52,11 @@ begin
       join public.institute_teachers t on t.id = a.teacher_id
      where a.user_id = v_actor and a.is_active and t.is_active
        and a.teacher_id = v_assignment.teacher_id
+       and exists (
+         select 1 from public.institute_memberships tm
+          where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
+            and tm.membership_type = 'teacher' and tm.status = 'approved'
+       )
   ) then
     raise exception 'Only the currently assigned teacher or institute manager may manage this note'
       using errcode = '42501';
