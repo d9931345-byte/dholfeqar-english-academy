@@ -71,3 +71,15 @@ Reviewed six additional source artifacts: academic organization, teacher identit
 
 ### Release-preparation status
 The dedicated branch now contains findings from two static source passes. No source SQL was changed, no migration candidate is declared ready, and no production database was modified.
+
+
+## Third-pass guardian and teacher schema reconciliation
+A recursive repository tree check located additional older review sources and clarified the guardian-table origin:
+
+- `institute_guardian_student_links` is created in `institute-academic-operations-guardian-review.sql`, not in `institute-guardian-link-rpcs-review.sql`. That table definition must be compared field-by-field with the later guardian RPCs before reuse; the older file also creates legacy timetable, attendance, and teacher-note tables, so it must not be imported wholesale.
+- `institute-guardian-links-review.sql` creates a different table named `institute_guardian_links` and commits its own transaction. This is a competing/older guardian model, not interchangeable with `institute_guardian_student_links`. Exclude it from the final migration unless a deliberate compatibility migration is designed.
+- `institute-independent-teacher-registration-review.sql` creates `institute_teacher_accounts`, `institute_teacher_logins`, and `institute_teacher_applications`, which already exist in the inspected production schema. Do not apply its table-creation statements to production or merge them blindly. Reconcile its provisioning/trigger logic separately with the existing Edge Function and teacher-account schema.
+- Both `institute-guardian-links-review.sql` and `institute-independent-teacher-registration-review.sql` end with `COMMIT` despite being review artifacts. Treat them as potentially persistent DDL scripts, not rollback-safe inspection files.
+
+### Revised guardian assembly decision
+Use only one canonical guardian/student relationship table. The likely candidate is `institute_guardian_student_links` because the later guardian RPCs and academic operations refer to it, but its old definition must be reconciled with the canonical membership model, verified-link status, revocation/audit requirements, and the actual guardian UI contract. This is not yet approved as the final table shape.
