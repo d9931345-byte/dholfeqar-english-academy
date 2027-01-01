@@ -172,7 +172,8 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Reviewed the fee-item and receipt-allocation source: each fee item snapshots one assigned teacher; only the actual received allocation for that subject creates that teacher's 60% earning.
 - [x] Confirmed the Institute receives the remaining 40% of the same allocation, with whole-IQD rounding reconciled to the Institute remainder.
 - [x] Added a reversal design specification covering receipts, expenses, payouts, payroll, append-only audit and transaction safety.
-- [ ] Implement and test reversal RPCs only after the teacher payout recovery/offset policy is resolved and included in the consolidated migration.
+- [x] Manager-selected reversal policy is resolved: no automatic recovery or deduction from future teacher earnings; preserve signed historic payouts and record any already-paid teacher portion as a separate pending settlement for manager review.
+- [ ] Implement manager-only, reason-required, append-only reversal/settlement RPCs and matching ledger representation; block a receipt reversal if the already-paid teacher portion cannot be represented safely. Test partial/full reversals, duplicate retries, concurrency, rollback and reconciliation in the deferred comprehensive test phase.
 - No production SQL or deployment was performed.
 
 
