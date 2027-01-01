@@ -279,6 +279,15 @@
             <article><b>منع التكرار والمتابعة</b><p>تجميع التنبيهات المتشابهة، وتسجيل وقت الإرسال والاطلاع، وإتاحة متابعة الحالة للمدير.</p></article>
           </div>
           <div class="manager-empty"><b>التنبيهات التلقائية غير مفعّلة بعد</b><p>تحتاج أولاً إلى ربط سجل الحضور والدرجات الفعلية، ثم إعداد قواعد قابلة للتعديل واختبار إشعارات الطالب وولي الأمر. لن تُرسل تنبيهات اعتماداً على بيانات افتراضية.</p></div>
+          <section class="teacher-editor" aria-labelledby="guardianLinkReviewHeading">
+            <h3 id="guardianLinkReviewHeading">طلبات ربط أولياء الأمور بالطلاب</h3>
+            <p class="small-help">لا تظهر بيانات الطالب لولي الأمر قبل موافقة المدير. راجع الطلب وتأكد من العلاقة قبل اعتماد الربط.</p>
+            <div class="manager-filter-row">
+              <select id="guardianLinkStatus"><option value="pending">بانتظار المراجعة</option><option value="verified">موثقة</option><option value="rejected">مرفوضة</option><option value="revoked">ملغاة</option><option value="all">كل الحالات</option></select>
+              <button type="button" id="refreshGuardianLinks">تحديث الطلبات</button>
+            </div>
+            <div id="guardianLinkList" class="manager-applications-list"><div class="manager-empty">جارٍ تحميل طلبات الربط...</div></div>
+          </section>
         </section>
 
         <section class="manager-panel hidden" id="panel-reports">
@@ -290,7 +299,7 @@
     </div>
     <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
   </div>
-  <script src="institute.js?v=20"></script>
+  <script src="institute.js?v=21"></script>
   <script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide?.createIcons)window.lucide.createIcons();});</script>
 </body>
 </html>
