@@ -191,3 +191,16 @@ A read-only production constraint inspection found that `institute_applications.
 - Verified the committed source lines after the update. Commit: `4e40b0bf8c105da06e1223c03879618ee95457a1`.
 - The database still does **not** enforce exactly four name parts in production. The proposed constraint remains review-only and has not been applied. This must be tested in a clean isolated Supabase sandbox before release; no production schema/data changes were made.
 - No deployment, merge, or production Supabase mutation was performed.
+
+
+## Additional registration validation pass — 2027-01-01 (late)
+
+- A second inspection found a compatibility defect: both phone fields had native HTML `pattern="07[0-9]{9}"`, and `form.reportValidity()` runs before the JavaScript digit-normalization step. This meant Arabic-Indic/Persian-Indic digits were rejected by the browser before the existing normalization function could process them.
+- Removed the native `pattern` attributes from the two phone fields. The existing submit handler now receives the entered digits, normalizes Arabic-Indic/Persian-Indic digits to ASCII, then validates the exact `07` + 9-digit format. Required fields and 11-character maximum remain.
+- Static verification confirmed both native patterns are absent, digit normalization occurs before the phone regex check, the exactly-four-name check remains, and the normalized four-part name is submitted.
+- Updated `docs/institute-student-approval-pgtap-cases.md` with explicit positive/negative tests for exactly four name parts (including repeated whitespace), UI validation, Arabic/Persian phone digits, and normalized submitted names.
+- Source commits:
+  - `3a87cc16d24e1dda401bb6e7b95882f8ae04e852` — phone input compatibility fix.
+  - `9198b3a1cb21b56aaaee678a64592b44aa4ff26f` — registration test cases.
+- These are source-level checks only, not live browser/E2E or database tests. No isolated Supabase sandbox has been created; creating a Supabase branch/project can incur charges and requires choosing/confirming the organization and cost. The existing registration-test project remains unsuitable for destructive or schema testing.
+- No production Supabase DDL/data, live deployment, or branch merge was performed.
