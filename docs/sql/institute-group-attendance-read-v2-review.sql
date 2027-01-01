@@ -70,6 +70,11 @@ begin
              on at.id = a.teacher_id and at.is_active
           where a.user_id = v_actor and a.is_active
             and a.teacher_id = s.teacher_id
+            and exists (
+              select 1 from public.institute_memberships tm
+               where tm.user_id = v_actor and tm.teacher_id = a.teacher_id
+                 and tm.membership_type = 'teacher' and tm.status = 'approved'
+            )
        )
        or exists (
          select 1
