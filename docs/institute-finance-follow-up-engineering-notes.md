@@ -1,0 +1,28 @@
+# Finance follow-up engineering notes — 2027-01-01
+
+## Completed in the private feature branch
+
+1. Added `docs/sql/institute-manager-expense-history-v2-review.sql`: manager-only bounded expense history reader. It returns expense category, description, amount, payment method, date and external reference without allowing mutation.
+2. Added `docs/sql/institute-teacher-finance-self-read-v2-review.sql`: teacher self-service finance summary. The function resolves the active authenticated teacher mapping and returns only that teacher's earned, paid and remaining amounts.
+3. Updated `institute-teacher.html` to call `institute_get_my_teacher_finance_v2()` instead of querying the broad balance view by a client-supplied teacher id.
+4. Reviewed the payroll-period handler and removed the obsolete direct insert path in the private branch. Payroll setup now has one intended manager RPC path.
+
+## Remaining integration items
+
+- The manager expense-history RPC is not yet connected to the manager page. A source update attempt encountered a GitHub contents conflict; no UI change is claimed.
+- Receipt and payroll history panels use manager-only read RPCs, but the employee selector and monthly payroll period workflow still need one integrated source pass and a full test pass.
+- The manager expense and payroll payment posting paths need a full SQL dependency/ACL review before any production migration is assembled.
+- The teacher finance RPC relies on the reviewed teacher-account mapping columns and financial allocation tables; it must be validated against the consolidated schema before activation.
+
+## Financial correction policy
+
+- Never delete or overwrite posted receipts, expense records, teacher payouts, payroll payments, cash-ledger rows or historical allocations.
+- Corrections must be append-only and manager-authorized, with a reason, original target reference, actor and timestamp.
+- A reversal must create compensating ledger movements and reverse the related accounting allocations in a single transaction. A partial correction must record the exact amount and must not exceed the un-reversed original amount.
+- Receipt reversal needs to unwind student fee allocations, teacher 60% earnings, institute 40% share and student credit consistently. It must not silently rewrite the original receipt.
+- Expense/payout/payroll reversal must restore the appropriate cash or Mastercard balance and reverse the relevant institute/teacher/employee balance effect. No generic adjustment should be allowed to bypass these invariants.
+- Mastercard entries remain manually verified against an external transaction; no payment gateway is assumed.
+
+## Release status
+
+All SQL files listed above are review-only. No production SQL, merge, deployment, or test execution was performed. The project remains on the private feature branch pending complete migration consolidation, explicit review, approval and the later comprehensive test phase.
