@@ -182,7 +182,7 @@ create table if not exists public.institute_payroll_payments (
 create table if not exists public.institute_expenses (
   id uuid primary key default gen_random_uuid(),
   category text not null check (category in
-    ('salaries','gas','electricity','generator','maintenance','water','cleaning','internet','stationery','purchases','other')),
+    ('gas','electricity','generator','maintenance','water','cleaning','internet','stationery','purchases','other')),
   description text not null check (char_length(btrim(description)) between 2 and 1000),
   amount_iqd integer not null check (amount_iqd > 0),
   payment_method text not null check (payment_method in ('cash','mastercard')),
