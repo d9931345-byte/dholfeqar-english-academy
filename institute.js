@@ -630,6 +630,154 @@
       '</tbody></table></div>';
   }
 
+  async function loadFinanceActionOptions() {
+    const membershipSelect = document.getElementById('monthlyFeeMembership');
+    const teacherSelect = document.getElementById('payoutTeacher');
+    if (!db) return;
+    if (membershipSelect) {
+      membershipSelect.innerHTML = '<option value="">جارٍ تحميل الطلاب...</option>';
+      const { data, error } = await db.from('institute_memberships')
+        .select('id,application:institute_applications(student_name)')
+        .eq('membership_type','student').eq('status','approved')
+        .order('created_at',{ascending:false}).limit(1000);
+      if (error) {
+        membershipSelect.innerHTML = '<option value="">تعذر تحميل الطلاب</option>';
+      } else {
+        membershipSelect.innerHTML = '<option value="">اختر الطالب</option>' + (data || []).map(row => {
+          const app = Array.isArray(row.application) ? row.application[0] : row.application;
+          return '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(app?.student_name || 'طالب') + '</option>';
+        }).join('');
+      }
+    }
+    if (teacherSelect) {
+      teacherSelect.innerHTML = '<option value="">جارٍ تحميل المدرسين...</option>';
+      const { data, error } = await db.from('institute_teachers')
+        .select('id,full_name,subject').eq('is_active',true).order('full_name');
+      if (error) {
+        teacherSelect.innerHTML = '<option value="">تعذر تحميل المدرسين</option>';
+      } else {
+        teacherSelect.innerHTML = '<option value="">اختر المدرس</option>' + (data || []).map(row =>
+          '<option value="' + escapeHtml(row.id) + '">' + escapeHtml(row.full_name + ' — ' + row.subject) + '</option>'
+        ).join('');
+      }
+    }
+  }
+
+  function bindFinancePaymentMethod(methodId, referenceWrapId, verifyWrapId, referenceId, verifyId) {
+    const method = document.getElementById(methodId);
+    const sync = () => {
+      const card = method?.value === 'mastercard';
+      document.getElementById(referenceWrapId)?.classList.toggle('hidden', !card);
+      document.getElementById(verifyWrapId)?.classList.toggle('hidden', !card);
+      const reference = document.getElementById(referenceId);
+      const verify = document.getElementById(verifyId);
+      if (reference) reference.required = card;
+      if (verify && !card) verify.checked = false;
+    };
+    method?.addEventListener('change', sync);
+    sync();
+  }
+  bindFinancePaymentMethod('payoutMethod','payoutReferenceWrap','payoutVerifyWrap','payoutReference','payoutVerified');
+  bindFinancePaymentMethod('expenseMethod','expenseReferenceWrap','expenseVerifyWrap','expenseReference','expenseVerified');
+
+  document.getElementById('monthlyFeeForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const membershipId = document.getElementById('monthlyFeeMembership').value;
+    const monthValue = document.getElementById('monthlyFeeMonth').value;
+    const status = document.getElementById('monthlyFeeStatus');
+    const button = document.getElementById('generateMonthlyFeeButton');
+    if (!membershipId || !/^\\d{4}-\\d{2}$/.test(monthValue)) {
+      status.textContent = 'اختر الطالب والشهر بصورة صحيحة.';
+      return;
+    }
+    if (!confirm('تأكيد إصدار الاشتراك الشهري لهذا الطالب؟ لا يمكن إصدار الشهر نفسه مرتين.')) return;
+    button.disabled = true;
+    status.textContent = 'جارٍ إصدار الكشف وتطبيق رصيد الطالب المتاح...';
+    const { data, error } = await db.rpc('institute_generate_monthly_fee', {
+      p_membership_id: membershipId, p_fee_month: monthValue + '-01'
+    });
+    if (error || !data?.length) {
+      console.error('Monthly fee generation failed', error);
+      status.textContent = 'تعذر إصدار الكشف. تحقق من تفعيل إجراءات المالية ووجود تسعيرة ومدرس نشط لكل مادة.';
+    } else {
+      const result = data[0];
+      status.textContent = 'صدر الكشف: ' + formatIQD(result.total_due_iqd) +
+        '؛ رصيد مطبق: ' + formatIQD(result.credit_applied_iqd) +
+        '؛ المتبقي: ' + formatIQD(result.remaining_due_iqd) + '.';
+      await loadFinanceDashboard();
+    }
+    button.disabled = false;
+  });
+
+  document.getElementById('teacherPayoutForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const teacherId = document.getElementById('payoutTeacher').value;
+    const amount = Number(document.getElementById('payoutAmount').value);
+    const method = document.getElementById('payoutMethod').value;
+    const reference = document.getElementById('payoutReference').value.trim();
+    const verified = document.getElementById('payoutVerified').checked;
+    const notes = document.getElementById('payoutNotes').value.trim();
+    const status = document.getElementById('teacherPayoutStatus');
+    const button = document.getElementById('postTeacherPayoutButton');
+    if (!teacherId || !Number.isSafeInteger(amount) || amount <= 0 || (method === 'mastercard' && (!reference || !verified))) {
+      status.textContent = 'تحقق من المدرس والمبلغ ومرجع Mastercard وتأكيد التحقق عند الدفع بالبطاقة.';
+      return;
+    }
+    if (!confirm('تأكيد صرف ' + formatIQD(amount) + ' للمدرس المحدد؟')) return;
+    button.disabled = true;
+    const { data, error } = await db.rpc('institute_pay_teacher', {
+      p_teacher_id: teacherId, p_amount_iqd: amount, p_payment_method: method,
+      p_external_reference: method === 'mastercard' ? reference : null,
+      p_notes: notes || null, p_mastercard_verified: method === 'mastercard' ? verified : false
+    });
+    if (error || !data?.length) {
+      console.error('Teacher payout failed', error);
+      status.textContent = 'تعذر تسجيل الصرف. قد يتجاوز المبلغ مستحقات المدرس أو رصيد الصندوق المتاح.';
+    } else {
+      status.textContent = 'تم تسجيل الصرف وتخصيص ' + formatIQD(data[0].allocated_iqd) + ' من مستحقات المدرس.';
+      event.target.reset();
+      bindFinancePaymentMethod('payoutMethod','payoutReferenceWrap','payoutVerifyWrap','payoutReference','payoutVerified');
+      await loadFinanceDashboard();
+    }
+    button.disabled = false;
+  });
+
+  document.getElementById('expenseForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!db) return;
+    const category = document.getElementById('expenseCategory').value;
+    const description = document.getElementById('expenseDescription').value.trim();
+    const amount = Number(document.getElementById('expenseAmount').value);
+    const method = document.getElementById('expenseMethod').value;
+    const reference = document.getElementById('expenseReference').value.trim();
+    const verified = document.getElementById('expenseVerified').checked;
+    const status = document.getElementById('expenseStatus');
+    const button = document.getElementById('postExpenseButton');
+    if (!description || !Number.isSafeInteger(amount) || amount <= 0 || (method === 'mastercard' && (!reference || !verified))) {
+      status.textContent = 'أدخل وصفاً ومبلغاً صحيحاً، وأكمل مرجع Mastercard وتأكيد التحقق عند الحاجة.';
+      return;
+    }
+    if (!confirm('تأكيد تسجيل مصروف تشغيلي بمبلغ ' + formatIQD(amount) + '؟')) return;
+    button.disabled = true;
+    const { data, error } = await db.rpc('institute_post_expense', {
+      p_category: category, p_description: description, p_amount_iqd: amount,
+      p_payment_method: method, p_external_reference: method === 'mastercard' ? reference : null,
+      p_attachment_path: null, p_mastercard_verified: method === 'mastercard' ? verified : false
+    });
+    if (error || !data?.length) {
+      console.error('Institute expense posting failed', error);
+      status.textContent = 'تعذر تسجيل المصروف. قد يتجاوز حصة المعهد المتاحة أو رصيد حساب الدفع.';
+    } else {
+      status.textContent = 'تم تسجيل المصروف. المتاح من حصة المعهد: ' + formatIQD(data[0].institute_share_available_iqd) + '.';
+      event.target.reset();
+      bindFinancePaymentMethod('expenseMethod','expenseReferenceWrap','expenseVerifyWrap','expenseReference','expenseVerified');
+      await loadFinanceDashboard();
+    }
+    button.disabled = false;
+  });
+
   document.getElementById('refreshFinance')?.addEventListener('click', loadFinanceDashboard);
   document.getElementById('refreshMonthlyFinance')?.addEventListener('click', loadMonthlyFinanceReport);
 
@@ -857,7 +1005,7 @@
       if (panel === 'teachers') { loadTeachers(); loadTeacherAccounts(); }
       if (panel === 'academic') loadClasses();
       if (panel === 'overview') loadManagerMetrics();
-      if (panel === 'finance') loadFinanceDashboard();
+      if (panel === 'finance') { loadFinanceDashboard(); loadFinanceActionOptions(); }
       if (panel === 'reports') loadMonthlyFinanceReport();
       if (panel === 'receipts') { loadReceiptStudents(); loadReceipts(); }
     });
