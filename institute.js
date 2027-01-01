@@ -746,26 +746,107 @@
       status.textContent = 'تحقق من المدرس والمبلغ ومرجع Mastercard وتأكيد التحقق عند الدفع بالبطاقة.';
       return;
     }
-    if (!confirm('تأكيد صرف ' + formatIQD(amount) + ' للمدرس المحدد؟')) return;
+    if (!confirm('إنشاء وصل مسودة بمبلغ ' + formatIQD(amount) + '؟ لن يُسجّل الصرف أو يُخصم من المستحقات الآن.')) return;
     button.disabled = true;
-    const { data, error } = await db.rpc('institute_pay_teacher', {
+    status.textContent = 'جارٍ إنشاء وصل المسودة...';
+    const { data, error } = await db.rpc('institute_prepare_teacher_payout_v2', {
       p_teacher_id: teacherId, p_amount_iqd: amount, p_payment_method: method,
       p_external_reference: method === 'mastercard' ? reference : null,
       p_notes: notes || null, p_mastercard_verified: method === 'mastercard' ? verified : false
     });
     if (error || !data?.length) {
-      console.error('Teacher payout failed', error);
-      status.textContent = 'تعذر تسجيل الصرف. قد يتجاوز المبلغ مستحقات المدرس أو رصيد الصندوق المتاح.';
+      console.error('Teacher payout voucher preparation failed', error);
+      status.textContent = 'تعذر إنشاء الوصل. تأكد من تجهيز إجراء المسودات في قاعدة البيانات؛ لم يُسجّل أي صرف.';
     } else {
-      status.textContent = 'تم تسجيل الصرف وتخصيص ' + formatIQD(data[0].allocated_iqd) + ' من مستحقات المدرس.';
+      const voucher = data[0];
+      status.textContent = 'تم إنشاء وصل مسودة رقم ' + voucher.voucher_number + '. اطبعه وخذ توقيع المدرس قبل تأكيد الاستلام.';
       const teacherName = document.getElementById('payoutTeacher').selectedOptions[0]?.textContent || '—';
-      printFinanceVoucher({title:'وصل صرف مستحقات مدرس',reference:String(data[0].payout_id || '').slice(0,8),personLabel:'اسم المدرس',person:teacherName,amount,method,date:new Date().toLocaleString('ar-IQ'),details:[{label:'المبلغ المخصص من المستحقات',value:formatIQD(data[0].allocated_iqd)}],notes});
+      printTeacherPayoutVoucher({voucherNumber:voucher.voucher_number,teacherName,amount,method,reference,notes,draft:true});
       event.target.reset();
       bindFinancePaymentMethod('payoutMethod','payoutReferenceWrap','payoutVerifyWrap','payoutReference','payoutVerified');
-      await loadFinanceDashboard();
+      await loadTeacherPayoutVouchers();
     }
     button.disabled = false;
   });
+
+  function printTeacherPayoutVoucher({voucherNumber,teacherName,amount,method,reference,notes,draft=false,reprint=false}) {
+    const area = document.getElementById('financePrintArea');
+    if (!area) return;
+    area.innerHTML = '<article class="finance-voucher-paper"><header><h2>معهد جيل المستقبل</h2><p>GEEL AL-MUSTAQBAL INSTITUTE</p></header><h3>وصل استلام مستحقات مدرس</h3><div class="receipt-number">رقم الوصل: ' + escapeHtml(voucherNumber) + '</div><p><b>اسم المدرس:</b> ' + escapeHtml(teacherName) + '</p><p><b>المبلغ:</b> ' + escapeHtml(formatIQD(amount)) + '</p><p><b>طريقة الدفع:</b> ' + (method === 'cash' ? 'نقداً' : 'Mastercard') + '</p>' + (reference ? '<p><b>مرجع العملية:</b> ' + escapeHtml(reference) + '</p>' : '') + '<p><b>التاريخ الفعلي للاستلام:</b> __________________</p>' + (notes ? '<p><b>ملاحظات:</b> ' + escapeHtml(notes) + '</p>' : '') + '<p>أقرّ أنا المدرس المذكور أعلاه باستلام المبلغ كاملاً.</p><div class="receipt-signatures"><span>توقيع المدرس المستلم</span><span>توقيع الإدارة وختم المعهد</span></div><p><b>الحالة:</b> ' + (draft ? 'مسودة — غير مسدد حتى تأكيد الإدارة بعد استلام التوقيع' : 'وصل') + (reprint ? ' · نسخة إعادة طباعة' : '') + '</p><small>يُحتفظ بالوصل الموقع ضمن سجلات المعهد.</small></article>';
+    area.classList.remove('hidden');
+    document.body.classList.add('finance-voucher-printing');
+    window.print();
+    document.body.classList.remove('finance-voucher-printing');
+    area.classList.add('hidden');
+  }
+
+  async function loadTeacherPayoutVouchers() {
+    const target = document.getElementById('teacherPayoutVoucherList');
+    if (!db || !target) return;
+    target.innerHTML = '<b>جارٍ تحميل وصولات الصرف...</b>';
+    const { data, error } = await db.rpc('institute_list_manager_teacher_payout_vouchers_v2', {
+      p_status: 'all', p_limit: 200
+    });
+    if (error) {
+      console.error('Teacher payout voucher list failed', error);
+      target.innerHTML = '<b>تعذر تحميل الوصولات. قد لا تكون إجراءات الوصل قد جُهزت بعد.</b>';
+      return;
+    }
+    if (!data?.length) {
+      target.innerHTML = '<b>لا توجد وصولات صرف حتى الآن.</b>';
+      return;
+    }
+    target.innerHTML = data.map(row => {
+      const pending = row.status === 'awaiting_teacher_signature';
+      const method = row.payment_method === 'cash' ? 'نقداً' : 'Mastercard';
+      const actions = pending
+        ? '<label>تاريخ الاستلام الفعلي<input type="date" data-voucher-date="' + escapeHtml(row.voucher_id) + '" value="' + new Date().toISOString().slice(0,10) + '"></label><label><input type="checkbox" data-voucher-signed="' + escapeHtml(row.voucher_id) + '"> أؤكد أنني استلمت الوصل الورقي موقعاً من المدرس</label><button type="button" data-confirm-voucher="' + escapeHtml(row.voucher_id) + '">تأكيد التوقيع وتسجيل الصرف</button><button type="button" data-cancel-voucher="' + escapeHtml(row.voucher_id) + '">إلغاء المسودة</button>'
+        : '<p>' + (row.status === 'paid_acknowledged' ? 'تم تأكيد الاستلام والتسجيل المالي' : 'مسودة ملغاة') + '</p>';
+      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>وصل رقم ' + escapeHtml(row.voucher_number) + '</h3><p>' + escapeHtml(row.teacher_name) + ' · ' + escapeHtml(formatIQD(row.amount_iqd)) + '</p></div><span class="manager-tag">' + (pending ? 'بانتظار التوقيع' : row.status === 'paid_acknowledged' ? 'مؤكد ومدفوع' : 'ملغى') + '</span></div><p>' + method + ' · ' + escapeHtml(new Date(row.created_at).toLocaleString('ar-IQ')) + '</p><button type="button" data-print-voucher="' + escapeHtml(row.voucher_id) + '">طباعة / إعادة طباعة الوصل</button>' + actions + '</article>';
+    }).join('');
+    target.querySelectorAll('[data-print-voucher]').forEach(button => button.addEventListener('click', () => {
+      const row = data.find(item => item.voucher_id === button.dataset.printVoucher);
+      if (row) printTeacherPayoutVoucher({voucherNumber:row.voucher_number,teacherName:row.teacher_name,amount:row.amount_iqd,method:row.payment_method,reference:row.external_reference,notes:row.notes,draft:row.status==='awaiting_teacher_signature',reprint:true});
+    }));
+    target.querySelectorAll('[data-confirm-voucher]').forEach(button => button.addEventListener('click', async () => {
+      const id = button.dataset.confirmVoucher;
+      const dateValue = target.querySelector('[data-voucher-date="' + id + '"]')?.value;
+      const signed = target.querySelector('[data-voucher-signed="' + id + '"]')?.checked === true;
+      if (!dateValue || !signed) { alert('لا يمكن تأكيد الصرف قبل إدخال تاريخ الاستلام وتأكيد وجود توقيع المدرس على الوصل الورقي.'); return; }
+      if (!confirm('تأكيد استلام المدرس للمبلغ وتسجيل الصرف نهائياً؟')) return;
+      button.disabled = true;
+      const { error: confirmError } = await db.rpc('institute_confirm_teacher_payout_v2', {
+        p_voucher_id:id, p_teacher_receipt_date:new Date(dateValue + 'T12:00:00').toISOString(),
+        p_teacher_signed:true
+      });
+      if (confirmError) {
+        console.error('Teacher payout confirmation failed', confirmError);
+        alert('تعذر تأكيد الصرف. تحقق من التوقيع والرصيد المتاح؛ لم يتم تأكيد العملية.');
+      } else {
+        await loadTeacherPayoutVouchers();
+        await loadFinanceDashboard();
+      }
+      button.disabled = false;
+    }));
+    target.querySelectorAll('[data-cancel-voucher]').forEach(button => button.addEventListener('click', async () => {
+      const reason = prompt('اكتب سبب إلغاء وصل المسودة (5 أحرف على الأقل):');
+      if (!reason || reason.trim().length < 5) return;
+      if (!confirm('إلغاء وصل المسودة رقم ' + button.dataset.cancelVoucher + '؟')) return;
+      button.disabled = true;
+      const { error: cancelError } = await db.rpc('institute_cancel_teacher_payout_voucher_v2', {
+        p_voucher_id:button.dataset.cancelVoucher, p_reason:reason.trim()
+      });
+      if (cancelError) {
+        console.error('Teacher payout voucher cancellation failed', cancelError);
+        alert('تعذر إلغاء المسودة.');
+      } else {
+        await loadTeacherPayoutVouchers();
+      }
+      button.disabled = false;
+    }));
+  }
+
+  document.getElementById('refreshTeacherPayoutVouchers')?.addEventListener('click', loadTeacherPayoutVouchers);
 
   document.getElementById('expenseForm')?.addEventListener('submit', async event => {
     event.preventDefault();
@@ -1227,7 +1308,7 @@
       if (panel === 'assessments') loadManagerAssessments();
       if (panel === 'overview') loadManagerMetrics();
       if (panel === 'alerts') loadGuardianLinks();
-      if (panel === 'finance') { loadFinanceDashboard(); loadFinanceActionOptions(); }
+      if (panel === 'finance') { loadFinanceDashboard(); loadFinanceActionOptions(); loadTeacherPayoutVouchers(); }
       if (panel === 'expenses') { loadPayrollData(); loadExpenseHistory(); }
       if (panel === 'reports') loadMonthlyFinanceReport();
       if (panel === 'receipts') { loadReceiptStudents(); loadReceipts(); }
