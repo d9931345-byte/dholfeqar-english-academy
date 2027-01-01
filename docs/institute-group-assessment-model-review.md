@@ -15,7 +15,8 @@ Assessments are group/class subject events, not records attached to one student'
 3. `institute_assessment_attendance_v2`: separate attendance record for the actual exam sitting (unmarked, present, absent, excused), marked by the manager/assigned teacher. Exam attendance is not inferred from a lesson attendance record and is not the same as the academic result.
 4. `institute_assessment_results_v2`: one result per assessment/student. States: pending, graded, absent, excused. Score is present only for graded; 0 is a valid graded score and must not be confused with absent. Paper exam grades are entered after the teacher marks the paper.
 5. `institute_assessment_result_audit_v2`: append-only old/new state and score, actor, reason, timestamp. Corrections and status changes append audit and update result atomically.
-6. No hard deletes. Draft edits are allowed only to the creator/assigned teacher or manager; publication freezes the roster. Manager cancellation requires a reason and retains results/audit.
+6. Teacher gradebook reads expose only the teacher's own assessment and frozen roster; manager-only result-audit reads are bounded to one assessment. Exam-attendance marking is limited to the assigned teacher/manager and every correction is audited.
+7. No hard deletes. Draft edits are allowed only to the creator/assigned teacher or manager; publication freezes the roster. Manager cancellation requires a reason and retains results/audit.
 
 ## Authorization
 
@@ -43,7 +44,7 @@ Assessments are group/class subject events, not records attached to one student'
 - Snapshot contains only approved active student memberships with matching class and subject assignment valid on assessment date.
 - Concurrent publication is idempotent and cannot create duplicate roster, attendance, or result rows.
 - Student/guardian read RPCs never expose draft, unpublished, manager-only feedback, or another student's result.
-- Teacher A cannot read or grade Teacher B's assessment.
+- Teacher A cannot read or grade Teacher B's assessment; teacher gradebook reader returns only the requested assessment when the caller is its assigned teacher or manager.
 - Transfer after publication does not rewrite the frozen roster or silently transfer grading authority.
 - Daily and monthly paper assessment creation, teacher-only grade entry for assigned classes/subjects, score lower/upper bounds, exam attendance, absent/excused transitions, close/cancel, duplicate requests, correction races, and audit append-only behavior are covered by pgTAP/integration tests.
 
