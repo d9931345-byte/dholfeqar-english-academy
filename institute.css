@@ -188,3 +188,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* Finance payout vouchers */
 .finance-voucher-paper{direction:rtl;max-width:760px;margin:0 auto;padding:28px;color:#172b43;background:#fff;font-family:Arial,sans-serif;line-height:1.9;border:1px solid #d9e0e6}.finance-voucher-paper header{text-align:center;border-bottom:2px solid #b79a5b;padding-bottom:12px;margin-bottom:18px}.finance-voucher-paper h2{margin:0;color:#102746}.finance-voucher-paper h3{text-align:center;margin:18px 0}.finance-voucher-paper .receipt-number{padding:8px 12px;background:#f4f6f8;border-radius:8px;margin:12px 0}.finance-voucher-paper p{margin:8px 0}.finance-voucher-paper small{display:block;text-align:center;margin-top:18px}
 @media print{body.finance-voucher-printing *{visibility:hidden!important}body.finance-voucher-printing #financePrintArea,body.finance-voucher-printing #financePrintArea *{visibility:visible!important}body.finance-voucher-printing #financePrintArea{display:block!important;position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}.finance-voucher-paper{border:0!important;max-width:none!important;padding:12mm!important}}
+
+
+/* Manager gradebook tables — horizontal scrolling on narrow screens */
+.table-scroll{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#fff}
+.table-scroll table{width:100%;min-width:760px;border-collapse:collapse;direction:rtl;text-align:right}
+.table-scroll th,.table-scroll td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6}
+.table-scroll th{background:#f3f7f8;color:var(--navy);font-weight:800;white-space:nowrap}
+.table-scroll td{color:var(--ink);font-size:13px}
+.table-scroll tbody tr:last-child td{border-bottom:0}
+.table-scroll tbody tr:hover{background:#fafcfd}
+@media(max-width:760px){.table-scroll{margin-inline:-2px;width:calc(100% + 4px)}.table-scroll th,.table-scroll td{padding:9px 10px}}
