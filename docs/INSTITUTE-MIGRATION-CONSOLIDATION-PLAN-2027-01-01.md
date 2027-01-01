@@ -73,3 +73,10 @@ This report documents source collisions and dependency ordering only. It does no
 ## Finance options RPC — authoritative definition
 
 The manager UI consumes student, teacher and employee option rows. `institute-manager-finance-options-employees-v2-review.sql` is the authoritative definition because it includes all three option types. The older duplicate definition in `institute-manager-finance-read-v2-review.sql` returned only students and teachers and could silently overwrite the employee-capable version depending on assembly order. That duplicate function definition and its ACL statements have been removed from the finance-read fragment; finance dashboard and monthly report functions remain there. Consolidation must include exactly one `institute_list_manager_finance_options_v2()` definition, the employee-capable version.
+
+
+## Duplicate approval and timetable lifecycle definitions
+
+- `institute_approve_student_application` was defined both in the foundation and the focused student-approval RPC review. Retain the focused `institute-student-approval-rpc-review.sql` definition as the single approval implementation; remove the duplicate definition and ACL statements from the foundation fragment. Keep `institute_reject_student_application` and `institute_ensure_teacher_membership` in the foundation.
+- `institute_update_group_session_v2` and `institute_cancel_group_session_v2` were defined both in the timetable lifecycle and timetable audit fragments. The lifecycle-only versions updated/cancelled sessions without writing the audit record. Retain only the audit-aware definitions from `institute-group-timetable-audit-v2-review.sql`, which record the change in the same transaction; remove the older duplicate implementations from the lifecycle fragment.
+- The consolidation order must include the base timetable table first, then the audit-aware lifecycle implementation. Never allow a later non-audited definition to overwrite it.
