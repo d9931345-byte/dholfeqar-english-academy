@@ -534,12 +534,114 @@ end;
 $function$;
 
 
+
+-- Verified guardian result reader. A guardian sees only currently verified links
+-- for approved memberships in the same academic year; private feedback is hidden.
+create function public.institute_list_guardian_group_results_v2(
+  p_student_membership_id uuid,p_from date,p_to date
+)
+returns table (
+  assessment_id uuid,class_name text,subject_name text,teacher_name text,
+  title text,assessment_type text,assessment_date date,max_score numeric,
+  result_status text,score numeric,teacher_feedback text,feedback_visibility text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare v_actor uuid := (select auth.uid());
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  if p_student_membership_id is null or p_from is null or p_to is null
+     or p_to<p_from or p_to>p_from+92 then
+    raise exception 'Student and a valid date range of no more than 93 days are required' using errcode='22023';
+  end if;
+  if not exists (
+    select 1
+      from public.institute_guardian_student_links l
+      join public.institute_memberships gm on gm.id=l.guardian_membership_id
+      join public.institute_memberships sm on sm.id=l.student_membership_id
+     where l.student_membership_id=p_student_membership_id
+       and l.status='verified' and l.valid_to is null
+       and gm.user_id=v_actor and gm.membership_type='guardian' and gm.status='approved'
+       and sm.membership_type='student' and sm.status='approved'
+       and gm.academic_year=sm.academic_year
+  ) then
+    raise exception 'No verified guardian access for this student' using errcode='42501';
+  end if;
+  return query
+  select a.id,c.class_name,s.subject_name,t.full_name,a.title,a.assessment_type,
+         a.assessment_date,a.max_score,r.result_status,r.score,
+         case when r.feedback_visibility='student_and_guardian' then r.teacher_feedback else null end,
+         r.feedback_visibility
+    from public.institute_assessments_v2 a
+    join public.institute_assessment_roster_v2 ro on ro.assessment_id=a.id
+    join public.institute_assessment_results_v2 r
+      on r.assessment_id=ro.assessment_id and r.student_membership_id=ro.student_membership_id
+    join public.institute_classes c on c.id=a.class_id
+    join public.institute_subjects s on s.id=a.subject_id
+    join public.institute_teachers t on t.id=a.teacher_id
+   where ro.student_membership_id=p_student_membership_id
+     and a.status in ('published','closed') and a.assessment_date between p_from and p_to
+   order by a.assessment_date desc,a.created_at desc;
+end;
+$function$;
+
+-- Manager-wide assessment reader, bounded to one assessment and its frozen roster.
+create function public.institute_list_manager_group_results_v2(p_assessment_id uuid)
+returns table (
+  assessment_id uuid,assessment_title text,assessment_type text,assessment_date date,
+  max_score numeric,assessment_status text,class_name text,subject_name text,
+  teacher_name text,student_membership_id uuid,student_name text,
+  result_status text,score numeric,teacher_feedback text,feedback_visibility text,
+  exam_attendance text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not (select public.is_institute_admin()) then
+    raise exception 'Only institute manager may view all group results' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.institute_assessments_v2 where id=p_assessment_id) then
+    raise exception 'Assessment not found';
+  end if;
+  return query
+  select a.id,a.title,a.assessment_type,a.assessment_date,a.max_score,a.status,
+         c.class_name,s.subject_name,t.full_name,ro.student_membership_id,
+         ap.student_name,r.result_status,r.score,r.teacher_feedback,r.feedback_visibility,
+         att.attendance_status
+    from public.institute_assessments_v2 a
+    join public.institute_classes c on c.id=a.class_id
+    join public.institute_subjects s on s.id=a.subject_id
+    join public.institute_teachers t on t.id=a.teacher_id
+    join public.institute_assessment_roster_v2 ro on ro.assessment_id=a.id
+    join public.institute_memberships m on m.id=ro.student_membership_id
+    join public.institute_applications ap on ap.id=m.application_id
+    join public.institute_assessment_results_v2 r
+      on r.assessment_id=ro.assessment_id and r.student_membership_id=ro.student_membership_id
+    left join public.institute_assessment_attendance_v2 att
+      on att.assessment_id=ro.assessment_id and att.student_membership_id=ro.student_membership_id
+   where a.id=p_assessment_id
+   order by ap.student_name;
+end;
+$function$;
+
+
 revoke all on function public.institute_mark_group_exam_attendance_v2(uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.institute_mark_group_exam_attendance_v2(uuid,uuid,text,text) to authenticated;
 revoke all on function public.institute_list_teacher_group_results_v2(uuid) from public,anon,authenticated;
 grant execute on function public.institute_list_teacher_group_results_v2(uuid) to authenticated;
 revoke all on function public.institute_list_group_result_audit_v2(uuid) from public,anon,authenticated;
 grant execute on function public.institute_list_group_result_audit_v2(uuid) to authenticated;
+
+revoke all on function public.institute_list_guardian_group_results_v2(uuid,date,date) from public,anon,authenticated;
+grant execute on function public.institute_list_guardian_group_results_v2(uuid,date,date) to authenticated;
+revoke all on function public.institute_list_manager_group_results_v2(uuid) from public,anon,authenticated;
+grant execute on function public.institute_list_manager_group_results_v2(uuid) to authenticated;
 
 -- No direct table privileges; all reads and writes must use narrowly scoped RPCs.
 revoke all on function public.institute_save_group_assessment_v2(uuid,text,uuid,uuid,uuid,text,text,date,numeric,text,text,text) from public,anon,authenticated;
@@ -560,15 +662,15 @@ grant execute on function public.institute_list_my_group_assessments_v2(date,dat
 -- * Teacher gradebook reader and manager-only result-audit reader drafts now exist.
 -- * Teacher grade entry is limited to the assessment teacher identity and frozen roster;
 --   daily_exam and monthly_exam are supported types, with paper_in_person as default.
--- * Add guardian result reader with current verified-link checks and identical
---   feedback privacy filtering; no guardian can call the student-only reader.
--- * Add manager/teacher result list and manager-only audit reader.
+-- * Guardian and manager result readers now exist as scoped RPC drafts.
 -- * Keep exam attendance and academic result independent; attendance is not
 --   automatically converted to a score or lesson attendance status.
 -- * Confirm publication snapshot is non-empty and idempotent under concurrency.
 -- * Validate teacher assignment eligibility against current class roster policy.
 -- * Test lifecycle races, status transitions, score bounds, teacher transfer,
 --   teacher deactivation, privacy, and audit append-only behavior in isolation.
+-- * Teacher access is revoked when the teacher account or teacher record is deactivated;
+--   historical gradebook ownership remains frozen in the assessment teacher_id.
 -- * Review SECURITY DEFINER ownership, fixed search_path, ACLs, and helper
 --   invocation model in one consolidated migration.
 rollback;
