@@ -195,3 +195,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Confirmed by static source inspection that the existing legacy teacher payout, expense, and payroll payment RPCs already use the same key.
 - [ ] Preserve the lock in the consolidated migration and every future outflow/reversal writer; verify concurrent payout/expense/payroll contention in the deferred comprehensive test phase.
 - SQL remains review-only; no production execution, merge, deployment, or tests were performed.
+
+
+### Signed teacher payout manager UI — 2027-01-01
+
+- [x] Replaced the old post-then-print payout form with a draft-voucher prepare call; draft creation does not create a payout or cash-ledger movement.
+- [x] Added voucher list, reprint, cancel-with-reason, and signed-confirmation UI. Confirmation requires a date and manager attestation that the paper voucher is signed.
+- [x] Manager totals refresh only after the signed-confirmation RPC succeeds; the payout form no longer invokes the legacy immediate-post RPC.
+- [ ] Reconcile SQL column names and migration dependencies; verify printer layout, reprint semantics, and actual receipt-date handling.
+- [ ] Run security and concurrent finance tests in the deferred comprehensive test phase.
+- Branch-only UI integration; review SQL is not deployed and no production behavior is active.
