@@ -144,6 +144,58 @@ revoke all on function public.institute_list_student_notes_v2(uuid)
 grant execute on function public.institute_list_student_notes_v2(uuid)
   to authenticated;
 
+
+-- Manager-only append-only audit reader. It returns audit fields only and never
+-- grants direct table access. A NULL note id lists the latest audit events.
+create or replace function public.institute_list_teacher_note_audit_v2(
+  p_note_id uuid default null,
+  p_limit integer default 100
+)
+returns table (
+  audit_id uuid,
+  note_id uuid,
+  actor_user_id uuid,
+  action text,
+  old_text text,
+  new_text text,
+  old_visibility text,
+  new_visibility text,
+  reason text,
+  changed_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := (select auth.uid());
+begin
+  if v_actor is null or not (select public.is_institute_admin()) then
+    raise exception 'Only institute manager may view teacher-note audit'
+      using errcode = '42501';
+  end if;
+  if p_limit is null or p_limit < 1 or p_limit > 500 then
+    raise exception 'Audit limit must be between 1 and 500'
+      using errcode = '22023';
+  end if;
+
+  return query
+  select a.id, a.note_id, a.actor_user_id, a.action,
+         a.old_text, a.new_text, a.old_visibility, a.new_visibility,
+         a.reason, a.changed_at
+    from public.institute_teacher_note_audit_v2 a
+   where p_note_id is null or a.note_id = p_note_id
+   order by a.changed_at desc, a.id desc
+   limit p_limit;
+end;
+$function$;
+
+revoke all on function public.institute_list_teacher_note_audit_v2(uuid,integer)
+  from public,anon;
+grant execute on function public.institute_list_teacher_note_audit_v2(uuid,integer)
+  to authenticated;
+
 -- The save-note RPC must be updated to append created/updated audit rows.
 -- This read RPC intentionally returns no private manager_only notes to students
 -- or guardians; managers can see both. Teacher-private read is not yet exposed.
