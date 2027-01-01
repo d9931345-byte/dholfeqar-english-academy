@@ -76,3 +76,28 @@ Create distinct test identities for manager, two students, two teachers, two gua
 ## Execution gate
 
 Implement pgTAP or equivalent and run successfully in an isolated test environment before production migration review. No test is marked passed by this document.
+
+
+## Canonical membership SQL review additions
+
+The new review artifact
+`docs/sql/institute-canonical-membership-table-review.sql` must be tested
+for these additional cases in the isolated database:
+
+11. A student membership with no application_id is rejected.
+12. A teacher membership with no teacher_id is rejected.
+13. Guardian and employee memberships cannot carry application_id or teacher_id.
+14. A second membership for the same application is rejected.
+15. A second teacher membership for the same teacher and academic year is rejected.
+16. A teacher can have a membership in a later academic year without violating
+    the teacher/year uniqueness rule.
+17. Authenticated users cannot INSERT, UPDATE, or DELETE membership rows directly.
+18. The user's own membership SELECT works, but another user's membership is
+    hidden; manager SELECT can read all.
+19. Every non-approved status requires null approval metadata; approved rows
+    require both approved_by and approved_at.
+20. The student approval RPC inserts an approved student membership using the
+    exact proposed schema and rolls back the application update if insertion fails.
+
+The review SQL ends in ROLLBACK and is not itself a passed test. No test has
+been run against production.
