@@ -171,8 +171,10 @@
       const classOpts = matching.map(c => '<option value="' + escapeHtml(c.id) + '" ' + (cur.classId === c.id ? 'selected' : '') + '>' + escapeHtml(c.class_name) + ' — ' + c.capacity + '</option>').join('');
       const subjectHtml = choices.map(choice => {
         const subject = (su.data || []).find(s => s.stage === row.stage && s.subject_name === choice.subject);
-        const selected = subject ? cur.subjectRows.find(x => x.subject_id === subject.id)?.teacher_id : '';
-        const teacherOpts = (tr.data || []).filter(t => t.is_active && t.subject === choice.subject).map(t => '<option value="' + escapeHtml(t.id) + '" ' + (selected === t.id ? 'selected' : '') + '>' + escapeHtml(t.full_name) + '</option>').join('');
+        const currentTeacher = subject ? cur.subjectRows.find(x => x.subject_id === subject.id)?.teacher_id : '';
+        const preferredTeacher = choice.preferred_teacher?.id || choice.preferred_teachers?.[0]?.id || '';
+        const selected = currentTeacher || preferredTeacher;
+        const teacherOpts = (tr.data || []).filter(t => t.is_active && t.subject === choice.subject).map(t => '<option value="' + escapeHtml(t.id) + '" ' + (selected === t.id ? 'selected' : '') + '>' + escapeHtml(t.full_name) + (preferredTeacher === t.id && !currentTeacher ? ' — اختيار الطالب' : '') + '</option>').join('');
         return '<label class="allocation-subject"><span>' + escapeHtml(choice.subject) + '</span><select data-subject-id="' + escapeHtml(subject?.id || '') + '" required><option value="">اختر المدرس</option>' + teacherOpts + '</select></label>';
       }).join('');
       const historyHtml = cur.historyError
