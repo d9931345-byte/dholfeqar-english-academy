@@ -165,7 +165,7 @@
     allocationTarget.innerHTML = ready.map(row => {
       const m = membershipMap.get(row.id), cur = currentMap.get(row.id);
       const choices = Array.isArray(row.subject_choices) ? row.subject_choices : [];
-      const matching = (cl.data || []).filter(c => c.status === 'active' && c.academic_year === m.academic_year && c.stage === row.stage && c.gender === row.gender);
+      const matching = (cl.data || []).filter(c => c.status === 'active' && c.academic_year === m.academic_year && c.stage === row.stage && c.gender === row.gender && c.branch === (row.branch || null));
       const classOpts = matching.map(c => '<option value="' + escapeHtml(c.id) + '" ' + (cur.classId === c.id ? 'selected' : '') + '>' + escapeHtml(c.class_name) + ' — ' + c.capacity + '</option>').join('');
       const subjectHtml = choices.map(choice => {
         const subject = (su.data || []).find(s => s.stage === row.stage && s.subject_name === choice.subject);
@@ -407,7 +407,7 @@
     if (!target || !db) return;
     target.innerHTML = '<div class="manager-empty"><b>جارٍ تحميل الشعب الفعلية...</b></div>';
     const { data, error } = await db.from('institute_classes')
-      .select('id,academic_year,stage,gender,class_name,capacity,status,created_at')
+      .select('id,academic_year,stage,gender,branch,class_name,capacity,status,created_at')
       .order('academic_year', { ascending: false }).order('stage').order('gender').order('class_name');
     if (error) {
       console.error('Institute classes load failed', error);
@@ -429,7 +429,7 @@
       const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
       const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
       return `<article class="manager-application-card">
-        <div class="manager-panel-heading"><div><h3>شعبة ${escapeHtml(row.class_name)}</h3><p>${stage} · ${gender} · ${escapeHtml(row.academic_year)}</p></div><span class="manager-tag">${row.status === 'active' ? 'نشطة' : row.status === 'inactive' ? 'متوقفة' : 'مؤرشفة'}</span></div>
+        <div class="manager-panel-heading"><div><h3>شعبة ${escapeHtml(row.class_name)}</h3><p>${stage} · ${gender} · ${row.branch === 'scientific' ? 'علمي' : row.branch === 'literary' ? 'أدبي' : 'بلا فرع'} · ${escapeHtml(row.academic_year)}</p></div><span class="manager-tag">${row.status === 'active' ? 'نشطة' : row.status === 'inactive' ? 'متوقفة' : 'مؤرشفة'}</span></div>
         <p><b>الطلاب الحاليون:</b> ${count === null ? 'تعذر تحميل العدد' : count + ' / ' + row.capacity}</p>
         <div class="application-review-actions">
           <button type="button" data-class-capacity="${escapeHtml(row.id)}">تعديل السعة</button>
@@ -466,23 +466,37 @@
     }));
   }
 
+  const classStageControl = document.getElementById('classStage');
+  const classBranchControl = document.getElementById('classBranch');
+  function syncClassBranchControl() {
+    if (!classStageControl || !classBranchControl) return;
+    const sixth = classStageControl.value === 'sixth_preparatory';
+    classBranchControl.disabled = !sixth;
+    classBranchControl.required = sixth;
+    if (!sixth) classBranchControl.value = '';
+  }
+  classStageControl?.addEventListener('change', syncClassBranchControl);
+  syncClassBranchControl();
+
   document.getElementById('classEditor')?.addEventListener('submit', async event => {
     event.preventDefault();
     if (!db) return;
     const academic_year = document.getElementById('classYear').value.trim();
     const stage = document.getElementById('classStage').value;
     const gender = document.getElementById('classGender').value;
+    const branchValue = document.getElementById('classBranch').value;
+    const branch = stage === 'sixth_preparatory' ? branchValue : null;
     const class_name = document.getElementById('className').value.trim();
     const capacity = Number(document.getElementById('classCapacity').value);
     const button = document.getElementById('saveClass');
-    if (!academic_year || !class_name || !Number.isInteger(capacity) || capacity < 1 || capacity > 60) {
+    if (!academic_year || !class_name || (stage === 'sixth_preparatory' && !branch) || !Number.isInteger(capacity) || capacity < 1 || capacity > 60) {
       alert('تحقق من السنة الدراسية واسم الشعبة والسعة (1–60).'); return;
     }
     button.disabled = true;
-    const { error } = await db.from('institute_classes').insert({ academic_year, stage, gender, class_name, capacity, status: 'active' });
+    const { error } = await db.from('institute_classes').insert({ academic_year, stage, gender, branch, class_name, capacity, status: 'active' });
     if (error) {
       console.error('Institute class creation failed', error);
-      alert(error.code === '23505' ? 'اسم هذه الشعبة موجود مسبقاً لهذه السنة والمرحلة والجنس.' : 'تعذر إنشاء الشعبة. تأكد من تفعيل جداول التنظيم الأكاديمي.');
+      alert(error.code === '23505' ? 'اسم هذه الشعبة موجود مسبقاً لهذه السنة والمرحلة والجنس والفرع.' : 'تعذر إنشاء الشعبة. تأكد من تفعيل جداول التنظيم الأكاديمي.');
       button.disabled = false; return;
     }
     event.target.reset();
