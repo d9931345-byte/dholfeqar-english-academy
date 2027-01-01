@@ -138,6 +138,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     access.classList.add("teacher-hidden");
     dashboard.classList.remove("teacher-hidden");
+    await loadTeacherRoster();
     return true;
   }
   const { data: current } = await db.auth.getSession();
