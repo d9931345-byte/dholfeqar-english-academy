@@ -139,3 +139,16 @@ The following findings were obtained from read-only catalog queries against the 
 - Inspect EXECUTE grants for each SECURITY DEFINER function and inspect all relevant function definitions, especially is_admin(), exam RPCs, quick-question RPCs, and notification/payment routines.
 - Inspect table-level grants and policies for any omitted academy tables and verify exposed views/materialized views and storage policies separately.
 - Add executable allow/deny tests using separate test identities before any teacher account is activated.
+
+
+### Follow-up: privileged RPC definitions and EXECUTE grants
+
+A second read-only catalog query inspected selected function bodies and ACLs:
+
+- is_admin() is SECURITY DEFINER, but its body only checks the caller's own profiles row for role = 'admin'. EXECUTE is granted to authenticated; this is consistent with the current academy admin check and does not grant admin status to an institute manager unless that identity also has academy admin role.
+- start_academy_exam(uuid), save_academy_exam_draft(uuid,jsonb), and submit_academy_exam(uuid,jsonb) are SECURITY DEFINER and executable by authenticated. start_academy_exam performs the student + approved + matching-stage checks before creating an attempt. Draft and submit functions then bind the attempt to auth.uid() and require an in-progress attempt. The main remaining identity risk is therefore the start function's profile check, not arbitrary attempt-id access.
+- review_payment_request(uuid,text) is SECURITY DEFINER and executable by authenticated, but explicitly calls is_admin() before processing. The caller must be an academy admin.
+- submit_quick_question_answer(...) is SECURITY DEFINER and executable by anon and authenticated (as well as owner). It is intentionally a public participation endpoint; authenticated users with student + approved profiles can additionally receive points. A teacher profile with those attributes could therefore accumulate academy student points.
+- The trigger notification helper routines inspected have EXECUTE restricted to postgres, not authenticated. They are trigger-side helpers rather than public RPC entry points.
+
+This follow-up strengthens the recommendation: keep teacher profiles out of the approved academy-student state unless a teacher is intentionally also an academy student and that dual access is explicitly authorized. No production change was made.
