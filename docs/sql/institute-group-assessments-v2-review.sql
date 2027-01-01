@@ -130,6 +130,14 @@ as $function$
       join public.institute_teachers t on t.id = a.teacher_id
       where a.user_id = p_actor and a.is_active and t.is_active
         and a.teacher_id = p_teacher_id
+        and exists (
+          select 1
+            from public.institute_memberships tm
+           where tm.user_id = p_actor
+             and tm.teacher_id = p_teacher_id
+             and tm.membership_type = 'teacher'
+             and tm.status = 'approved'
+        )
     );
 $function$;
 revoke all on function public.institute_assessment_actor_can_manage_v2(uuid,uuid)
