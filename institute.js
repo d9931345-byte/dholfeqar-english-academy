@@ -518,7 +518,7 @@
     if (!db || !target) return;
     target.innerHTML = '<b>جارٍ تحميل الوصولات...</b>';
     const { data, error } = await db.from('institute_receipts')
-      .select('id,receipt_number,membership_id,amount_iqd,payment_method,received_at,payer_name,external_reference,notes,application:institute_memberships(application:institute_applications(student_name))')
+      .select('id,receipt_number,membership_id,amount_iqd,payment_method,received_at,payer_name,external_reference,notes')
       .order('received_at', { ascending: false }).limit(200);
     if (error) {
       console.error('Receipt list load failed', error);
@@ -529,17 +529,32 @@
       target.innerHTML = '<b>لا توجد وصولات مسجلة حتى الآن.</b>';
       return;
     }
-    target.innerHTML = data.map(row => {
-      const membership = Array.isArray(row.application) ? row.application[0] : row.application;
-      const application = Array.isArray(membership?.application) ? membership.application[0] : membership?.application;
-      const student = application?.student_name || 'طالب';
+    const membershipIds = [...new Set(data.map(row => row.membership_id))];
+    const { data: memberships, error: membershipError } = await db.from('institute_memberships')
+      .select('id,application_id').in('id', membershipIds);
+    if (membershipError) {
+      console.error('Receipt membership names failed', membershipError);
+      target.innerHTML = '<b>تعذر تحميل أسماء أصحاب الوصولات.</b>';
+      return;
+    }
+    const applicationIds = [...new Set((memberships || []).map(row => row.application_id))];
+    const { data: applications, error: applicationError } = await db.from('institute_applications')
+      .select('id,student_name').in('id', applicationIds);
+    if (applicationError) {
+      console.error('Receipt application names failed', applicationError);
+      target.innerHTML = '<b>تعذر تحميل أسماء أصحاب الوصولات.</b>';
+      return;
+    }
+    const names = new Map((memberships || []).map(m => [m.id, (applications || []).find(a => a.id === m.application_id)?.student_name || 'طالب']));
+    const printable = data.map(row => ({...row, student_name: names.get(row.membership_id) || 'طالب'}));
+    target.innerHTML = printable.map(row => {
       const method = row.payment_method === 'cash' ? 'نقداً' : 'Mastercard';
       const date = new Date(row.received_at).toLocaleString('ar-IQ');
-      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>وصل رقم ' + escapeHtml(row.receipt_number) + '</h3><p>' + escapeHtml(student) + '</p></div><span class="manager-tag">' + method + '</span></div><p><b>المبلغ:</b> ' + escapeHtml(formatIQD(row.amount_iqd)) + ' · <b>التاريخ:</b> ' + escapeHtml(date) + '</p><button type="button" data-print-receipt="' + escapeHtml(row.id) + '">طباعة نسخة الوصل</button></article>';
+      return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>وصل رقم ' + escapeHtml(row.receipt_number) + '</h3><p>' + escapeHtml(row.student_name) + '</p></div><span class="manager-tag">' + method + '</span></div><p><b>المبلغ:</b> ' + escapeHtml(formatIQD(row.amount_iqd)) + ' · <b>التاريخ:</b> ' + escapeHtml(date) + '</p><button type="button" data-print-receipt="' + escapeHtml(row.id) + '">طباعة نسخة الوصل</button></article>';
     }).join('');
     target.querySelectorAll('[data-print-receipt]').forEach(button => button.addEventListener('click', () => {
-      const row = data.find(item => item.id === button.dataset.printReceipt);
-      if (row) printReceipt(row);
+      const row = printable.find(item => item.id === button.dataset.printReceipt);
+      if (row) printReceipt({...row, application: { application: { student_name: row.student_name } }});
     }));
   }
 
