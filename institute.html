@@ -8,11 +8,12 @@
   <title>GEEL AL-MUSTAQBAL INSTITUTE | لوحة الإدارة</title>
   <link rel="stylesheet" href="institute.css?v=10">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
   <main id="accessCheck" class="access-screen">
     <section class="access-card">
-      <div class="brand-mark">🏫</div>
+      <div class="brand-mark"><i data-lucide="graduation-cap"></i></div>
       <h1>معهد جيل المستقبل</h1>
       <p id="accessMessage">جارٍ التحقق من صلاحية الدخول...</p>
       <form id="managerLoginForm" class="manager-login-form hidden">
@@ -31,12 +32,12 @@
     <header class="topbar">
       <a class="back-link" href="index.html">← العودة إلى المنصة</a>
       <div class="brand-copy"><span>GEEL AL-MUSTAQBAL INSTITUTE</span><h1>معهد جيل المستقبل</h1></div>
-      <div class="private-label">🔒 لوحة مدير المعهد</div><button type="button" class="manager-logout" id="managerLogoutButton">تسجيل الخروج</button>
+      <div class="private-label"><i data-lucide="shield-check"></i><span>لوحة مدير المعهد</span></div><button type="button" class="manager-logout" id="managerLogoutButton">تسجيل الخروج</button>
     </header>
 
     <section class="welcome">
       <div><span class="eyebrow">INSTITUTE MANAGEMENT</span><h2>لوحة إدارة المعهد</h2><p>مركز موحد لمتابعة التسجيلات والطلاب والمدرسين والمواد والحسابات، مع فصل كامل عن بيانات الأكاديمية.</p></div>
-      <div class="welcome-icon" aria-hidden="true">✦</div>
+      <div class="welcome-icon" aria-hidden="true"><i data-lucide="sparkles"></i></div>
     </section>
 
     <section class="manager-notice">
@@ -69,11 +70,11 @@
         <section class="manager-panel" id="panel-overview">
           <div class="manager-panel-heading"><div><h2>نظرة عامة</h2><p>ملخص عمل المعهد ومؤشرات الإدارة.</p></div></div>
           <div class="manager-shortcuts">
-            <button data-open-panel="applications"><b>طلبات التسجيل</b><small>مراجعة الطلبات وقبولها أو رفضها</small></button>
-            <button data-open-panel="students"><b>ملفات الطلاب</b><small>البيانات الدراسية والشُعب والمواد</small></button>
-            <button data-open-panel="finance"><b>الحسابات</b><small>الأقساط والمقبوضات ومستحقات المدرسين</small></button>
-            <button data-open-panel="reports"><b>التقارير</b><small>ملخصات مالية وإدارية قابلة للطباعة</small></button>
-            <button data-open-panel="alerts"><b>تنبيهات متابعة الطلاب</b><small>الغياب المتكرر وانخفاض الدرجات وإشعار الطالب وولي الأمر</small></button>
+            <button data-open-panel="applications"><i data-lucide="clipboard-check" aria-hidden="true"></i><b>طلبات التسجيل</b><small>مراجعة الطلبات وقبولها أو رفضها</small></button>
+            <button data-open-panel="students"><i data-lucide="users-round" aria-hidden="true"></i><b>ملفات الطلاب</b><small>البيانات الدراسية والشُعب والمواد</small></button>
+            <button data-open-panel="finance"><i data-lucide="wallet-cards" aria-hidden="true"></i><b>الحسابات</b><small>الأقساط والمقبوضات ومستحقات المدرسين</small></button>
+            <button data-open-panel="reports"><i data-lucide="chart-column" aria-hidden="true"></i><b>التقارير</b><small>ملخصات مالية وإدارية قابلة للطباعة</small></button>
+            <button data-open-panel="alerts"><i data-lucide="bell" aria-hidden="true"></i><b>تنبيهات متابعة الطلاب</b><small>الغياب المتكرر وانخفاض الدرجات وإشعار الطالب وولي الأمر</small></button>
           </div>
         </section>
 
@@ -176,5 +177,6 @@
     <footer>DHOLFEQAR EDUCATIONAL PLATFORM · GEEL AL-MUSTAQBAL INSTITUTE</footer>
   </div>
   <script src="institute.js?v=18"></script>
+  <script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide?.createIcons)window.lucide.createIcons();});</script>
 </body>
 </html>
