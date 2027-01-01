@@ -279,3 +279,15 @@ grant execute on function public.institute_assign_student(uuid, uuid, jsonb)
 -- Before production use, test concurrent allocation to the same class and
 -- membership, malformed JSON, teacher inactivity, and stage/gender mismatch.
 -- RLS policies for student/teacher/guardian reads must be designed separately.
+
+
+-- Seed the institute subject catalogue for both approved stages.
+-- Safe to run repeatedly; existing subject rows are preserved.
+insert into public.institute_subjects (subject_name, stage, is_active)
+select subjects.subject_name, stages.stage, true
+from (values
+  ('اللغة الإنكليزية'), ('الرياضيات'), ('الفيزياء'), ('الكيمياء'),
+  ('الأحياء'), ('اللغة العربية'), ('التربية الإسلامية')
+) as subjects(subject_name)
+cross join (values ('sixth_preparatory'), ('third_intermediate')) as stages(stage)
+on conflict (subject_name, stage) do nothing;
