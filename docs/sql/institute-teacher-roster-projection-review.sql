@@ -129,9 +129,16 @@ as $function$
 declare
   v_membership_id uuid;
 begin
-  v_membership_id := coalesce(new.membership_id, old.membership_id);
-  perform public.institute_refresh_teacher_roster(v_membership_id);
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then
+    perform public.institute_refresh_teacher_roster(old.membership_id);
+    return old;
+  end if;
+
+  perform public.institute_refresh_teacher_roster(new.membership_id);
+  if tg_op = 'UPDATE' and old.membership_id is distinct from new.membership_id then
+    perform public.institute_refresh_teacher_roster(old.membership_id);
+  end if;
+  return new;
 end;
 $function$;
 
