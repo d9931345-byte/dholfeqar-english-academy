@@ -47,7 +47,7 @@ A student chooses the subjects they want to study and selects a preferred teache
 - The existing `institute_applications.subject_choices` must be validated and stored in a stable structured format. Each selected subject must identify a teacher preference by stable teacher ID, not only free-text teacher name.
 - The current proposed `institute_student_subjects` table is the source of truth for final, current subject-teacher assignments. A row is current when `valid_to IS NULL` and `status = 'active'`.
 - A teacher roster must be queried by the authenticated teacher's explicit account mapping to `institute_teachers.id`, joined to current assignments and approved memberships. Never accept a teacher ID supplied by the browser as proof of identity.
-- The teacher-account mapping table is not yet present in production and must be added with manager-only linking and RLS.
+- The production `institute_teacher_accounts` mapping table already exists. Its live columns are `id`, `teacher_id`, `user_id`, `is_active`, `created_by`, `created_at`, and `updated_at`; authenticated clients currently have SELECT only. The replacement review draft `docs/sql/institute-teacher-identity-roster-review.sql` reconciles this existing table, proposes one-active-mapping-per-user uniqueness, and adds a manager-only linking RPC. It remains unexecuted and must be tested, including mapping deactivation/relink behavior.
 - The teacher SELECT policy must restrict rows to assignments belonging to the authenticated mapped teacher. The policy must also ensure the linked membership is approved and active.
 - Students can read only their own approved membership and assignments. They cannot write final assignments.
 - Only the institute manager can approve applications, create final assignments, or reassign teachers.
@@ -71,7 +71,7 @@ A student chooses the subjects they want to study and selects a preferred teache
 
 - `institute_applications` exists in production and already has a `subject_choices` field.
 - `institute_teachers` exists in production.
-- `institute_memberships`, `institute_subjects`, `institute_classes`, `institute_class_assignments`, and `institute_student_subjects` are currently review-only proposed tables, not production tables.
+- `institute_memberships`, `institute_subjects`, `institute_classes`, `institute_class_assignments`, and `institute_student_subjects` are currently review-only proposed tables, not production tables. The existing academic-organization SQL is an older student-only membership draft and must be reconciled with the newer four-type canonical membership proposal before it can be used.
 - The existing review-only academic SQL contains a manager allocation RPC, but this does not yet implement the complete student-preference-to-approved-roster flow, teacher identity mapping, or teacher-scoped RLS.
 - The teacher dashboard is currently a visual prototype and is not connected to live student data.
 - Therefore automatic roster population is the approved product behavior, but it is not live yet.
