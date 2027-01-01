@@ -15,7 +15,7 @@
 <div class="parent-note" id="parentStatus" role="status" aria-live="polite">جارٍ التحقق من جلسة الدخول وروابط الأبناء المعتمدة...</div>
 <section class="parent-layout">
 <aside class="child-list"><h3>أبنائي المرتبطون</h3><div class="child-placeholder" id="parentChildrenStatus">جارٍ تحميل الأبناء...</div><div id="parentChildrenList"></div></aside>
-<div class="child-details"><h3 id="parentSelectedTitle">نتائج الطالب</h3><p class="parent-note" id="parentResultsStatus">اختر أحد الأبناء المرتبطين لعرض نتائجه المنشورة.</p><div id="parentResultsList"></div><h3 style="margin-top:22px">الحضور والغياب</h3><p class="parent-note" id="parentAttendanceStatus">اختر أحد الأبناء لعرض سجل الحضور.</p><div id="parentAttendanceList"></div><h3 style="margin-top:22px">ملاحظات المدرسين</h3><p class="parent-note" id="parentNotesStatus">تظهر الملاحظات التي سمح المدرس بمشاركتها مع ولي الأمر فقط.</p><div id="parentNotesList"></div></div>
+<div class="child-details"><h3 id="parentSelectedTitle">نتائج الطالب</h3><h3 style="margin-top:18px">الجدول الدراسي</h3><p class="parent-note" id="parentTimetableStatus">اختر أحد الأبناء لعرض جدوله.</p><div id="parentTimetableList"></div><p class="parent-note" id="parentResultsStatus">اختر أحد الأبناء المرتبطين لعرض نتائجه المنشورة.</p><div id="parentResultsList"></div><h3 style="margin-top:22px">الحضور والغياب</h3><p class="parent-note" id="parentAttendanceStatus">اختر أحد الأبناء لعرض سجل الحضور.</p><div id="parentAttendanceList"></div><h3 style="margin-top:22px">ملاحظات المدرسين</h3><p class="parent-note" id="parentNotesStatus">تظهر الملاحظات التي سمح المدرس بمشاركتها مع ولي الأمر فقط.</p><div id="parentNotesList"></div></div>
 </section>
 
 </main><footer>GEEL AL-MUSTAQBAL INSTITUTE · PARENT PORTAL</footer>
@@ -35,19 +35,25 @@ document.addEventListener("DOMContentLoaded",async()=>{
   status.textContent="تم العثور على "+children.length+" ابن/ابنة مرتبطين وموثقين.";
   childrenStatus.textContent="اختر الابن أو الابنة:";
   childrenList.innerHTML=children.map(c=>'<button type="button" data-child="'+esc(c.student_membership_id)+'" data-name="'+esc(c.student_name)+'" style="display:block;width:100%;text-align:right;margin-top:8px;padding:12px;border:1px solid #dce5ed;border-radius:10px;background:#f8fafc;color:#173b5d;font:inherit"><b>'+esc(c.student_name)+'</b><small style="display:block;color:#77869a;margin-top:4px">'+(c.stage==="sixth_preparatory"?"السادس الإعدادي":c.stage==="third_intermediate"?"الثالث المتوسط":"")+' · '+esc(c.academic_year)+'</small></button>').join("");
+  const timetableStatus=document.getElementById("parentTimetableStatus"),timetableList=document.getElementById("parentTimetableList");
   const attendanceStatus=document.getElementById("parentAttendanceStatus"),attendanceList=document.getElementById("parentAttendanceList"),notesStatus=document.getElementById("parentNotesStatus"),notesList=document.getElementById("parentNotesList");
   const localDate=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10);};
   async function loadResults(childId,childName){
     title.textContent="ملف: "+childName;
+    timetableStatus.textContent="جارٍ تحميل الجدول الدراسي...";timetableList.innerHTML="";
     resultsStatus.textContent="جارٍ تحميل النتائج المنشورة...";resultsList.innerHTML="";
     attendanceStatus.textContent="جارٍ تحميل سجل الحضور...";attendanceList.innerHTML="";
     notesStatus.textContent="جارٍ تحميل الملاحظات المسموح بعرضها...";notesList.innerHTML="";
     const now=new Date(),to=localDate(now),from=localDate(new Date(now.getTime()-92*86400000));
-    const [results,attendance,notes]=await Promise.all([
+    const [timetable,results,attendance,notes]=await Promise.all([
+      db.rpc("institute_list_timetable_v2",{p_from_date:from,p_to_date:localDate(new Date(now.getTime()+30*86400000)),p_class_id:null,p_student_membership_id:childId}),
       db.rpc("institute_list_guardian_group_results_v2",{p_student_membership_id:childId,p_from:from,p_to:to}),
       db.rpc("institute_list_group_attendance_v2",{p_from_date:from,p_to_date:to,p_class_id:null,p_student_membership_id:childId}),
       db.rpc("institute_list_student_notes_v2",{p_student_membership_id:childId})
     ]);
+    if(timetable.error){console.error("Guardian timetable load failed",timetable.error);timetableStatus.textContent="الجدول الدراسي غير متاح حالياً.";}
+    else if(!timetable.data?.length){timetableStatus.textContent="لا توجد محاضرات مجدولة لهذا الطالب ضمن الفترة المحددة.";}
+    else{timetableStatus.textContent="عدد المحاضرات: "+timetable.data.length;timetableList.innerHTML=timetable.data.map(row=>'<article class="parent-module" style="margin:8px 0"><b>'+esc(row.subject_name)+' · '+esc(row.class_name)+'</b><p>'+esc(row.session_date)+' · '+esc(row.teacher_name)+'</p><p>'+esc(row.starts_at?new Date(row.starts_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' – '+esc(row.ends_at?new Date(row.ends_at).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"}):"")+' · '+esc(row.room_label||"لم تحدد القاعة")+'</p></article>').join("");}
     if(results.error){console.error("Guardian results load failed",results.error);resultsStatus.textContent="نتائج الامتحانات غير متاحة حالياً.";}
     else if(!results.data?.length){resultsStatus.textContent="لا توجد نتائج منشورة خلال آخر 93 يوماً.";}
     else{resultsStatus.textContent="عدد النتائج المنشورة: "+results.data.length;resultsList.innerHTML=results.data.map(row=>{const state={pending:"بانتظار التصحيح",graded:"تم التصحيح",absent:"غائب",excused:"معذور"}[row.result_status]||row.result_status;const feedback=row.teacher_feedback?'<p>'+esc(row.teacher_feedback)+'</p>':'';return '<article class="parent-module" style="margin:10px 0"><b>'+esc(row.title)+'</b><p>'+esc(row.subject_name)+' · '+esc(row.class_name)+' · '+esc(row.assessment_date)+'</p><p>النتيجة: '+state+' · الدرجة: '+(row.score===null?"—":esc(row.score)+" / "+esc(row.max_score))+'</p>'+feedback+'</article>';}).join("");}
