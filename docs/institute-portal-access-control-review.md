@@ -87,3 +87,19 @@ All policies must use `TO authenticated` plus ownership/relationship predicates.
 - Auth `getUser()`: https://supabase.com/docs/reference/javascript/auth-getuser
 - User management and the warning against authorizing from editable user metadata: https://supabase.com/docs/guides/auth/managing-user-data
 - RLS ownership policies: https://supabase.com/docs/guides/database/postgres/row-level-security
+
+
+## Teacher identity must not inherit academy student access
+
+A teacher account must be a dedicated Auth identity, not a student's existing account reused for convenience. The current teacher login flow intentionally avoids changing `profiles.role`, because that constraint belongs to the academy and only allows its existing values. However, a teacher identity that also has `profiles.role = 'student'` may still satisfy academy policies that check student role and approval. A teacher mapping alone does not automatically revoke those academy permissions.
+
+Before enabling any real teacher account, audit every academy RLS policy and RPC that authorizes through `profiles.role = 'student'`, `approval_status`, active enrollments, or ownership. Verify the dedicated teacher identity has no academy enrollment and cannot access academy-only student content, exams, grades, payments, or other student records. Do not change academy policies as part of the institute migration without a separate impact review and explicit approval.
+
+If a dedicated teacher account still receives academy student access because of broad policies, stop the rollout and design an explicit cross-system exclusion or separate teacher identity mechanism. Do not solve this by changing `profiles.role` to `admin`, weakening RLS, or silently converting an existing student's account.
+
+Acceptance tests:
+1. A dedicated teacher Auth user can enter the institute teacher portal only with an active manager-created teacher mapping.
+2. The same teacher identity cannot read academy student-only courses, lessons, exam records, grades, or payment records unless separately and intentionally enrolled as an academy student.
+3. A normal academy student cannot enter the teacher portal without an active teacher mapping.
+4. Disabling the teacher mapping immediately blocks teacher roster and assignment reads, including an already signed-in session.
+5. No existing student account is converted or deprived of access by the institute rollout.
