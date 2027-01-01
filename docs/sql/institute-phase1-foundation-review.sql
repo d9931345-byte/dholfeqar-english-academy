@@ -16,12 +16,12 @@ begin;
 -- boundary too, not only in the browser. Preflight found zero existing rows
 -- in the inspected production table on 2027-01-01; recheck before any release.
 alter table public.institute_applications
-  add constraint institute_applications_student_name_four_parts_check
+  add constraint institute_applications_student_name_min_four_parts_check
   check (
-    array_length(regexp_split_to_array(btrim(student_name), E'\\s+'), 1) = 4
+    array_length(regexp_split_to_array(btrim(student_name), E'\\s+'), 1) >= 4
   ) not valid;
 alter table public.institute_applications
-  validate constraint institute_applications_student_name_four_parts_check;
+  validate constraint institute_applications_student_name_min_four_parts_check;
 
 create table public.institute_memberships (
   id uuid primary key default gen_random_uuid(),
