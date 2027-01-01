@@ -180,13 +180,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 
 - [x] Added `docs/institute-teacher-payout-acknowledgement-workflow-review.md` defining a two-stage workflow: prepare/print a uniquely numbered voucher, obtain the teacher's handwritten signature and actual receipt date, then manager-confirm and post the payout atomically.
 - [x] Specified that unsigned drafts do not reduce teacher balances or appear as paid; final confirmation alone creates payout allocations and the cash/Mastercard ledger outflow.
-- [ ] Replace the current post-then-print payout flow with draft, print/reprint, cancel/expire, and signed-confirmation RPCs plus UI integration.
+- [x] Replaced the immediate post-then-print flow with draft, print/reprint, cancel-with-reason, and signed-confirmation UI integration.
 - [ ] Reconcile voucher schema and payout table/account mapping columns before migration consolidation; run the listed transaction/security tests in the deferred comprehensive test phase.
-- Current code still posts the payout before printing; the signed acknowledgement workflow is a design specification only, not active behavior.
+- The manager UI integration is branch-only and depends on review-only SQL; it is not active in production.
 
 - [x] Added review-only `docs/sql/institute-teacher-payout-acknowledgement-v2-review.sql` with voucher draft, manager voucher list, cancellation, and signed-confirmation RPCs; only confirmation creates the payout, allocations, cash-ledger outflow, and audit event.
 - [ ] Resolve account-level concurrency locking shared with expenses/payroll and reconcile all writer RPCs before treating the balance check as safe.
-- [ ] Replace the manager UI's existing post-then-print handler with draft/print/confirm/cancel UI and ensure only confirmed payouts appear in teacher/manager paid totals.
+- [x] Replaced the manager UI handler with draft/print/confirm/cancel UI; only signed-confirmed payouts are posted.
 
 
 ### Teacher payout shared-ledger lock — 2027-01-01
@@ -205,3 +205,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Reconcile SQL column names and migration dependencies; verify printer layout, reprint semantics, and actual receipt-date handling.
 - [ ] Run security and concurrent finance tests in the deferred comprehensive test phase.
 - Branch-only UI integration; review SQL is not deployed and no production behavior is active.
+
+
+### Teacher payout voucher reprint correction — 2027-01-01
+
+- [x] Reprints now display the actual voucher state, including a clear cancelled/invalid label.
+- [x] Paid reprints display the recorded teacher receipt date.
+- [x] Cancelled reprints no longer contain an acknowledgement-of-receipt statement or signature fields.
+- [ ] Verify print output on the target printer during the deferred comprehensive test phase.
+- Branch-only UI correction; no SQL execution, merge, or deployment.
