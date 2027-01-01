@@ -123,3 +123,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Class creation now persists the branch value. Class listing includes the branch label, and student allocation only offers active classes matching the student's academic year, stage, gender, and branch.
 - This aligns the UI with the academic schema constraint that Sixth Preparatory classes require a branch and Third Intermediate classes must not have one.
 - Branch-only source integration; no tests were run and no SQL was executed or deployed. Capacity/status writes and assignment reads still depend on the final approved RLS/RPC model and remain in the final security review.
+
+## Manager class lifecycle and teacher-history safeguards — 2027-01-01
+
+- Added review-only manager RPCs for class listing with current enrollment counts, class creation, capacity changes, and class activation/deactivation. Each RPC checks the authenticated manager explicitly; capacity changes lock the class row and reject a capacity below current enrollment.
+- Added idempotent subject catalogue seeding for the seven approved subjects across Sixth Preparatory and Third Intermediate.
+- Updated the manager class panel to use the manager-scoped read model and guarded RPCs instead of separate per-class count queries and direct class writes.
+- Tightened the teacher directory UI: manager edits the teacher's name without changing their single-subject identity; destructive teacher deletion was removed so historical assignments and assessment teacher-of-record references are not put at risk. Deactivation remains available.
+- Review SQL: `docs/sql/institute-manager-class-management-v2-review.sql`. Not executed, consolidated, or deployed. No tests were run.
