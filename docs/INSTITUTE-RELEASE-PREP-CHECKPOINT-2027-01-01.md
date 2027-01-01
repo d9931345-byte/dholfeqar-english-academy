@@ -357,3 +357,24 @@ Applied Supabase migration `institute_phase2_academic_classes_and_subjects_20270
 
 ## Student registration form refinement
 On the release-prep branch, preferred teacher selection is now optional. A student can request subjects even if no teacher is currently active for a subject; the manager must assign an eligible teacher later before academic allocation. Existing available preferences are still recorded. This change has not been deployed to the live website.
+
+
+## Live Phase 3 applied — teacher account administration and provisioning
+Applied migration `institute_phase3_teacher_account_admin_and_membership_20270102` to production Supabase project `zgaedqrrbneesvlsuylp`.
+
+- Added partial unique index enforcing at most one active teacher mapping per Auth user; preflight found no conflicting active mappings.
+- Added append-only `institute_teacher_account_events` audit table for activation/deactivation changes, with direct API access revoked.
+- Installed manager-only RPCs `institute_list_manager_teacher_accounts_v2` and `institute_set_teacher_account_active`.
+- Installed `institute_ensure_teacher_membership` for service_role only. It checks the supplied manager against `institute_admins`, verifies active teacher/account mapping, and creates or safely returns the approved 2026-2027 teacher membership. It is not callable by anon/authenticated.
+- Verified exact function signatures and EXECUTE ACLs; manager list currently returns zero mappings, as expected. Non-manager class/teacher mapping reads were blocked in simulated JWT checks.
+
+## Edge Function aligned with the one-subject-per-teacher rule
+- Production Edge Function `institute-teacher-requests` advanced from version 2 to version 3, deployed from the release-prep branch source.
+- Version 3 validates one subject per teacher application, provisions one teacher record and one active account mapping, and calls the service_role-only `institute_ensure_teacher_membership` before finalizing approval.
+- The function retains manager authentication via `institute_admins`, CORS allowlist, rate-limited public teacher applications, temporary password generation, and must-change-password metadata.
+- If final approval is ambiguous after membership creation, provisioned records are preserved for manager reconciliation rather than deleted.
+- No teacher application was submitted and no Auth teacher account was created during deployment.
+
+## Remaining release boundary
+- The release-prep branch has not been merged/deployed to the public website. Do not assume the live website contains the latest student-form change or every manager UI improvement.
+- Finance, teacher roster, guardian, attendance, assessments, and receipt workflows are still separate pending migrations and must not be used for live money or student attendance until their schema/RPC/role checks are completed.
