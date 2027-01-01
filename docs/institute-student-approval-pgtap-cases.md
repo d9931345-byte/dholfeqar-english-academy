@@ -38,8 +38,8 @@ Do not mark any test passed until it has been run and its output recorded.
 All cases remain unexecuted specifications until run against an isolated Supabase environment.
 
 
-25. The database accepts exactly four non-empty whitespace-separated name parts, and rejects three or five parts; repeated spaces or tabs between four parts do not change the count.
-26. The browser rejects fewer or more than four name parts with the explicit Arabic validation message before sending the request.
+25. The database accepts four or more non-empty whitespace-separated name parts, and rejects fewer than four; repeated spaces or tabs between parts do not change the count.
+26. The browser rejects fewer than four name parts with the explicit Arabic validation message, and accepts four or more names before sending the request.
 27. Arabic-Indic and Persian-Indic phone digits pass native form validation, are normalized to ASCII digits, and are then checked against the exact Iraqi 11-digit format; malformed lengths and prefixes are rejected.
 28. The browser submits the normalized four-part name (single spaces between parts), not the original string containing repeated whitespace.
 
