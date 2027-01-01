@@ -626,11 +626,16 @@
     }
     const result = data[0];
     const selected = document.getElementById('receiptMembership').selectedOptions[0]?.textContent || '—';
+    const { data: postedReceipt, error: postedReceiptError } = await db.from('institute_receipts')
+      .select('id,receipt_number,membership_id,amount_iqd,payment_method,received_at,payer_name,external_reference,notes')
+      .eq('id', result.receipt_id).single();
     const receipt = {
-      id: result.receipt_id, receipt_number: result.receipt_number,
-      membership_id: membershipId, amount_iqd: amount, payment_method: method,
-      received_at: new Date().toISOString(), payer_name: payer,
-      external_reference: method === 'mastercard' ? reference : null, notes,
+      ...(postedReceiptError || !postedReceipt ? {
+        id: result.receipt_id, receipt_number: result.receipt_number,
+        membership_id: membershipId, amount_iqd: amount, payment_method: method,
+        received_at: new Date().toISOString(), payer_name: payer,
+        external_reference: method === 'mastercard' ? reference : null, notes
+      } : postedReceipt),
       application: { application: { student_name: selected } }
     };
     status.textContent = 'تم تسجيل القبض بنجاح. رقم الوصل: ' + result.receipt_number + '.';
