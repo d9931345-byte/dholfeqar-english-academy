@@ -23,9 +23,10 @@
     const target = document.getElementById('instituteApplicationsList');
     if (!target || !db) return;
     target.innerHTML = '<b>جارٍ تحميل الطلبات...</b>';
-    const { data, error } = await db.from('institute_applications')
-      .select('id,student_name,school_name,stage,gender,branch,student_phone,home_address,guardian_name,guardian_phone,subject_choices,status,manager_note,created_at')
-      .order('created_at', { ascending: false }).limit(300);
+    const { data, error } = await db.rpc('institute_list_manager_applications_v2', {
+      p_status: null,
+      p_limit: 300
+    });
     if (error) {
       console.error('Institute applications load failed', error);
       target.innerHTML = '<b>تعذر تحميل الطلبات</b><p>تحقق من الاتصال والصلاحيات.</p>';
@@ -103,7 +104,10 @@
     const allocationTarget = document.getElementById('studentAllocationList');
     if (!target || !db) return;
     target.innerHTML = '<div class="manager-empty"><b>جارٍ تحميل الطلبات المقبولة...</b></div>';
-    const result = await db.from('institute_applications').select('id,student_name,school_name,stage,gender,branch,student_phone,home_address,guardian_name,guardian_phone,subject_choices,created_at,reviewed_at').eq('status','approved').order('reviewed_at',{ascending:false}).limit(300);
+    const result = await db.rpc('institute_list_manager_applications_v2', {
+      p_status: 'approved',
+      p_limit: 300
+    });
     if (result.error) {
       console.error(result.error);
       target.innerHTML = '<div class="manager-empty"><b>تعذر تحميل القائمة</b></div>';
