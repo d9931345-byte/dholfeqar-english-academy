@@ -232,9 +232,95 @@ revoke all on function public.institute_reject_student_application(uuid, text)
 grant execute on function public.institute_reject_student_application(uuid, text)
   to authenticated;
 
+
+-- Teacher membership is created by the trusted teacher-provisioning Edge
+-- Function after Auth, teacher, account mapping, and login records exist.
+-- The function is executable only by service_role; it validates the manager
+-- identity recorded by the already-authenticated Edge Function and the exact
+-- active teacher mapping before creating the approved 2026-2027 membership.
+create function public.institute_ensure_teacher_membership(
+  p_teacher_id uuid,
+  p_user_id uuid,
+  p_manager_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_membership public.institute_memberships%rowtype;
+  v_membership_id uuid;
+  v_now timestamptz := statement_timestamp();
+  v_year constant text := '2026-2027';
+begin
+  if p_manager_id is null or not exists (
+    select 1 from public.institute_admins ia where ia.user_id = p_manager_id
+  ) then
+    raise exception 'A verified institute manager identity is required'
+      using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+      from public.institute_teacher_accounts a
+      join public.institute_teachers t on t.id = a.teacher_id
+     where a.teacher_id = p_teacher_id
+       and a.user_id = p_user_id
+       and a.is_active
+       and t.is_active
+  ) then
+    raise exception 'Active teacher and Auth account mapping do not match';
+  end if;
+
+  select m.* into v_membership
+    from public.institute_memberships m
+   where m.teacher_id = p_teacher_id
+     and m.academic_year = v_year
+     and m.membership_type = 'teacher'
+   for update;
+
+  if found then
+    if v_membership.user_id <> p_user_id
+       or v_membership.status <> 'approved'
+       or v_membership.approved_by is null
+       or v_membership.approved_at is null then
+      raise exception 'Existing teacher membership is inconsistent; manager reconciliation required';
+    end if;
+    return v_membership.id;
+  end if;
+
+  if exists (
+    select 1 from public.institute_memberships m
+     where m.user_id = p_user_id
+       and m.academic_year = v_year
+       and m.membership_type = 'teacher'
+  ) then
+    raise exception 'Auth account already has a different teacher membership for this year';
+  end if;
+
+  insert into public.institute_memberships (
+    user_id, academic_year, membership_type, status,
+    application_id, teacher_id, approved_by, approved_at,
+    created_at, updated_at
+  ) values (
+    p_user_id, v_year, 'teacher', 'approved',
+    null, p_teacher_id, p_manager_id, v_now, v_now, v_now
+  )
+  returning id into v_membership_id;
+
+  return v_membership_id;
+end;
+$function$;
+
+revoke all on function public.institute_ensure_teacher_membership(uuid, uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.institute_ensure_teacher_membership(uuid, uuid, uuid)
+  to service_role;
+
 -- REQUIRED BEFORE ANY RELEASE:
 -- 1. Recheck the production schema, indexes, grants, RLS, and application rows.
--- 2. Add teacher/guardian/employee provisioning RPCs in separate reviewed work.
+-- 2. Add guardian/employee provisioning RPCs in separate reviewed work; the teacher membership RPC above is wired to the trusted Edge Function.
 -- 3. Test concurrent approval, retry, rejected/pending state, and inconsistent
 --    existing records with synthetic users in an isolated Supabase project.
 -- 4. Verify function owner and EXECUTE ACL with authenticated manager JWT.
@@ -242,7 +328,7 @@ grant execute on function public.institute_reject_student_application(uuid, text
 -- 5a. Test manager-only rejection RPC, concurrent reject/approve, and four-name DB constraint.
 -- 6. Never grant teachers access to institute_applications.
 -- 7. Confirm the membership model against class/subject and finance designs.
--- 8. Obtain explicit user approval before preparing or applying a live migration.
+-- 8. Verify the service_role-only teacher membership RPC through the Edge Function with success, retry, mismatch, and uncertain-response tests.\n-- 9. Obtain explicit user approval before preparing or applying a live migration.
 
 rollback;
 
