@@ -33,6 +33,11 @@ begin
     raise exception 'Unsupported relationship' using errcode = '22023';
   end if;
 
+  -- Serialize duplicate submissions for this exact guardian/student pair.
+  perform pg_advisory_xact_lock(hashtextextended(
+    'institute-guardian-link:' || v_actor::text || ':' || p_student_membership_id::text, 0
+  ));
+
   select * into v_guardian
     from public.institute_memberships m
    where m.user_id = v_actor
@@ -90,6 +95,10 @@ begin
   return v_link_id;
 end;
 $function$;
+
+create unique index if not exists institute_guardian_one_pending_link
+  on public.institute_guardian_student_links(guardian_membership_id,student_membership_id)
+  where status = 'pending';
 
 create or replace function public.institute_review_guardian_link(
   p_link_id uuid,
