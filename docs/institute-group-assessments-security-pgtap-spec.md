@@ -90,3 +90,10 @@ Record the isolated project identifier, schema/migration revision, test command,
 ## Release gate
 
 Do not mark the assessment feature production-ready until all applicable cases pass in isolation, the combined migration is reconciled against the actual dependency order, and the exact migration has been reviewed and explicitly approved by the project owner. No production DDL or deployment is authorized by this document.
+
+
+## Additional teacher-membership authorization cases
+
+- An active teacher-account mapping and active teacher record are insufficient when the canonical teacher membership is pending, suspended, archived, or belongs to another Auth user.
+- Verify gradebook reads, grading, exam-attendance marking, and assessment lifecycle operations fail for a teacher whose canonical membership is not approved.
+- Verify the manager remains able to review and administer historical assessments under the manager authorization path.
