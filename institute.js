@@ -814,6 +814,8 @@
     allow();
     await loadApplications();
     await loadTeachers();
+    await loadTeacherAccounts();
+    await loadTeacherApplications();
     await loadClasses();
     await loadManagerMetrics();
   }
