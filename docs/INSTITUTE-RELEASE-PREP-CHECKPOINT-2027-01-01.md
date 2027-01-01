@@ -204,3 +204,17 @@ A read-only production constraint inspection found that `institute_applications.
   - `9198b3a1cb21b56aaaee678a64592b44aa4ff26f` — registration test cases.
 - These are source-level checks only, not live browser/E2E or database tests. No isolated Supabase sandbox has been created; creating a Supabase branch/project can incur charges and requires choosing/confirming the organization and cost. The existing registration-test project remains unsuitable for destructive or schema testing.
 - No production Supabase DDL/data, live deployment, or branch merge was performed.
+
+
+## Requirement correction — student names are four or more, not exactly four
+
+The manager clarified that compound names are common and the registration rule is **at least four name parts**. Five or more parts must be accepted. Earlier checkpoint statements and test cases that said “exactly four” are superseded by this correction.
+
+- Updated the registration page to reject only fewer than four parts and to show a clear Arabic message that compound names with additional parts are accepted.
+- Updated the review-only database constraint to require `array_length(regexp_split_to_array(btrim(student_name), E'\\s+'), 1) >= 4`; renamed it to `institute_applications_student_name_min_four_parts_check`.
+- Updated the pgTAP specification: four or more names pass; fewer than four fail; whitespace normalization is covered.
+- Source commits:
+  - `a111218f1f8e968bdc6e0b26ea5226dc37e82931` — registration UI rule.
+  - `f8a3539b403484ce035d82ca627d75f8db885b8a` — review SQL rule.
+  - `98f5e32acc0662d46b178df4c2399128e0b29d5b` — test specification.
+- The review SQL remains unexecuted. Production database constraint, live deployment, and merge remain unchanged.
