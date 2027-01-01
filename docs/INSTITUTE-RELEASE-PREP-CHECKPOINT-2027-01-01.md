@@ -116,3 +116,25 @@ Read-only inspection found:
 - one estimated live row in `registration_test_attempts`.
 
 Therefore, the registration-test project is not an empty institute sandbox. It must not be reset or repurposed by dropping/overwriting its existing test tables. No DDL or data mutation was run in either Supabase project. A dedicated clean sandbox or an explicitly approved isolated schema/project is still required for full migration execution and RLS testing.
+
+
+## Sixth-pass teacher payout voucher review
+Inspected the full two-stage payout voucher source, including prepare, cancel, signed confirmation, manager listing, and ACLs.
+
+### Confirmed design alignment
+- The intended flow is draft voucher → physical teacher signature → manager confirmation → payout posting.
+- Confirmation refuses unless the manager explicitly confirms that the teacher signed and supplies an actual receipt date.
+- Payout posting, FIFO allocation to teacher earnings, cash-ledger outflow, voucher state transition, and audit event are performed in one database transaction.
+- The prepare and confirm functions use the shared advisory lock key `geel_future_institute_share_spend` for account-balance contention. All expense/payroll/legacy/reversal writers must use the same lock for this protection to remain valid.
+- Unsigned vouchers can be cancelled with a required reason; signed/posted vouchers are not cancellable through this path.
+
+### Remaining checks before production
+- The source file uses `CREATE TABLE IF NOT EXISTS` plus a limited `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`; this does not prove compatibility with any pre-existing voucher table or payout table. Add explicit column/type/constraint preflight checks before production migration.
+- Verify the canonical teacher identity/account/membership relationships and the intended manager authority for preparing and confirming payouts.
+- Validate exact existing payout table columns, constraints, and foreign-key compatibility for `voucher_id`.
+- Test retries, concurrent voucher confirmations, stale earnings, cancellation/confirmation races, ledger balance contention with expenses and payroll, and exact payout allocation reconciliation.
+- The source artifact ends with COMMIT despite its review-only label. Do not execute it directly; extract definitions into the consolidated migration and remove its transaction boundary.
+- The payout history and teacher self-read paths still need exact return-shape, identity-scoping, and effective ACL verification.
+
+### Status
+This was a source-level review only. No production SQL, schema, records, or deployed code changed in this pass.
