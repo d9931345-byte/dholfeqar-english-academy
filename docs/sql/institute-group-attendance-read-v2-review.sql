@@ -20,7 +20,8 @@ returns table (
   subject_name text,
   teacher_name text,
   attendance_status text,
-  marked_at timestamptz
+  marked_at timestamptz,
+  attendance_record_id uuid
 )
 language plpgsql
 stable
@@ -46,7 +47,7 @@ begin
   return query
   select s.id, r.student_membership_id, s.session_date,
          s.starts_at, s.ends_at, c.class_name, sub.subject_name,
-         t.full_name, ar.attendance_status, ar.marked_at
+         t.full_name, ar.attendance_status, ar.marked_at, ar.id
     from public.institute_timetable_sessions_v2 s
     join public.institute_timetable_session_students_v2 r
       on r.session_id = s.id
@@ -107,6 +108,8 @@ grant execute on function public.institute_list_group_attendance_v2(date,date,uu
 -- The RPC returns no student names/contact fields; the UI must join the safe
 -- roster projection after separate authorization rather than query applications.
 -- Missing attendance is represented by NULL status, not silently as absent.
+-- attendance_record_id is returned only for existing records so an authorized
+-- teacher can submit a reasoned correction through the dedicated correction RPC.
 -- Test revoked links, suspended memberships, teacher deactivation, and
 -- student A/B isolation in an isolated PostgreSQL environment.
 
