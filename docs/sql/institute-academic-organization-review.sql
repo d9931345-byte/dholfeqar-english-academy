@@ -452,4 +452,60 @@ grant execute on function public.institute_transfer_student(uuid, uuid, jsonb)
 -- Test transfer into a full class, same-class teacher change, repeated transfer,
 -- mismatched stage/gender/branch, and rollback after an invalid teacher before production.
 
+
+-- Student-safe academic profile and current subject/teacher projection.
+-- No direct client access to institute_applications is required or granted.
+create or replace function public.institute_get_my_academic_profile_v2()
+returns table (
+  membership_id uuid,
+  academic_year text,
+  membership_status text,
+  student_name text,
+  school_name text,
+  stage text,
+  gender text,
+  branch text,
+  class_name text,
+  subject_name text,
+  teacher_name text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := (select auth.uid());
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  return query
+  select m.id, m.academic_year, m.status,
+         app.student_name, app.school_name, app.stage, app.gender, app.branch,
+         cls.class_name, subj.subject_name, teacher.full_name
+    from public.institute_memberships m
+    join public.institute_applications app on app.id = m.application_id
+    left join public.institute_class_assignments ca
+      on ca.membership_id = m.id and ca.valid_to is null
+    left join public.institute_classes cls on cls.id = ca.class_id
+    left join public.institute_student_subjects ss
+      on ss.membership_id = m.id and ss.valid_to is null and ss.status = 'active'
+    left join public.institute_subjects subj on subj.id = ss.subject_id
+    left join public.institute_teachers teacher
+      on teacher.id = ss.teacher_id and teacher.is_active
+   where m.user_id = v_actor
+     and m.membership_type = 'student'
+     and m.status = 'approved'
+     and app.status = 'approved'
+   order by m.academic_year desc, subj.subject_name nulls last;
+end;
+$function$;
+
+revoke all on function public.institute_get_my_academic_profile_v2()
+  from public, anon;
+grant execute on function public.institute_get_my_academic_profile_v2()
+  to authenticated;
+
 rollback;
