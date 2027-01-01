@@ -848,8 +848,8 @@
       return;
     }
     button.disabled = true;
-    const { error } = await db.from('institute_employees').insert({
-      full_name:name, job_title:job, default_monthly_salary_iqd:salary, is_active:true
+    const { error } = await db.rpc('institute_create_employee_v2', {
+      p_full_name:name, p_job_title:job, p_default_salary_iqd:salary
     });
     if (error) {
       console.error('Employee create failed',error);
@@ -875,16 +875,21 @@
       status.textContent = 'اختر الموظف والشهر وأدخل استحقاقاً صحيحاً إن أردت تعديله.';
       return;
     }
-    const { data: sessionData } = await db.auth.getSession();
-    const actor = sessionData?.session?.user?.id;
-    if (!actor) { status.textContent = 'انتهت جلسة المدير؛ أعد تسجيل الدخول.'; return; }
     if (!confirm('تثبيت استحقاق راتب هذا الموظف لهذا الشهر؟ لا يمكن تكرار الشهر نفسه.')) return;
     button.disabled = true;
-    const { data: employee, error: employeeError } = await db.from('institute_employees')
-      .select('default_monthly_salary_iqd').eq('id',employeeId).single();
-    if (employeeError || !employee) {
-      status.textContent = 'تعذر قراءة الراتب الافتراضي للموظف.';
-      button.disabled = false; return;
+    const due = override ? Number(override) : null;
+    const { error } = await db.rpc('institute_create_payroll_period_v2', {
+      p_employee_id: employeeId, p_pay_month: month + '-01', p_salary_due_iqd: due
+    });
+    if (error) {
+      console.error('Payroll period creation failed',error);
+      status.textContent = 'تعذر تثبيت الاستحقاق؛ قد يكون الشهر مسجلاً مسبقاً أو الموظف غير نشط.';
+    } else {
+      status.textContent = 'تم تثبيت استحقاق الراتب لهذا الشهر.';
+      event.target.reset();
+      await loadPayrollData();
+    }
+    button.disabled = false; return;
     }
     const due = override ? Number(override) : Number(employee.default_monthly_salary_iqd);
     const { error } = await db.from('institute_payroll_periods').insert({
