@@ -49,11 +49,11 @@ create table if not exists public.institute_class_assignments (
   id uuid primary key default gen_random_uuid(),
   membership_id uuid not null references public.institute_memberships(id) on delete restrict,
   class_id uuid not null references public.institute_classes(id) on delete restrict,
-  valid_from date not null default current_date,
-  valid_to date,
+  valid_from timestamptz not null default now(),
+  valid_to timestamptz,
   assigned_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
-  check (valid_to is null or valid_to >= valid_from)
+  check (valid_to is null or valid_to > valid_from)
 );
 create unique index if not exists institute_one_current_class_per_student
   on public.institute_class_assignments(membership_id) where valid_to is null;
@@ -64,12 +64,12 @@ create table if not exists public.institute_student_subjects (
   membership_id uuid not null references public.institute_memberships(id) on delete restrict,
   subject_id uuid not null references public.institute_subjects(id) on delete restrict,
   teacher_id uuid not null references public.institute_teachers(id) on delete restrict,
-  valid_from date not null default current_date,
-  valid_to date,
+  valid_from timestamptz not null default now(),
+  valid_to timestamptz,
   status text not null default 'active' check (status in ('active','paused','completed','cancelled')),
   assigned_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
-  check (valid_to is null or valid_to >= valid_from)
+  check (valid_to is null or valid_to > valid_from)
 );
 create unique index if not exists institute_one_current_teacher_per_student_subject
   on public.institute_student_subjects(membership_id, subject_id)
@@ -315,7 +315,7 @@ declare
   v_teacher public.institute_teachers%rowtype;
   v_current_count integer;
   v_subject_count integer := 0;
-  v_today date := current_date;
+  v_now timestamptz := now();
 begin
   if (select auth.uid()) is null
      or not (select public.is_institute_admin()) then
@@ -415,15 +415,15 @@ begin
   ) then raise exception 'A selected subject is missing from the new assignment'; end if;
 
   update public.institute_class_assignments
-     set valid_to = greatest(v_today, valid_from)
+     set valid_to = v_now
    where membership_id = p_membership_id and valid_to is null;
 
   insert into public.institute_class_assignments
     (membership_id, class_id, valid_from, assigned_by)
-  values (p_membership_id, p_class_id, v_today, (select auth.uid()));
+  values (p_membership_id, p_class_id, v_now, (select auth.uid()));
 
   update public.institute_student_subjects
-     set valid_to = greatest(v_today, valid_from), status = 'completed'
+     set valid_to = v_now, status = 'completed'
    where membership_id = p_membership_id
      and valid_to is null and status = 'active';
 
