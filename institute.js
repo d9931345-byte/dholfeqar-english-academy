@@ -480,113 +480,12 @@
 
   }
 
+  // Legacy class records remain in the database for historical compatibility.
+  // New institute organization uses six fixed sections and does not create classes.
   async function loadClasses() {
     const target = document.getElementById('instituteClassesList');
-    if (!target || !db) return;
-    target.innerHTML = '<div class="manager-empty"><b>جارٍ تحميل الشعب الفعلية...</b></div>';
-    const { data, error } = await db.rpc('institute_list_manager_classes_v2');
-    if (error) {
-      console.error('Institute classes load failed', error);
-      target.innerHTML = '<div class="manager-empty"><b>تعذر تحميل الشعب</b><p>تأكد من تجهيز إجراء إدارة الشعب في قاعدة البيانات.</p></div>';
-      return;
-    }
-    if (!data?.length) {
-      target.innerHTML = '<div class="manager-empty"><b>لا توجد شعب مسجلة بعد</b><p>أنشئ أول شعبة من النموذج أعلاه.</p></div>';
-      return;
-    }
-    target.innerHTML = data.map(row => {
-      const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
-      const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
-      const branch = row.branch === 'scientific' ? 'علمي' : row.branch === 'literary' ? 'أدبي' : 'بلا فرع';
-      return `<article class="manager-application-card">
-        <div class="manager-panel-heading"><div><h3>شعبة ${escapeHtml(row.class_name)}</h3><p>${stage} · ${gender} · ${branch} · ${escapeHtml(row.academic_year)}</p></div><span class="manager-tag">${row.status === 'active' ? 'نشطة' : row.status === 'inactive' ? 'متوقفة' : 'مؤرشفة'}</span></div>
-        <p><b>الطلاب الحاليون:</b> ${row.current_students} / ${row.capacity}</p>
-        <div class="application-review-actions">
-          <button type="button" data-class-capacity="${escapeHtml(row.id)}">تعديل السعة</button>
-          <button type="button" data-class-toggle="${escapeHtml(row.id)}">${row.status === 'active' ? 'إيقاف الشعبة' : 'تفعيل الشعبة'}</button>
-          <button type="button" data-class-delete="${escapeHtml(row.id)}" style="background:#8b3030;color:#fff">حذف الشعبة وبيانات توزيعها</button>
-        </div>
-      </article>`;
-    }).join('');
-    target.querySelectorAll('[data-class-capacity]').forEach(button => button.addEventListener('click', async () => {
-      const row = data.find(item => item.id === button.dataset.classCapacity);
-      const value = prompt(`السعة الجديدة (عدد الطلاب الحالي: ${row.current_students}):`, String(row.capacity));
-      if (value === null) return;
-      const capacity = Number(value);
-      if (!Number.isInteger(capacity) || capacity < Math.max(1, Number(row.current_students)) || capacity > 60) {
-        alert('أدخل سعة صحيحة من عدد الطلاب الحالي إلى 60.');
-        return;
-      }
-      button.disabled = true;
-      const { error: updateError } = await db.rpc('institute_set_class_capacity_v2', {
-        p_class_id: row.id, p_capacity: capacity
-      });
-      if (updateError) { console.error(updateError); alert('تعذر تحديث السعة.'); button.disabled = false; return; }
-      await loadClasses();
-    }));
-    target.querySelectorAll('[data-class-delete]').forEach(button => button.addEventListener('click', async () => {
-      const row = data.find(item => item.id === button.dataset.classDelete);
-      if (!confirm(`تأكيد حذف شعبة "${row.class_name}"؟ سيتم حذف سجل الشعبة وتوزيعات الطلاب المرتبطة بها نهائياً. لا يمكن التراجع عن هذا الإجراء.`)) return;
-      button.disabled = true;
-      const { error: deleteError } = await db.rpc('institute_delete_class_v2', { p_class_id: row.id });
-      if (deleteError) { console.error(deleteError); alert('تعذر حذف الشعبة.'); button.disabled = false; return; }
-      await loadClasses();
-      alert('تم حذف الشعبة وتوزيعاتها المرتبطة.');
-    }));
-    target.querySelectorAll('[data-class-toggle]').forEach(button => button.addEventListener('click', async () => {
-      const row = data.find(item => item.id === button.dataset.classToggle);
-      const next = row.status === 'active' ? 'inactive' : 'active';
-      if (!confirm(next === 'inactive' ? 'إيقاف هذه الشعبة؟ لن تُحذف سجلاتها.' : 'إعادة تفعيل هذه الشعبة؟')) return;
-      button.disabled = true;
-      const { error: updateError } = await db.rpc('institute_set_class_status_v2', {
-        p_class_id: row.id, p_status: next
-      });
-      if (updateError) { console.error(updateError); alert('تعذر تغيير حالة الشعبة.'); button.disabled = false; return; }
-      await loadClasses();
-    }));
+    if (target) target.innerHTML = '<div class="manager-empty">التنظيم الحالي يعتمد الأقسام الدراسية الستة، ولا تُستخدم الشعب.</div>';
   }
-
-  const classStageControl = document.getElementById('classStage');
-  const classBranchControl = document.getElementById('classBranch');
-  function syncClassBranchControl() {
-    if (!classStageControl || !classBranchControl) return;
-    const sixth = classStageControl.value === 'sixth_preparatory';
-    classBranchControl.disabled = !sixth;
-    classBranchControl.required = sixth;
-    if (!sixth) classBranchControl.value = '';
-  }
-  classStageControl?.addEventListener('change', syncClassBranchControl);
-  syncClassBranchControl();
-
-  document.getElementById('classEditor')?.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (!db) return;
-    const academic_year = document.getElementById('classYear').value.trim();
-    const stage = document.getElementById('classStage').value;
-    const gender = document.getElementById('classGender').value;
-    const branchValue = document.getElementById('classBranch').value;
-    const branch = stage === 'sixth_preparatory' ? branchValue : null;
-    const class_name = document.getElementById('className').value.trim();
-    const capacity = Number(document.getElementById('classCapacity').value);
-    const button = document.getElementById('saveClass');
-    if (!academic_year || !class_name || (stage === 'sixth_preparatory' && !branch) || !Number.isInteger(capacity) || capacity < 1 || capacity > 60) {
-      alert('تحقق من السنة الدراسية واسم الشعبة والسعة (1–60).'); return;
-    }
-    button.disabled = true;
-    const { error } = await db.rpc('institute_create_class_v2', {
-      p_academic_year: academic_year, p_stage: stage, p_gender: gender,
-      p_branch: branch, p_class_name: class_name, p_capacity: capacity
-    });
-    if (error) {
-      console.error('Institute class creation failed', error);
-      alert(error.code === '23505' ? 'اسم هذه الشعبة موجود مسبقاً لهذه السنة والمرحلة والجنس والفرع.' : 'تعذر إنشاء الشعبة. تأكد من تفعيل جداول التنظيم الأكاديمي.');
-      button.disabled = false; return;
-    }
-    event.target.reset();
-    document.getElementById('classCapacity').value = '25';
-    button.disabled = false;
-    await loadClasses();
-  });
 
   async function loadManagerMetrics() {
     if (!db) return;
@@ -726,7 +625,6 @@
     saveButton.disabled = false;
     await loadTeachers();
     await loadTeacherAccounts();
-    await loadClasses();
     await loadManagerMetrics();
   });
 
