@@ -24,7 +24,7 @@
         <button type="submit" id="managerLoginButton">دخول المدير</button>
         <p id="managerLoginStatus" role="status" aria-live="polite"></p>
       </form>
-      <a class="back-link" href="index.html">العودة إلى المنصة</a>
+      <a class="back-link" href="institute-teacher.html">دخول المدرسين</a><a class="back-link" href="index.html">العودة إلى المنصة</a>
     </section>
   </main>
 
@@ -112,6 +112,20 @@
     <p id="teacherAccountStatus" class="small-help" role="status" aria-live="polite"></p>
   </form>
   <div id="teacherAccountList" class="manager-applications-list"><div class="manager-empty">قائمة ربط الحسابات بانتظار التحميل.</div></div>
+</section>
+<section class="teacher-editor" aria-labelledby="manualTeacherHeading">
+  <h3 id="manualTeacherHeading">إنشاء حساب مدرس بواسطة المدير</h3>
+  <p class="small-help">أنت تحدد اسم المستخدم وكلمة المرور. ينشأ حساب مستقل مرتبط بسجل مدرس واحد ومادة واحدة.</p>
+  <form id="manualTeacherAccountForm">
+    <div class="manager-filter-row">
+      <input id="manualTeacherName" required minlength="3" maxlength="120" placeholder="اسم المدرس">
+      <select id="manualTeacherSubject" required><option value="">اختر المادة</option><option>اللغة الإنكليزية</option><option>الرياضيات</option><option>الفيزياء</option><option>الكيمياء</option><option>الأحياء</option><option>اللغة العربية</option><option>التربية الإسلامية</option></select>
+      <input id="manualTeacherUsername" required minlength="4" maxlength="24" pattern="[a-zA-Z0-9_]+" autocomplete="off" placeholder="اسم المستخدم بالإنجليزية">
+      <input id="manualTeacherPassword" required minlength="10" maxlength="128" type="password" autocomplete="new-password" placeholder="كلمة المرور التي تختارها">
+      <button type="submit" id="createManualTeacher">إنشاء حساب المدرس</button>
+    </div>
+    <p id="manualTeacherStatus" class="small-help" role="status" aria-live="polite"></p>
+  </form>
 </section>
 <form id="teacherEditor" class="teacher-editor">
 <div class="manager-filter-row"><input id="teacherName" required minlength="3" maxlength="120" placeholder="اسم المدرس"><select id="teacherSubject" required><option value="">اختر المادة</option><option>اللغة الإنكليزية</option><option>الرياضيات</option><option>الفيزياء</option><option>الكيمياء</option><option>الأحياء</option><option>اللغة العربية</option><option>التربية الإسلامية</option></select><button type="submit" id="saveTeacher">إضافة مدرس للمادة</button></div>
