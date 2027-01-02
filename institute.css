@@ -230,3 +230,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .intake-card>.application-review-actions button:first-child{background:#236b62;color:#fff}
 .intake-card>.application-review-actions button:last-child{background:#fff;color:#9a4141;border:1px solid #e6caca}
 @media(max-width:520px){.registration-intake{padding:10px}.intake-card-header{padding:15px;flex-direction:column}.intake-info-grid{padding:5px 15px;gap:0 12px}.intake-subjects{padding:12px 15px}.intake-subject-row{grid-template-columns:23px minmax(75px,.8fr) minmax(0,1.4fr);gap:7px;font-size:12px}.intake-card>.application-review-actions{padding:12px 15px 16px;flex-direction:column}.intake-card>.application-review-actions button{width:100%}}
+
+/* Adjacent, separately labeled subject and teacher fields */
+.intake-subject-row{display:grid;grid-template-columns:25px minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:10px;padding:10px 0;border-bottom:1px solid #edf1f5}
+.intake-subject-cell,.intake-teacher-cell{min-width:0;padding:9px 11px;border:1px solid #e5ebf1;border-radius:10px;background:#fbfcfe}
+.intake-subject-cell small,.intake-teacher-cell small{display:block;color:#8a96a6;font-size:10px;margin-bottom:5px}
+.intake-subject-cell b,.intake-teacher-cell b{display:block;color:#30445b;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.intake-teacher-cell{background:#f5f8fa}
+.intake-subject-row>span:last-child{color:inherit}
+@media(max-width:520px){.intake-subject-row{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);gap:6px}.intake-subject-cell,.intake-teacher-cell{padding:8px 7px}.intake-subject-cell b,.intake-teacher-cell b{font-size:12px}}
