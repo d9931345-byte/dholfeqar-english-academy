@@ -480,3 +480,14 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Create typed caller/argument/result/role/transaction contracts and implement backend plus UI changes together.
 - Added `docs/institute-ui-rpc-sql-contract-gap-inventory-2027-01-03.md`.
 - No SQL was executed; no live function, policy, data, account, merge, or deployment was changed.
+
+
+## Registration UI alignment — 2027-01-03
+
+- [x] Updated the public application page label from 2026–2027 to the 2027 cohort.
+- [x] Updated the public form name rule to accept two or more whitespace-separated name parts, including compound names.
+- [x] Updated the manager's existing-account linking confirmation to identify the 2027 cohort.
+- [x] Re-fetched both files and verified the visible label and client-side token-count validation match the agreed rule.
+- [ ] Keep registration submission stopped until the dedicated Institute intake Edge Function and authoritative teacher directory are implemented and tested. The UI wording change does not activate registration.
+- [ ] Validate the 2027 academic_year database value and approved teacher membership contract before changing the teacher dashboard authorization query.
+- No production database, account, student record, deployment, or merge was changed.
