@@ -199,3 +199,98 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .table-scroll tbody tr:last-child td{border-bottom:0}
 .table-scroll tbody tr:hover{background:#fafcfd}
 @media(max-width:760px){.table-scroll{margin-inline:-2px;width:calc(100% + 4px)}.table-scroll th,.table-scroll td{padding:9px 10px}}
+
+
+/* Future Generation Institute — approved navy / royal blue / purple / gold identity */
+:root{
+  --navy:#071b49;
+  --navy2:#123b82;
+  --gold:#e7b83f;
+  --ink:#17264a;
+  --muted:#68758f;
+  --line:#e3e8f3;
+  --teal:#315bd6;
+  --surface:#ffffff;
+  --canvas:#f3f5fc;
+  --institute-purple:#7041d8;
+  --institute-blue:#1763d6;
+}
+html{background:var(--canvas)}
+body{background:linear-gradient(180deg,#f5f7ff 0%,#eef2fb 100%);color:var(--ink)}
+.topbar,.portal-header{
+  background:rgba(255,255,255,.94);
+  border-bottom:1px solid #e4e9f4;
+  box-shadow:0 5px 22px rgba(7,27,73,.045);
+}
+.brand-copy span{color:#b58a28;letter-spacing:.12em;font-weight:850}
+.brand-copy h1{color:var(--navy)}
+.brand-mark{background:linear-gradient(145deg,#102e70,#071b49);color:#fff;border:1px solid #d9b34c;box-shadow:0 9px 24px rgba(7,27,73,.2)}
+.brand-mark svg{stroke:#f0c75a}
+.private-label{background:#f2efff;border-color:#ded5ff;color:#5932b8}
+.welcome,.portal-hero{
+  background:linear-gradient(118deg,#071b49 0%,#123b82 58%,#6336bd 120%);
+  border:1px solid rgba(231,184,63,.55);
+  box-shadow:0 16px 34px rgba(7,27,73,.17);
+  position:relative;overflow:hidden;
+}
+.welcome:after,.portal-hero:after{
+  content:"";position:absolute;inset:auto -8% -65% 30%;height:220px;border:1px solid rgba(231,184,63,.45);
+  border-radius:50%;box-shadow:0 0 0 18px rgba(231,184,63,.06),0 0 0 38px rgba(255,255,255,.035);pointer-events:none
+}
+.welcome h2,.portal-hero h2{color:#fff}
+.welcome p,.portal-hero p{color:#e3eaff}
+.eyebrow{color:#f0c75a}
+.welcome-icon{background:rgba(255,255,255,.1);border:1px solid rgba(231,184,63,.75);color:#f5cc60}
+.manager-notice,.portal-alert{background:linear-gradient(110deg,#fff,#f8f6ff);border:1px solid #e4def8;border-right:4px solid var(--institute-purple);border-radius:16px}
+.manager-metrics article,.manager-panel,.manager-info-grid article,.manager-application-card,.teacher-editor,.portal-steps{
+  background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 8px 25px rgba(7,27,73,.055)
+}
+.manager-metrics article{border-top:3px solid var(--institute-blue)}
+.manager-metrics article:nth-child(2){border-top-color:var(--gold)}
+.manager-metrics article:nth-child(3){border-top-color:var(--institute-purple)}
+.manager-metrics article:nth-child(4){border-top-color:#9aa8c6}
+.manager-nav{background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(7,27,73,.06)}
+.manager-nav-item{color:#53617e;border-radius:13px}
+.manager-nav-item svg{color:#315bd6}
+.manager-nav-item:hover{background:#f1f4ff;color:var(--navy)}
+.manager-nav-item.active{background:linear-gradient(100deg,#eaf0ff,#f4efff);border-color:#d9def7;color:var(--navy);box-shadow:inset -3px 0 0 var(--institute-purple)}
+.manager-nav-item.active svg{color:var(--institute-purple)}
+.manager-panel-heading h2,.manager-panel h3{color:var(--navy)}
+.manager-tag{background:#fff7df;color:#88651b;border:1px solid #f0dfac}
+.manager-shortcuts button,.portal-choice{
+  background:linear-gradient(145deg,#fff 0%,#f8f9ff 100%);
+  border:1px solid #e0e6f4;border-radius:18px;
+  box-shadow:0 7px 20px rgba(7,27,73,.06);
+}
+.manager-shortcuts button:hover,.portal-choice:hover{border-color:#b9a5f0;box-shadow:0 14px 28px rgba(45,53,120,.12)}
+.manager-shortcuts button>svg,.portal-choice .choice-icon{
+  background:linear-gradient(145deg,#e8efff,#f0eaff);color:#315bd6;border:1px solid #dbe3fb
+}
+.manager-shortcuts button:nth-child(3n+2)>svg,.portal-choice:nth-child(2n) .choice-icon{background:#f1eaff;color:#7041d8}
+.manager-shortcuts button b,.portal-choice strong{color:var(--navy)}
+.manager-shortcuts button small,.portal-choice small{color:var(--muted)}
+.manager-filter-row button,.application-review-actions button,.allocation-save,.receipt-form>button,.manager-login-form button{
+  background:linear-gradient(105deg,#123b82,#7041d8);color:#fff;border:0;box-shadow:0 5px 13px rgba(33,54,133,.16)
+}
+.manager-filter-row button:hover,.application-review-actions button:hover,.allocation-save:hover,.receipt-form>button:hover,.manager-login-form button:hover{filter:brightness(1.08)}
+.manager-login-form button{background:linear-gradient(105deg,#e8bd4e,#f5d778);color:#071b49}
+input:focus,select:focus,textarea:focus{border-color:#8b76dc!important;box-shadow:0 0 0 3px rgba(112,65,216,.11)}
+.status-pill{background:#eaf7ef;color:#28734b}
+.portal-shell{max-width:1180px}
+.portal-header{border-radius:0 0 18px 18px}
+.portal-section>h2,.portal-steps h2{color:var(--navy)}
+.portal-choice-grid{gap:16px}
+.portal-choice{padding:22px;min-height:150px}
+.portal-choice .choice-icon{width:54px;height:54px;border-radius:17px}
+.portal-choice .choice-icon svg{width:27px;height:27px}
+.portal-choice>b{color:var(--institute-purple)}
+.portal-hero{border-radius:24px}
+.portal-steps{padding:22px}
+.portal-alert{padding:18px}
+footer{color:#7b86a0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(112,65,216,.25);outline-offset:2px}
+@media(max-width:760px){
+ .welcome,.portal-hero{border-radius:18px}
+ .portal-choice{padding:16px;min-height:132px}
+ .manager-nav-item.active{box-shadow:inset -3px 0 0 var(--institute-purple)}
+}
