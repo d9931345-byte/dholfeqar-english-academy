@@ -423,3 +423,19 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Run isolated role simulations (anon, unrelated authenticated, student, teacher, guardian, manager) after migration consolidation; no role simulation was performed in this read-only preflight.
 - Added `docs/institute-live-supabase-access-control-preflight-2027-01-03.md` with detailed live findings.
 - No production SQL, migration, account, student data, test record, merge or deployment was performed.
+
+
+## SECURITY DEFINER function exposure review — 2027-01-03
+
+- [x] Inspected live public-schema SECURITY DEFINER function signatures, owners, search_path settings, ACLs and effective EXECUTE privileges.
+- [x] The exact catalog inventory contains 38 distinct signatures with authenticated EXECUTE; 5 of those are also executable by anon. The earlier shorthand of 38 authenticated plus 5 anonymous must not be interpreted as 43 distinct signatures.
+- [x] Reviewed the five anonymous endpoints. The stage leaderboard exposes full student names publicly; public quick-question state/submission and masked general leaderboard need token/rate-limit and answer-disclosure review; the deposit getter returns only the configured deposit integer.
+- [x] Confirmed many Academy student functions bind records to auth.uid() and admin actions contain explicit admin guards; keep these contracts intact while mapping all client callers before any grant change.
+- [x] Identified live Institute legacy blockers: hard-delete class and registration-request functions; capacity-based class creation with default 25; legacy assignment functions tied to capacity-based classes; registration-request list returns sensitive address/contact fields and must remain manager-only.
+- [x] Recorded the 38 exact signatures and risk priorities in `docs/institute-security-definer-function-exposure-review-2027-01-03.md`.
+- [ ] Decide and implement masked stage leaderboard output; add/verify public quick-question abuse controls and safe answer reveal.
+- [ ] Replace legacy class and request hard-delete operations with audited archival/cancellation preserving history.
+- [ ] Map all frontend RPC call sites and verify overload-specific least-privilege grants before changing ACLs; avoid blanket revokes that could break Academy workflows.
+- [ ] Validate teacher dashboard membership/year/assignment scoping and finance-test function isolation against canonical 2027 schema.
+- [ ] Run authenticated role simulations after the migration design is consolidated.
+- No ACL, database, account, student, finance, migration, merge or deployment changes were made.
