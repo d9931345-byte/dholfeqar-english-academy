@@ -469,3 +469,14 @@ These are UI integrations against review-only RPC definitions. They are not live
 - No live SQL, source behavior, accounts, records, merge, or deployment were changed.
 - Added `docs/institute-canonical-migration-dependency-plan-2027-01-03.md` with the ordered foundation, intake, access/session, academic, finance, signed-voucher, UI integration, and isolated acceptance gates.
 - Corrected finance SQL formatting only on the development branch; no database execution or production change was performed.
+
+
+## UI RPC to tracked SQL contract inventory — 2027-01-03
+
+- [x] Scanned all 10 tracked SQL files under `supabase/` on the development branch and extracted 11 function declarations.
+- [x] Extracted 35 unique RPC names called by `institute.js`.
+- [x] Recorded 34 UI RPC names with no matching function declaration in the tracked Supabase SQL tree; this is a branch-source mismatch finding, not proof of live absence.
+- [ ] Inspect exact live definitions and ACLs for each unmatched RPC before deciding to preserve, replace, or deprecate it.
+- [ ] Create typed caller/argument/result/role/transaction contracts and implement backend plus UI changes together.
+- Added `docs/institute-ui-rpc-sql-contract-gap-inventory-2027-01-03.md`.
+- No SQL was executed; no live function, policy, data, account, merge, or deployment was changed.
