@@ -76,3 +76,8 @@ The current UI still calls legacy receipt RPCs. The review-only per-subject fina
 | F38 | Unauthorized user submits or reads correction details | Attempt RPC/table access | Denied; evidence and correction detail remain role-scoped |
 
 These cases are acceptance requirements only. They have not been run.
+
+
+## Cashbox, Mastercard settlement and reconciliation cases
+
+See the detailed C01–C30 cases in `docs/institute-cash-mastercard-settlement-reconciliation-review-2027.md`. These extend F01–F38 and W01–W14; they are not test results. The suite must verify pending-versus-settled card states, unique settlement matching, cash counts and variances, source-linked cash/card outflows, no double debit for payroll, signed teacher payout evidence, idempotency, shared locks and no inferred opening balance.
