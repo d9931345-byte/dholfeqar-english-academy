@@ -408,3 +408,18 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Replace permanent deletion with audited cancellation/withdrawal and correct request-specific deposit/year display.
 - [ ] Verify manager-only RLS/ACL for every direct table read and use parent-scoped read models after verified guardian linking.
 - No production SQL, account, student data, merge or deployment occurred.
+
+
+## Live Supabase access-control preflight — 2027-01-03
+
+- [x] Read-only inspection confirmed the connected production project is healthy and identified the live Institute tables, RLS state, policies, Edge Functions and SECURITY DEFINER catalog.
+- [x] Confirmed the live Edge Function inventory contains only `student-auth` and `send-push-notification`; the Institute registration and teacher-request endpoints called by the UI are not deployed under those names.
+- [x] Recorded the exact live Institute RLS policy inventory. Several tables have RLS enabled but no policies; class assignments and student-subject assignments currently have manager-only policies and no direct teacher/student SELECT policy.
+- [x] Captured security advisor findings: 5 anon-executable and 38 authenticated-executable SECURITY DEFINER functions, plus leaked-password protection disabled and 9 RLS-enabled/no-policy tables.
+- [x] Identified live legacy defects requiring reconciliation: hard-coded 2026-2027 teacher membership year, class capacity default of 25, class deletion that deletes assignment history, and hard-delete registration request RPC.
+- [ ] Review all exposed SECURITY DEFINER function overloads and their actual callers before tightening grants; preserve Academy behavior and avoid blanket ACL changes.
+- [ ] Replace obsolete class/capacity and hard-delete paths with the agreed six fixed sections and audited archival/history preservation.
+- [ ] Implement and test the missing Institute Edge Functions and verified guardian link/read model before enabling student/teacher/parent portals.
+- [ ] Run isolated role simulations (anon, unrelated authenticated, student, teacher, guardian, manager) after migration consolidation; no role simulation was performed in this read-only preflight.
+- Added `docs/institute-live-supabase-access-control-preflight-2027-01-03.md` with detailed live findings.
+- No production SQL, migration, account, student data, test record, merge or deployment was performed.
