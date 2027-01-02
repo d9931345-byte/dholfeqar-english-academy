@@ -140,7 +140,7 @@
       button.disabled = false;
     });
     target.querySelectorAll('[data-intake-link]').forEach(button => button.addEventListener('click', async () => {
-      if (!confirm('سيتم ربط الطلب بحساب طالب موجود مطابق للاسم ورقم الهاتف، وإنشاء عضوية المعهد للسنة 2026-2027. لن يتم إنشاء حساب جديد. متابعة؟')) return;
+      if (!confirm('سيتم ربط الطلب بحساب طالب موجود مطابق للاسم ورقم الهاتف، وإنشاء عضوية المعهد للعام الدراسي 2027. لن يتم إنشاء حساب جديد. متابعة؟')) return;
       button.disabled = true;
       const { data, error } = await db.rpc('institute_link_accepted_registration_to_existing_student_v1', { p_request_id: button.dataset.intakeLink });
       if (error) {
