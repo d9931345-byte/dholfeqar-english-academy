@@ -243,3 +243,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Manager UI references multiple review-only RPCs and future tables. Do not claim those panels are live until their definitions, grants, RLS, and transaction behavior are consolidated and verified.
 - [ ] No database migration was applied, no production data was changed, no tests were run, and no deployment or merge was performed in this work batch.
 - [x] Removed all hard-coded sample teacher names and the `test_teacher` marker from the public registration form. Subject selection remains visible, but submission is safely paused until an authoritative real-teacher directory is connected; no fake teacher can be selected or submitted.
+
+
+## Student register matrix — 2027-01-02
+
+- Added a manager-facing, horizontally scrollable student register matrix with one row per approved active institute membership.
+- The matrix displays the student's name, fixed academic section, and the seven agreed subject columns (Physics, Chemistry, English, Biology, Islamic Education, Mathematics, Arabic).
+- Each selected subject cell displays the currently active assigned teacher when available; it clearly distinguishes a selected subject awaiting manager assignment from a subject the student did not select.
+- The existing per-student teacher assignment controls and assignment-history display remain available below the matrix.
+- This is a branch-only UI improvement. It reads the same manager-approved application, membership, active teacher, subject, and assignment-history sources already used by the manager page. No finance amounts were fabricated or added to the academic matrix.
+- No database SQL was executed, no tests were run, and no production deployment or merge occurred. Runtime verification remains deferred to the agreed isolated test phase.
