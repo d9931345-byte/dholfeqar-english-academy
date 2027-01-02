@@ -508,3 +508,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Confirmed the only commit unique to `main` in the observed one-commit divergence is the documentation addition for this review; no application code or database migration was present in that commit.
 - [ ] Keep branches separate. Do not merge, reset, force-push, or rewrite `main` without explicit approval.
 - The development branch now contains its own copy of the review. It remains one commit behind `main` because the corresponding documentation commit on `main` was not merged.
+
+
+## Public Institute registration backend contract review — 2027-01-03
+
+- [x] Extracted the complete current public form payload and browser-side validation.
+- [x] Confirmed no tracked `institute-student-registration` Edge Function exists; the form remains blocked before network submission.
+- [x] Confirmed the existing `student-auth` function is Academy account registration with different approval/name/stage semantics and must not be reused for Institute intake.
+- [x] Recorded the unverified hardcoded Mastercard destination and the fallback deposit display as unresolved safety blockers.
+- [ ] Keep Institute registration stopped until pending-only intake, teacher directory, manager approval and payment verification are implemented and isolated tests pass.
+- No production database, Auth, migration, payment destination or deployment changes were made.
