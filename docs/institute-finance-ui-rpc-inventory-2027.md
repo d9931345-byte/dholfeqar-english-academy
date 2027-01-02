@@ -41,3 +41,11 @@ Status: static source inventory from `institute.js` on `institute-structure-2027
 ## Safety
 
 No UI files were changed in this inventory pass. No RPC was called against production, no SQL was executed, no financial data or test data was created, and no merge/deployment occurred.
+
+
+## Employee payroll funding reconciliation — 2027-01-02
+
+- The agreed funding boundary is now explicit: employee/admin payroll is charged to Institute 40% share; teacher 60% payouts remain separate.
+- Payroll-period creation is treated as a proposed amount due; manager approval must recognize one expense/payable; actual payment settles that payable and must not debit the 40% share again.
+- Existing UI calls `institute_create_payroll_period_v2` and `institute_payroll_employee` have not yet been verified against this lifecycle. Exact SQL definitions, grants, table effects and result shapes remain a blocker.
+- Do not connect payroll totals to the canonical Institute-share ledger until the double-counting and idempotency checks are satisfied.
