@@ -429,3 +429,25 @@ body{font-size:18px}
  .intake-subject-cell small,.intake-teacher-cell small{font-size:12px}
  .intake-subject-cell b,.intake-teacher-cell b{font-size:14px}
 }
+
+
+/* Colorful icon system for overview shortcuts and manager navigation */
+.manager-shortcuts button{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-height:190px;border-radius:18px}
+.manager-shortcuts button>svg{width:54px;height:54px;padding:13px;border-radius:17px;stroke-width:2.35;flex:0 0 auto}
+.manager-shortcuts button:nth-child(1)>svg{color:#168b78;background:#e3f5f0}
+.manager-shortcuts button:nth-child(2)>svg{color:#3978d4;background:#e9f1ff}
+.manager-shortcuts button:nth-child(3)>svg{color:#b87916;background:#fff2d9}
+.manager-shortcuts button:nth-child(4)>svg{color:#8256c7;background:#f0eaff}
+.manager-shortcuts button:nth-child(5)>svg{color:#d45b79;background:#ffedf1}
+.manager-nav-item:nth-child(1)>svg{color:#4c75c9}
+.manager-nav-item:nth-child(2)>svg{color:#15977e}
+.manager-nav-item:nth-child(3)>svg{color:#3978d4}
+.manager-nav-item:nth-child(4)>svg{color:#9a63c8}
+.manager-nav-item:nth-child(5)>svg{color:#c58a28}
+.manager-nav-item:nth-child(6)>svg{color:#258eaa}
+.manager-nav-item:nth-child(7)>svg{color:#c18425}
+.manager-nav-item:nth-child(8)>svg{color:#d45b79}
+.manager-nav-item:nth-child(9)>svg{color:#b46a3c}
+.manager-nav-item:nth-child(10)>svg{color:#6476bd}
+.manager-nav-item.active{background:#f2f6fb;border:1px solid #e2eaf4}
+@media(max-width:760px){.manager-shortcuts button{min-height:165px}.manager-shortcuts button>svg{width:52px;height:52px}}
