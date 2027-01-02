@@ -727,3 +727,36 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   .manager-metrics article{min-height:104px;padding:11px}
   .manager-metrics b{font-size:23px}
 }
+
+
+/* Compact typography for the teacher-account linking panel */
+#panel-teachers #teacherAccountHeading{font-size:20px;line-height:1.45}
+#panel-teachers #teacherAccountHeading+p{
+  font-size:15px;
+  line-height:1.75;
+  max-width:980px;
+}
+#teacherAccountEditor .manager-filter-row{gap:8px;align-items:stretch}
+#teacherAccountEditor select,
+#teacherAccountEditor input{
+  min-height:46px;
+  padding:10px 13px;
+  font-size:15px;
+  line-height:1.4;
+}
+#teacherAccountEditor button{
+  min-height:46px;
+  padding:10px 18px;
+  font-size:15px;
+  line-height:1.4;
+}
+#teacherAccountStatus{font-size:12px;line-height:1.6}
+#teacherAccountList{font-size:13px;line-height:1.65}
+@media(max-width:600px){
+  #panel-teachers #teacherAccountHeading{font-size:18px}
+  #panel-teachers #teacherAccountHeading+p{font-size:13px;line-height:1.7}
+  #teacherAccountEditor .manager-filter-row{flex-direction:column}
+  #teacherAccountEditor select,
+  #teacherAccountEditor input,
+  #teacherAccountEditor button{width:100%;min-height:44px;font-size:14px}
+}
