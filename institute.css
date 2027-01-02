@@ -239,3 +239,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .intake-teacher-cell{background:#f5f8fa}
 .intake-subject-row>span:last-child{color:inherit}
 @media(max-width:520px){.intake-subject-row{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);gap:6px}.intake-subject-cell,.intake-teacher-cell{padding:8px 7px}.intake-subject-cell b,.intake-teacher-cell b{font-size:12px}}
+
+/* Compact spacing pass for mobile manager request cards */
+.intake-card-header{padding:14px 17px;gap:8px}
+.intake-card-header h3{margin:6px 0 3px!important}
+.intake-info-grid{align-items:start;gap:2px 12px;padding:5px 16px}
+.intake-info-item{align-self:start;padding:7px 3px;border-bottom:1px solid #edf1f5}
+.intake-info-item small{margin-bottom:2px}
+.intake-info-item b{line-height:1.4}
+.intake-subjects{padding:9px 16px 12px}
+.intake-section-title{margin-bottom:6px}
+.intake-subject-row{padding:6px 0;gap:7px}
+.intake-subject-cell,.intake-teacher-cell{padding:7px 9px}
+.intake-subject-cell small,.intake-teacher-cell small{margin-bottom:3px}
+.intake-subject-cell b,.intake-teacher-cell b{line-height:1.35}
+.intake-card-footer{padding:8px 16px}
+.intake-card>.application-review-actions{padding:10px 16px 13px}
+@media(max-width:520px){
+ .intake-card-header{padding:12px 14px}
+ .intake-info-grid{padding:3px 13px;gap:0 10px}
+ .intake-info-item{padding:6px 2px}
+ .intake-subjects{padding:8px 13px 10px}
+ .intake-subject-row{gap:5px;padding:5px 0}
+ .intake-subject-cell,.intake-teacher-cell{padding:6px}
+ .intake-subject-cell small,.intake-teacher-cell small{font-size:9px}
+ .intake-subject-cell b,.intake-teacher-cell b{font-size:11px;line-height:1.3}
+ .intake-card-footer{padding:7px 13px}
+}
