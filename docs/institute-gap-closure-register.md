@@ -311,3 +311,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Explicitly isolates teacher 60% earnings from Institute operating expenses. Expenses may reduce only the Institute's 40% share; unallocated student credit and unpaid fees cannot fund expenses.
 - Defines separate reporting for actual cash/card receipts, teacher earnings/payouts, Institute share, expenses, and student credit.
 - This is a design contract only. No expense schema, RPC, manager UI integration, or financial records were created. Production SQL remains untouched.
+
+## Consolidated finance architecture and UI inventory — 2027-01-02
+
+- Added `docs/institute-finance-consolidated-schema-plan-2027.md` defining the canonical dependency order for fee items, actual receipts, persistent student credit, share accounting, Institute expenses, teacher payouts, read models, and ACL review.
+- Identified a material gap in the current receipt SQL: unapplied credit is returned as a calculated remainder but is not persisted, so it cannot safely be applied to a later subject fee. A dedicated append-only credit ledger and atomic credit-application operation are required before production.
+- Added `docs/institute-finance-ui-rpc-inventory-2027.md` based on static inspection of `institute.js`. It records the current legacy RPC names and arguments, distinguishes employee payroll from teacher 60% payouts, and documents that the current teacher payout UI posts before printing a signature area. This does not satisfy signed-voucher-before-confirmation requirements.
+- Confirmed the current expense form posts immediately and supplies no attachment path. A draft/post/reversal lifecycle and evidence handling remain required.
+- No UI files were changed in this pass. No production SQL, financial records, tests, merge, or deployment occurred.
