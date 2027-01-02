@@ -279,3 +279,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Reconfirmed the live receipt form still records a student-level amount and uses the legacy `institute_post_student_receipt` RPC; it does not yet allocate the payment per subject/teacher. The per-subject finance review SQL remains unconnected and must not be represented as live.
 - Student and guardian portal pages remain non-authenticated shells. No login, student data, or guardian-linked child data is exposed by these pages yet.
 - No Supabase writes, migrations, production deployments, or test financial entries were performed in this pass.
+
+## Additional finance review — 2027-01-02
+
+- Corrected a malformed dollar-quote delimiter in the review-only `institute_list_manager_fee_items_v1` function definition. This was a static source correction only; the SQL was not applied to Supabase.
+- Read-only inspection of the live database's public finance-related routine signatures returned only `institute_get_finance_test_dashboard_v1()`. No production receipt, fee-item, allocation, expense, payout, or finance-dashboard RPC was found in that routine-name scan.
+- The current manager receipt UI still calls the legacy `institute_post_student_receipt` and `institute_list_manager_receipts_v2` contracts. The review SQL defines a separate API and is not yet compatible with that UI.
+- Required before the financial workflow can be called ready: add a stable idempotency key to the new receipt API, define a transaction-safe credit ledger and correction/reversal workflow, reconcile legacy UI/RPC contracts, and test duplicate/retried/concurrent submissions and whole-IQD 60/40 rounding.
+- No real receipts, fees, expenses, payouts, opening balances, or test values were created. No production SQL was executed.
