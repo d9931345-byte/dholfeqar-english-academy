@@ -252,7 +252,7 @@ returns table (
   allocated_iqd bigint, remaining_iqd bigint
 )
 language plpgsql stable security definer set search_path = ''
-as $
+as $$
 begin
   if (select auth.uid()) is null or not (select public.is_institute_admin()) then
     raise exception 'Manager permission required' using errcode='42501';
@@ -270,7 +270,7 @@ begin
   group by fi.id,s.subject_name,t.full_name
   order by fi.fee_month desc,s.subject_name,t.full_name;
 end;
-$;
+$$;
 revoke all on function public.institute_list_manager_fee_items_v1(uuid,date) from public;
 grant execute on function public.institute_list_manager_fee_items_v1(uuid,date) to authenticated;
 
