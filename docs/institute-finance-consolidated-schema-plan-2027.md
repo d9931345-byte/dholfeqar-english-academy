@@ -145,3 +145,13 @@ No production SQL, finance data, test records, merge or deployment is performed 
 - Adopted a no-double-counting lifecycle: payroll period creation is a due proposal; manager approval recognizes one Institute expense and payroll payable; actual payment settles that payable and records cash/card outflow without a second 40% debit.
 - Added W01–W14 isolated acceptance requirements for approval, partial/full payment, over-limit prevention, idempotency, recovery and concurrency.
 - The existing payroll UI/RPC contracts still require exact schema and function-definition reconciliation before integration. No production SQL or data was changed.
+
+
+## Cash, Mastercard settlement and reconciliation — 2027-01-03
+
+- Added `docs/institute-cash-mastercard-settlement-reconciliation-review-2027.md` as the treasury target contract.
+- Physical cashbox, settled bank/card balance, pending Mastercard, Institute 40% share, teacher 60% payable and student credit are separate balances.
+- Added a proposed append-only treasury movement ledger, configured account registry, settlement batches/lines, reconciliation headers/lines and evidence-backed cash count model.
+- Student Mastercard references do not establish settlement. Pending/unverified card funds are excluded from available funds; settlement matches existing receipts and must not create a second receipt.
+- Teacher payouts require signed voucher and actual handover confirmation; payroll payments settle an already-recognized payroll payable without a second Institute-share debit.
+- Added C01–C30 isolated acceptance requirements. No executable SQL was added and no production data or SQL was touched.
