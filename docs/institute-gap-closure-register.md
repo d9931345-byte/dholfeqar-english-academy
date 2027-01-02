@@ -304,3 +304,10 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Defined overpayment protection, idempotent confirmation, concurrent payout locking, teacher-only settlement visibility, private signed-voucher evidence, and append-only reversal requirements.
 - Reconciled the actual receipt RPC grant signature with its new idempotency-key parameter. Static source review confirms the required key, unique membership/key constraint, payload mismatch rejection, and corrected dollar-quote delimiters.
 - Payout schema, RPCs, storage policies, and UI integration remain unimplemented; this is a design contract, not a live workflow. No production SQL, financial data, test records, merge, or deployment occurred.
+
+## Institute expense ledger and 40% share contract — 2027-01-02
+
+- Added `docs/institute-expense-ledger-and-institute-share-2027.md` defining expense categories, posted/draft/reversed lifecycle, evidence, audit history, idempotency, concurrency-safe balance protection, and manager-only access.
+- Explicitly isolates teacher 60% earnings from Institute operating expenses. Expenses may reduce only the Institute's 40% share; unallocated student credit and unpaid fees cannot fund expenses.
+- Defines separate reporting for actual cash/card receipts, teacher earnings/payouts, Institute share, expenses, and student credit.
+- This is a design contract only. No expense schema, RPC, manager UI integration, or financial records were created. Production SQL remains untouched.
