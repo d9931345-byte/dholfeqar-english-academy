@@ -379,6 +379,17 @@
       const teacher = {full_name:link.teacher_name,subject:link.subject};
       return '<article class="manager-application-card"><div class="manager-panel-heading"><div><h3>'+escapeHtml(teacher?.full_name || 'مدرس غير موجود')+'</h3><p>'+escapeHtml(teacher?.subject || '')+'</p></div><span class="manager-tag">'+(link.is_active?'مرتبط':'غير فعال')+'</span></div><p><b>Auth UID:</b> <code>'+escapeHtml(link.user_id)+'</code></p><button type="button" data-toggle-teacher-account="'+escapeHtml(link.mapping_id)+'" data-next-active="'+(!link.is_active)+'">'+(link.is_active?'إلغاء الربط':'إعادة الربط')+'</button></article>';
     }).join('');
+
+    list.querySelectorAll('[data-reset-teacher-password]').forEach(button=>button.addEventListener('click',async()=>{
+      const password=makeTeacherPassword();
+      if(!confirm('سيتم اعتماد كلمة مرور جديدة لهذا المدرس. هل تريد المتابعة؟')) return;
+      button.disabled=true;
+      try {
+        await callTeacherRequests('reset_password',{teacher_id:button.dataset.resetTeacherPassword,password});
+        alert('كلمة المرور الجديدة (احفظها الآن):\\n\\n'+password+'\\n\\nأرسلها للمدرس بنفسك.');
+      } catch(error) { alert(error.message || 'تعذر إعادة تعيين كلمة المرور.'); }
+      finally { button.disabled=false; }
+    }));
     list.querySelectorAll('[data-toggle-teacher-account]').forEach(button=>button.addEventListener('click',async()=>{
       const next=button.dataset.nextActive==='true';
       const mapping=links.find(item=>item.mapping_id===button.dataset.toggleTeacherAccount);
@@ -665,6 +676,34 @@
     status.textContent='تم حفظ ربط الحساب.';
     event.target.reset();button.disabled=false;
     await loadTeacherAccounts();
+  });
+
+
+  function makeTeacherPassword() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+    const bytes = crypto.getRandomValues(new Uint8Array(18));
+    return Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
+  }
+  document.getElementById('manualTeacherAccountForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const full_name = document.getElementById('manualTeacherName').value.trim();
+    const subject = document.getElementById('manualTeacherSubject').value;
+    const username = document.getElementById('manualTeacherUsername').value.trim().toLowerCase();
+    const password = document.getElementById('manualTeacherPassword').value;
+    const status = document.getElementById('manualTeacherStatus');
+    const button = document.getElementById('createManualTeacher');
+    if (!/^[a-z0-9_]{4,24}$/.test(username) || password.length < 10) {
+      status.textContent = 'اسم المستخدم 4–24 رمزاً إنجليزياً، وكلمة المرور 10 أحرف على الأقل.'; return;
+    }
+    if (!confirm('إنشاء حساب مستقل لهذا المدرس وربطه بالمادة المحددة؟')) return;
+    button.disabled = true; status.textContent = 'جارٍ إنشاء الحساب وربطه...';
+    try {
+      await callTeacherRequests('create_manual', {full_name, subject, username, password});
+      status.textContent = 'تم إنشاء حساب المدرس وربطه بنجاح. سلّمه بيانات الدخول.';
+      event.target.reset();
+      await loadTeachers(); await loadTeacherAccounts(); await loadClasses(); await loadManagerMetrics();
+    } catch (error) { status.textContent = error.message || 'تعذر إنشاء حساب المدرس.'; }
+    finally { button.disabled = false; }
   });
 
   document.getElementById('teacherEditor')?.addEventListener('submit', async event => {
