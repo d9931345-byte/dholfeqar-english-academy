@@ -124,6 +124,21 @@
         '<footer class="intake-card-footer"><small>تاريخ الطلب: ' + new Date(row.created_at).toLocaleString('ar-IQ') + '</small></footer>' + actions + '</article>';
     }).join('') : '<div class="manager-empty">لا توجد طلبات تسجيل أولية مطابقة.</div>';
     target.insertAdjacentHTML('beforeend', '<section class="registration-intake"><h3>طلبات التسجيل الأولية — دون حساب دخول</h3><p class="small-help">القبول هنا مبدئي فقط؛ لا ينشئ حساباً ولا يمنح الطالب صلاحية الدخول.</p>' + intakeHtml + '</section>');
+    target.insertAdjacentHTML('afterbegin', '<section class="manager-application-card"><h3>إعداد مقدمة التسجيل</h3><p>المبلغ الحالي بالدينار العراقي (القيمة الافتراضية 100,000).</p><div class="grid"><input id="registrationDepositAmount" type="number" min="0" max="10000000" step="1000" value="100000" aria-label="مبلغ مقدمة التسجيل"><button type="button" id="saveRegistrationDeposit">حفظ مبلغ المقدمة</button></div><small id="registrationDepositStatus"></small></section>');
+    const depositRead = await db.rpc('institute_get_registration_deposit_v1');
+    if (!depositRead.error && depositRead.data !== null) document.getElementById('registrationDepositAmount').value = depositRead.data;
+    document.getElementById('saveRegistrationDeposit')?.addEventListener('click', async () => {
+      const input = document.getElementById('registrationDepositAmount');
+      const amount = Number(input.value);
+      const status = document.getElementById('registrationDepositStatus');
+      if (!Number.isSafeInteger(amount) || amount < 0 || amount > 10000000) { status.textContent = 'أدخل مبلغاً صحيحاً من صفر إلى 10,000,000 دينار.'; return; }
+      const button = document.getElementById('saveRegistrationDeposit');
+      button.disabled = true; status.textContent = 'جارٍ حفظ المبلغ...';
+      const { data, error } = await db.rpc('institute_manager_set_registration_deposit_v1', { p_amount_iqd: amount });
+      if (error) { console.error(error); status.textContent = 'تعذر حفظ مبلغ المقدمة.'; }
+      else status.textContent = 'تم حفظ مقدمة التسجيل: ' + Number(data).toLocaleString('en-US') + ' دينار.';
+      button.disabled = false;
+    });
     target.querySelectorAll('[data-intake-link]').forEach(button => button.addEventListener('click', async () => {
       if (!confirm('سيتم ربط الطلب بحساب طالب موجود مطابق للاسم ورقم الهاتف، وإنشاء عضوية المعهد للسنة 2026-2027. لن يتم إنشاء حساب جديد. متابعة؟')) return;
       button.disabled = true;
