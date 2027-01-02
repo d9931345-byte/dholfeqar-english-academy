@@ -288,3 +288,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Required before the financial workflow can be called ready: add a stable idempotency key to the new receipt API, define a transaction-safe credit ledger and correction/reversal workflow, reconcile legacy UI/RPC contracts, and test duplicate/retried/concurrent submissions and whole-IQD 60/40 rounding.
 - No real receipts, fees, expenses, payouts, opening balances, or test values were created. No production SQL was executed.
 - Added `docs/institute-actual-finance-acceptance-matrix-2027.md` with isolated acceptance cases for fee issuance, actual receipts, 60/40 rounding, unapplied credit, over-allocation, teacher reassignment history, Mastercard verification, idempotency, concurrency, reversals, role isolation, printing, and payout signatures. These are test requirements, not passed tests.
+
+## Receipt idempotency contract — 2027-01-02
+
+- Extended the review-only actual receipt table with a required UUID idempotency key, unique per student membership, and a stored request fingerprint.
+- Extended `institute_post_actual_receipt_v1` to require that key. A retry with the same membership, key, and payload returns the original receipt and its persisted allocation totals rather than inserting a second receipt. Reusing the same key with a different payload is rejected.
+- Receipt posting remains serialized by the existing transaction advisory lock and membership row lock, while fee-item row locks protect remaining balances.
+- Corrected the malformed dollar-quote delimiters in `institute_list_manager_fee_items_v1`.
+- This contract is still review-only. The live manager UI has not been switched to it, and the caller-side key persistence/rotation policy must be reconciled with the new API before integration. No production SQL was applied and no runtime test was performed.
