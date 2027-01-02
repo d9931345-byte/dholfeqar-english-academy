@@ -500,3 +500,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Recorded action payloads, response shapes, authorization, atomicity, one-subject, credential and audit requirements in `docs/institute-teacher-request-edge-function-contract-review-2027-01-03.md`.
 - [ ] Do not enable teacher application approval/account provisioning until exact schema and Auth lifecycle contracts are verified and isolated tests pass.
 - No production database or Auth changes, migrations, deployments, or account creation were performed.
+
+
+## Branch isolation follow-up — 2027-01-03
+
+- [x] Re-copied the teacher request Edge Function contract review into `institute-structure-2027` and re-fetched it to verify exact content.
+- [x] Confirmed the only commit unique to `main` in the observed one-commit divergence is the documentation addition for this review; no application code or database migration was present in that commit.
+- [ ] Keep branches separate. Do not merge, reset, force-push, or rewrite `main` without explicit approval.
+- The development branch now contains its own copy of the review. It remains one commit behind `main` because the corresponding documentation commit on `main` was not merged.
