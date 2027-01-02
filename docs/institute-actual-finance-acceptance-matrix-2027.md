@@ -25,7 +25,13 @@ Status: test design only. These cases must run against an isolated disposable da
 | F17 | Two concurrent receipts allocate against the same remaining fee | Submit simultaneously | No over-allocation; serialized/atomic result |
 | F18 | Correct a posted receipt | Post reversal and replacement with reason | Original remains visible; net balances reflect audited correction |
 
-## Separation and authorization cases
+
+| F19 | Receipt 250,000 IQD with 200,000 allocated and 50,000 unallocated | Read student credit ledger | Persisted credit liability is exactly 50,000; no teacher/Institute share on the credit |
+| F20 | Student has credit from more than one receipt | Apply credit to a later subject fee item | Credit is consumed FIFO from source receipts; each applied amount creates one subject allocation tied to its source receipt |
+| F21 | Retry same credit application with same key and payload | Submit again after timeout | Original application returned; no duplicate allocation or credit debit |
+| F22 | Reuse credit application key with changed allocation payload | Retry | Rejected as key/payload mismatch |
+| F23 | Apply more credit than the student's available ledger balance | Submit application | Entire transaction rejected; no partial application persists |
+\n## Separation and authorization cases
 
 - Anon and unrelated authenticated users cannot read or write any finance table or call manager finance RPCs.
 - A teacher can read only their own approved settlement projection, never manager-wide receipts or another teacher's allocations.
