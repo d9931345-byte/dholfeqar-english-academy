@@ -53,3 +53,26 @@ Status: test design only. These cases must run against an isolated disposable da
 ## Current blocker
 
 The current UI still calls legacy receipt RPCs. The review-only per-subject finance SQL is not deployed and does not yet expose the idempotent receipt API described by F15–F16. These tests are acceptance requirements, not evidence that the implementation already passes.
+
+
+## Append-only correction and reversal cases
+
+| Case | Setup | Action | Expected invariant |
+|---|---|---|---|
+| F24 | Receipt has unused student credit | Partially refund the unused amount | Credit is reduced by exactly the refund; no share is created; original receipt remains visible |
+| F25 | Receipt has both allocated and unallocated amounts | Refund across both portions with explicit source lines | Allocation shares and credit liability are reversed exactly; line totals equal refund |
+| F26 | One allocation generated teacher 60% and Institute 40% | Reverse part of that allocation | Both shares are reversed proportionately from stored historical share amounts; no rounding drift |
+| F27 | Allocation was reversed back to student credit | Apply that credit to a different valid fee item | New allocation references the original receipt source; no second receipt is created |
+| F28 | Original receipt already has a partial reversal | Attempt cumulative reversals above receipt amount | Entire correction rejected; original and prior correction remain unchanged |
+| F29 | Credit from a source receipt has already been applied | Attempt to refund more than the source's unused credit | Rejected; applied credit must first be reversed with its linked allocation and share effects |
+| F30 | Credit application created an allocation and teacher share | Reverse the credit application | Linked allocation and exact teacher/Institute shares are reversed atomically; credit is restored once |
+| F31 | Posted Institute expense | Reverse part or all with reason | Original expense remains; only Institute 40% balance is restored |
+| F32 | Confirmed signed teacher payout | Record a payout correction without actual money recovery | No cash is falsely restored; payable/recovery status remains explicitly auditable |
+| F33 | Teacher payout money is actually recovered | Record recovery with date, method and evidence | Recovery is recorded as a separate actual movement and linked to original signed voucher |
+| F34 | Correction request times out | Retry same key and same payload | One correction only; original correction number/result returned |
+| F35 | Reuse correction key with changed amount/source | Retry | Rejected as idempotency payload mismatch |
+| F36 | Two managers/actions race to reverse the same source balance | Submit concurrently | Serialized result; cumulative reversal never exceeds original unreversed amount |
+| F37 | Correction references another student's receipt/allocation | Submit | Rejected; membership and source ownership are checked server-side |
+| F38 | Unauthorized user submits or reads correction details | Attempt RPC/table access | Denied; evidence and correction detail remain role-scoped |
+
+These cases are acceptance requirements only. They have not been run.
