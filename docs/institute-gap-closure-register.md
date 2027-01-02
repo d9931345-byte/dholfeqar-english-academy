@@ -439,3 +439,20 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Validate teacher dashboard membership/year/assignment scoping and finance-test function isolation against canonical 2027 schema.
 - [ ] Run authenticated role simulations after the migration design is consolidated.
 - No ACL, database, account, student, finance, migration, merge or deployment changes were made.
+
+
+## Storage, evidence and portal session review — 2027-01-03
+
+- [x] Traced the current manager receipt flow: it posts a legacy receipt RPC and prints a browser receipt; no Storage upload or persisted receipt scan is wired.
+- [x] Traced teacher payout UI: it posts the payout before printing a blank signature area; no signed-voucher upload, actual signed date, or manager-confirmed evidence step is wired. This does not satisfy the agreed signed paper receipt requirement.
+- [x] Confirmed expense UI supplies a null attachment path and no evidence upload flow.
+- [x] Cross-checked the live private Storage buckets and policies; no dedicated Institute evidence bucket/path or Institute-specific receipt/voucher policy was observed.
+- [x] Confirmed teacher portal uses direct Supabase password sign-in and does not register/check the live Academy student active-session table.
+- [x] Reviewed the tracked teacher dashboard migration: it checks active teacher account/teacher rows and active current assignments, but does not itself verify approved teacher membership for the target academic year; it also returns student phone numbers.
+- [ ] Implement a private Institute evidence-storage model with role- and record-scoped policies for student payment proof, teacher signed payout vouchers, and expense evidence.
+- [ ] Replace payout post-then-print with draft -> print -> signed evidence capture -> manager confirmation -> atomic payout; preserve audit and idempotency.
+- [ ] Decide and minimize teacher-visible student contact fields.
+- [ ] Add Institute-specific single-active-session enforcement for student and teacher paths and validate sessions in sensitive RPCs.
+- [ ] Add target-year teacher membership validation to the dashboard server-side read path.
+- Added `docs/institute-file-flow-and-portal-session-review-2027-01-03.md` with source and live-policy details.
+- No production SQL, Storage, files, accounts, financial rows, merge, deployment, or role simulation was performed.
