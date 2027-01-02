@@ -126,3 +126,13 @@ No production SQL, finance data, test records, merge or deployment is performed 
 - Allocation reversals may return funds to source-linked student credit or accompany an actual receipt refund. They must never rewrite historical allocations.
 - Teacher payout reversal remains design-only until the actual recovery versus receivable/offset policy is resolved. A record correction alone must not imply cash recovery.
 - Added isolated acceptance cases F24–F38. No executable reversal SQL was added in this pass because current expense/payout source schemas and cash/card recovery contracts must be reconciled first.
+
+
+## Institute 40% share ledger — 2027-01-02
+
+- Added `docs/institute-share-ledger-and-available-balance-review-2027.md` defining source-linked, append-only Institute share events and the signed balance formula.
+- The 40% share is earned only from actual subject allocations. Teacher 60%, student credit, unpaid fees and unverified Mastercard transactions are excluded.
+- Expense posting, expense reversal, allocation reversal and actual allocation writers must share one transaction lock and recompute the server-side balance atomically.
+- The share balance is an accounting entitlement, not cash-on-hand; cash and Mastercard reconciliation remain separate.
+- Added a required decision gate for whether employee payroll is funded from Institute share and how it debits the canonical ledger without double counting.
+- No executable ledger SQL was added: current source schemas, legacy writer locks, payroll funding and Mastercard refund semantics still need reconciliation.
