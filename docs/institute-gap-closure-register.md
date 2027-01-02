@@ -381,3 +381,17 @@ These are UI integrations against review-only RPC definitions. They are not live
 - The public Edge Function source and exact registration RPC definitions were not verified in the reviewed branch. The UI names alone do not prove deployed/secure implementations.
 - The assignment UI uses direct client reads of membership, teacher and subject tables; final RLS and manager-only bounded read paths must be checked. Teacher roster visibility must derive from active manager-confirmed assignment rows only.
 - Added REG01–REG26 isolated acceptance requirements. No registration/account/assignment code was changed in this pass because the Edge Function and canonical SQL contracts were not established; no production SQL, account or student data was touched.
+
+
+## Registration backend tree inventory and assignment SQL review — 2027-01-03
+
+- [x] Read the complete recursive feature-branch Git tree (not truncated) and verify the exact backend source inventory.
+- [x] Confirmed that `institute-student-registration` is called by the public form but its Edge Function source is absent from the branch; only `student-auth` and `send-push-notification` Edge Function directories are present.
+- [x] Confirmed no registration intake schema/RPC migration is tracked in the branch tree; the registration RPC names used by the UI have no authoritative SQL definitions in the reviewed branch.
+- [x] Reviewed the actual fixed-section assignment migration: manager check, approved membership/application, selected-subject validation, teacher/subject and same-year approved teacher membership validation, historical assignment closure/insertion, and current-assignment teacher roster filtering.
+- [x] Documented why Academy `student-auth` public registration cannot be reused for Institute intake: it creates and auto-approves accounts, expects four name tokens, and uses Academy grade labels.
+- [ ] Implement and review the dedicated Institute intake Edge Function and canonical request schema/RPCs before enabling the public form.
+- [ ] Verify live Supabase catalog definitions, function ownership/grants, RLS and base table constraints before relying on branch SQL.
+- [ ] Add robust validation for malformed assignment UUIDs and verify no overlapping active assignments; confirm dashboard teacher membership/year checks.
+- [ ] Implement manager-only, idempotent new-2027-account provisioning and exact per-request deposit confirmation before creating active membership.
+- No production SQL, accounts, student data, merge or deployment occurred.
