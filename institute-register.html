@@ -22,7 +22,7 @@
 <div><label for="guardian_phone">هاتف ولي الأمر</label><input id="guardian_phone" name="guardian_phone" inputmode="numeric" maxlength="11" required></div></div>
 <fieldset><legend><b>المواد المطلوبة</b></legend><div id="subjects"></div></fieldset>
 <fieldset><legend><b>دفع مقدمة التسجيل</b></legend>
-<p><b>المبلغ المطلوب: 100,000 دينار عراقي</b> — تُخصم المقدمة من أجور الدراسة.</p>
+<p><b>المبلغ المطلوب: <span id="depositAmountLabel">100,000</span> دينار عراقي</b> — تُخصم المقدمة من أجور الدراسة.</p>
 <label for="payment_method">طريقة الدفع</label>
 <select id="payment_method" name="payment_method" required><option value="">اختر طريقة الدفع</option><option value="cash">نقداً في المعهد</option><option value="mastercard">ماستر كارد</option></select>
 <div id="mastercardDetails" hidden>
@@ -49,7 +49,7 @@ const teachers={
 'التربية الإسلامية':['أ. عبد الله حسن (تجريبي)','أ. ياسر علي (تجريبي)']
 };
 const subjects=Object.keys(teachers);
-const form=document.getElementById('registrationForm'),status=document.getElementById('status'),button=document.getElementById('submitButton');
+const form=document.getElementById('registrationForm'),status=document.getElementById('status'),button=document.getElementById('submitButton');\nlet depositAmount=100000;\nfetch(URL+'/rest/v1/rpc/institute_get_registration_deposit_v1',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},body:'{}'}).then(r=>r.ok?r.json():Promise.reject()).then(v=>{depositAmount=Number(v);document.getElementById('depositAmountLabel').textContent=depositAmount.toLocaleString('en-US');}).catch(()=>{});
 document.getElementById('subjects').innerHTML=subjects.map(s=>'<div class="subject-row"><label><input type="checkbox" class="subject-check" value="'+s+'"> '+s+'</label><div class="teacher-picker" hidden><label>اختر المدرس لهذه المادة</label><select class="teacher-select" required><option value="">اختر المدرس</option>'+teachers[s].map(t=>'<option value="'+t+'">'+t+'</option>').join('')+'</select></div></div>').join('');
 document.querySelectorAll('.subject-row').forEach(row=>{
  const check=row.querySelector('.subject-check'),picker=row.querySelector('.teacher-picker'),select=row.querySelector('.teacher-select');
@@ -74,7 +74,7 @@ form.addEventListener('submit',async e=>{
  if(!chosen.length){status.textContent='اختر مادة واحدة على الأقل.';return;}
  if(chosen.some(x=>!x.teacher_name)){status.textContent='يرجى اختيار مدرس لكل مادة اخترتها.';return;}
  d.subject_choices=chosen;
- d.deposit_amount_iqd=100000;
+ d.deposit_amount_iqd=depositAmount;
  d.payment_method=paymentMethod.value;
  d.transfer_reference=paymentMethod.value==='mastercard'?transferReference.value.trim():null;
  if(!['cash','mastercard'].includes(d.payment_method)){status.textContent='يرجى اختيار طريقة دفع المقدمة.';return;}
