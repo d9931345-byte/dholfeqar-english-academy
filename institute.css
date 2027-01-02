@@ -199,3 +199,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .table-scroll tbody tr:last-child td{border-bottom:0}
 .table-scroll tbody tr:hover{background:#fafcfd}
 @media(max-width:760px){.table-scroll{margin-inline:-2px;width:calc(100% + 4px)}.table-scroll th,.table-scroll td{padding:9px 10px}}
+
+/* Structured public registration review cards */
+.registration-intake{margin-top:22px;padding:18px;background:#f7f9fc;border:1px solid #e2e8f0;border-radius:18px}
+.registration-intake>h3{margin:0;color:#173451;font-size:19px}
+.registration-intake>.small-help{margin:7px 0 17px;color:#758399;font-size:13px;line-height:1.7}
+.intake-card{padding:0!important;overflow:hidden;border:1px solid #dfe6ee!important;border-radius:17px!important;background:#fff!important;margin:14px 0!important;box-shadow:0 5px 18px #142b4509}
+.intake-card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:19px 20px;background:linear-gradient(110deg,#f7fafc,#fff);border-bottom:1px solid #e8edf3}
+.intake-kicker{display:inline-block;color:#8b6e35;background:#f5efdf;border-radius:20px;padding:4px 9px;font-size:10px;font-weight:800}
+.intake-card-header h3{margin:9px 0 5px!important;color:#142f4c;font-size:20px}
+.intake-card-header p{margin:0!important;color:#728096;font-size:13px}
+.intake-status{flex:0 0 auto;background:#fff6df;border:1px solid #efdfb7;color:#806327;border-radius:22px;padding:7px 11px;font-size:11px;font-weight:800}
+.intake-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:8px 20px}
+.intake-info-item{padding:12px 4px;border-bottom:1px solid #edf1f5;min-width:0}
+.intake-info-item small{display:block;color:#8a96a6;font-size:11px;margin-bottom:5px}
+.intake-info-item b{display:block;color:#263c55;font-size:14px;overflow-wrap:anywhere;line-height:1.6}
+.intake-subjects{padding:13px 20px 17px}
+.intake-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.intake-section-title h4{margin:0;color:#183653;font-size:14px}
+.intake-section-title span{color:#748398;font-size:11px;background:#f0f4f8;padding:4px 9px;border-radius:15px}
+.intake-subject-row{display:grid;grid-template-columns:25px minmax(90px,.8fr) minmax(0,1.4fr);align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #edf1f5;font-size:13px}
+.intake-subject-row:last-child{border-bottom:0}
+.intake-subject-number{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#eef3f7;color:#60758a;font-size:11px}
+.intake-subject-row>b{color:#30445b}
+.intake-subject-row>span:last-child{color:#52657b;line-height:1.6;overflow-wrap:anywhere}
+.intake-subject-row em{font-style:normal;color:#8b6e35;background:#f7f0dd;border-radius:10px;padding:2px 6px;font-size:10px;white-space:nowrap}
+.intake-card-footer{padding:10px 20px;background:#fafbfd;border-top:1px solid #edf1f5;color:#8994a3}
+.intake-card>.application-review-actions{padding:14px 20px 18px;display:flex;gap:10px;flex-wrap:wrap}
+.intake-card>.application-review-actions button{flex:1;min-width:130px;border-radius:11px;padding:12px 14px;font-weight:800}
+.intake-card>.application-review-actions button:first-child{background:#236b62;color:#fff}
+.intake-card>.application-review-actions button:last-child{background:#fff;color:#9a4141;border:1px solid #e6caca}
+@media(max-width:520px){.registration-intake{padding:10px}.intake-card-header{padding:15px;flex-direction:column}.intake-info-grid{padding:5px 15px;gap:0 12px}.intake-subjects{padding:12px 15px}.intake-subject-row{grid-template-columns:23px minmax(75px,.8fr) minmax(0,1.4fr);gap:7px;font-size:12px}.intake-card>.application-review-actions{padding:12px 15px 16px;flex-direction:column}.intake-card>.application-review-actions button{width:100%}}
