@@ -367,3 +367,17 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Identified blockers: role-specific finance read projections are not included in that SQL; caller-supplied Mastercard verification is not settlement proof; treasury/reconciliation is absent; receipt and credit application use different advisory lock keys; generic credit reversal is underconstrained; receipt/fee ownership and duplicate allocation-line protections need stronger database-level enforcement; final SQL text contains literal backslash-n sequences requiring raw-file/parser validation.
 - Legacy UI RPC names are not proof of live function existence or safe implementation. Exact catalog definitions, overloads, grants, owners, search_path, RLS, storage and browser direct access still require read-only preflight.
 - No production SQL was executed, no real finance data was created, and no merge/deployment occurred.
+
+
+## Student registration, approval and teacher assignment security review — 2027-01-03
+
+- Added `docs/institute-registration-approval-and-teacher-assignment-security-review-2027.md` defining the agreed application → manager decision → payment verification → account provisioning → 2027 membership → manager-confirmed assignment → teacher roster lifecycle.
+- Static source review found the public registration form's submit handler always stops when at least one subject is selected; since one subject is required, valid submissions are currently blocked. This is a deliberate stop until real teacher choices are available, but the public intake is not operational.
+- The form currently requires at least three name tokens, while the accepted rule is two or more names including compound names. This mismatch must be corrected.
+- The form says 2026–2027, while the new intake is for the 2027 cohort. Cohort labels and server validation need alignment.
+- The manager queue's visible accepted-intake path is preliminary acceptance followed by linking an existing student account; a secure new-account provisioning path for new 2027 applicants is not evidenced in the reviewed UI.
+- The deposit confirmation prompt hardcodes 100,000 IQD although the amount is manager-configurable. It must confirm the exact amount snapshotted on the individual request.
+- A hard-coded Mastercard destination is present in the public form; its ownership/approval was not verified. Do not treat reference submission as payment proof.
+- The public Edge Function source and exact registration RPC definitions were not verified in the reviewed branch. The UI names alone do not prove deployed/secure implementations.
+- The assignment UI uses direct client reads of membership, teacher and subject tables; final RLS and manager-only bounded read paths must be checked. Teacher roster visibility must derive from active manager-confirmed assignment rows only.
+- Added REG01–REG26 isolated acceptance requirements. No registration/account/assignment code was changed in this pass because the Edge Function and canonical SQL contracts were not established; no production SQL, account or student data was touched.
