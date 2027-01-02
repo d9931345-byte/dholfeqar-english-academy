@@ -39,6 +39,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:760px){.layout{grid-template-columns:1fr!important}.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 
   .teacher-hidden{display:none!important}.teacher-auth{max-width:460px;margin:22px auto;background:#fff;border:1px solid #e0e7ef;border-radius:18px;padding:22px;box-shadow:0 7px 22px rgba(16,39,70,.05)}.teacher-auth label{display:block;margin:13px 0 6px;font-weight:700;font-size:13px}.teacher-auth input{width:100%;padding:12px;border:1px solid #cbd6e2;border-radius:10px;font:inherit}.teacher-auth button{margin-top:16px;padding:12px 18px;border:0;background:#187f82;color:#fff;font:inherit;cursor:pointer}.teacher-auth-status{min-height:24px;color:#8a5b20;font-size:13px;line-height:1.7}.teacher-roster-row{padding:12px 0;border-bottom:1px solid #e8edf2}.teacher-roster-row:last-child{border-bottom:0}.teacher-roster-meta{font-size:12px;color:#708197;margin-top:5px}
+  
+/* Approved Future Generation Institute palette: navy, royal blue, purple and gold */
+:root{--brand-navy:#071b49;--brand-blue:#123b82;--brand-purple:#7041d8;--brand-gold:#e7b83f}
+body{background:linear-gradient(180deg,#f5f7ff,#eef2fb)!important;color:#17264a!important}
+.top{background:linear-gradient(115deg,#071b49,#123b82 62%,#6336bd)!important;border-bottom:2px solid #e7b83f}
+.top strong{color:#f0cc69}.top h1 svg{color:#f0c75a}
+.intro,.stat,.panel,.nav,.teacher-auth{border-color:#e1e6f3!important;box-shadow:0 8px 25px rgba(7,27,73,.06)!important;border-radius:17px!important}
+.intro h2,.panel h2,.panel h3,.teacher-auth h2{color:#071b49}
+.stat{border-top:3px solid #315bd6!important}.stat:nth-child(2){border-top-color:#e7b83f!important}.stat:nth-child(3){border-top-color:#7041d8!important}.stat:nth-child(4){border-top-color:#9aa8c6!important}
+.nav a:hover,.nav a:first-child{background:linear-gradient(100deg,#eaf0ff,#f4efff)!important;color:#071b49!important}
+.nav a:hover svg,.nav a:first-child svg{color:#7041d8}
+button,.teacher-auth button{background:linear-gradient(105deg,#123b82,#7041d8)!important;color:#fff!important;border:0!important}
+.teacher-auth button{box-shadow:0 5px 13px rgba(33,54,133,.16)}
+.teacher-auth input{border-color:#dce2f0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #7041d844!important;outline-offset:2px}
+
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
