@@ -12,7 +12,7 @@
 <div class="notice">إرسال الاستمارة لا يعني القبول النهائي ولا ينشئ حساب دخول. تتم مراجعة الطلب من مدير المعهد. <b>تنبيه: أسماء المدرسين المعروضة حالياً وهمية ومخصصة للفحص فقط.</b></div>
 <form id="registrationForm">
 <div class="hp"><label>اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label></div>
-<label for="student_name">اسم الطالب الرباعي أو أكثر</label><input id="student_name" name="student_name" required minlength="7" maxlength="150" autocomplete="name">
+<label for="student_name">اسم الطالب (اسمين أو أكثر، وتُقبل الأسماء المركبة)</label><input id="student_name" name="student_name" required minlength="3" maxlength="150" autocomplete="name">
 <div class="grid"><div><label for="student_phone">رقم هاتف الطالب</label><input id="student_phone" name="student_phone" inputmode="numeric" maxlength="11" placeholder="07xxxxxxxxx" required></div><div><label for="school_name">اسم المدرسة</label><input id="school_name" name="school_name" required maxlength="160"></div>
 <div><label for="stage">المرحلة</label><select id="stage" name="stage" required><option value="">اختر المرحلة</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select></div>
 <div><label for="gender">الجنس</label><select id="gender" name="gender" required><option value="">اختر</option><option value="boys">بنين</option><option value="girls">بنات</option></select></div>
@@ -71,7 +71,7 @@ form.addEventListener('submit',async e=>{
  e.preventDefault();status.textContent='';const d=Object.fromEntries(new FormData(form).entries());
  const chosen=[...document.querySelectorAll('#subjects .subject-row')].filter(row=>row.querySelector('.subject-check').checked).map(row=>({subject:row.querySelector('.subject-check').value,teacher_name:row.querySelector('.teacher-select').value,test_teacher:true}));
  d.student_phone=digits(d.student_phone);d.guardian_phone=digits(d.guardian_phone);
- if(d.student_name.trim().split(/\s+/).length<4){status.textContent='يرجى إدخال الاسم الرباعي أو أكثر.';return;}
+ if(d.student_name.trim().split(/\s+/).length<2){status.textContent='يرجى إدخال اسمين على الأقل.';return;}
  if(!/^07\d{9}$/.test(d.student_phone)||!/^07\d{9}$/.test(d.guardian_phone)){status.textContent='رقم الهاتف يجب أن يتكون من 11 رقماً ويبدأ بـ 07.';return;}
  if(!chosen.length){status.textContent='اختر مادة واحدة على الأقل.';return;}
  if(chosen.some(x=>!x.teacher_name)){status.textContent='يرجى اختيار مدرس لكل مادة اخترتها.';return;}
@@ -87,7 +87,7 @@ form.addEventListener('submit',async e=>{
   const res=await fetch(URL+'/functions/v1/institute-student-registration',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(d)});
   const result=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(result.error||'تعذر إرسال الطلب.');
-  form.reset();branchWrap.hidden=true;status.textContent='تم استلام طلبك. مقدمة التسجيل 100,000 دينار — بانتظار تأكيد الدفع ومراجعة مدير المعهد.';
+  form.reset();branchWrap.hidden=true;status.textContent='تم استلام طلبك. مقدمة التسجيل ' + depositAmount.toLocaleString('en-US') + ' دينار — بانتظار تأكيد الدفع ومراجعة مدير المعهد.';
  }catch(err){status.textContent=err.message||'حدث خطأ. حاول لاحقاً.';}
  finally{button.disabled=false;button.textContent='إرسال طلب التسجيل';}
 });
