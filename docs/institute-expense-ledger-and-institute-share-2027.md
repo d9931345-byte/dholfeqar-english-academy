@@ -116,3 +116,12 @@ Formula:
 - Actual allocation/credit application, allocation reversal, expense posting and expense reversal must use one shared lock to prevent overspending during concurrency.
 - Added S01–S15 acceptance requirements. They are not passed tests.
 - Employee payroll funding remains unresolved and must be explicitly defined before it can debit the Institute share.
+
+
+## Employee payroll treatment — 2027-01-02
+
+- Employee and administrative salaries are Institute operating expenses funded only from the 40% Institute share; teacher 60% is excluded.
+- Payroll period creation alone does not spend the Institute share. Manager approval recognizes one payroll expense and employee payable.
+- Actual payroll payment settles that payable and records cash/card outflow without debiting the Institute share again.
+- See `docs/institute-employee-payroll-funding-ledger-review-2027.md` for lifecycle, transaction and W01–W14 acceptance requirements.
+- This policy is review-only; current payroll RPC definitions and accounting effects remain to be inspected before implementation.
