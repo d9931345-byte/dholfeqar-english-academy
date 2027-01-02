@@ -118,6 +118,7 @@
       return '<article class="manager-application-card intake-card">' +
         '<header class="intake-card-header"><div><span class="intake-kicker">طلب تسجيل جديد</span><h3>' + escapeHtml(row.student_name) + '</h3><p>' + stage + ' · ' + gender + (row.branch ? ' · ' + (row.branch === 'scientific' ? 'علمي' : 'أدبي') : '') + '</p></div><span class="intake-status">' + status + '</span></header>' +
         '<section class="intake-info-grid"><div class="intake-info-item"><small>المدرسة</small><b>' + escapeHtml(row.school_name) + '</b></div><div class="intake-info-item"><small>هاتف الطالب</small><b dir="ltr">' + escapeHtml(row.student_phone) + '</b></div><div class="intake-info-item"><small>العنوان</small><b>' + escapeHtml(row.home_address) + '</b></div><div class="intake-info-item"><small>ولي الأمر</small><b>' + escapeHtml(row.guardian_name) + '</b></div><div class="intake-info-item"><small>هاتف ولي الأمر</small><b dir="ltr">' + escapeHtml(row.guardian_phone) + '</b></div></section>' +
+        '<section class="intake-payment"><h4>مقدمة التسجيل</h4><p><b>المبلغ:</b> ' + escapeHtml(row.deposit_amount_iqd || 100000) + ' دينار · <b>طريقة الدفع:</b> ' + (row.payment_method === 'mastercard' ? 'ماستر كارد' : row.payment_method === 'cash' ? 'نقداً' : 'غير محددة') + '</p>' + (row.transfer_reference ? '<p><b>مرجع التحويل:</b> ' + escapeHtml(row.transfer_reference) + '</p>' : '') + '<p><b>حالة الدفع:</b> ' + (row.deposit_payment_status === 'confirmed' ? 'تم تأكيد استلام المقدمة' : row.deposit_payment_status === 'submitted' ? 'بانتظار تأكيد المدير' : 'بانتظار الدفع') + '</p>' + (row.deposit_payment_status === 'submitted' ? '<button type="button" data-intake-confirm-payment="' + escapeHtml(row.id) + '">تأكيد استلام المقدمة</button>' : '') + '</section>' +
         '<section class="intake-subjects"><div class="intake-section-title"><h4>المواد والمدرسون المختارون</h4><span>' + (row.subject_choices?.length || 0) + ' مواد</span></div>' + subjectRows + '</section>' +
         (row.manager_note ? '<div class="intake-note"><b>ملاحظة الإدارة:</b> ' + escapeHtml(row.manager_note) + '</div>' : '') +
         '<footer class="intake-card-footer"><small>تاريخ الطلب: ' + new Date(row.created_at).toLocaleString('ar-IQ') + '</small></footer>' + actions + '</article>';
@@ -143,6 +144,14 @@
       button.disabled = true;
       const { error } = await db.rpc('institute_delete_registration_request_v1', { p_request_id: button.dataset.intakeDelete });
       if (error) { console.error(error); alert('تعذر حذف الطلب.'); button.disabled = false; return; }
+      await loadApplications();
+      await loadManagerMetrics();
+    }));
+    target.querySelectorAll('[data-intake-confirm-payment]').forEach(button => button.addEventListener('click', async () => {
+      if (!confirm('هل تأكدت من استلام مقدمة التسجيل البالغة 100,000 دينار؟')) return;
+      button.disabled = true;
+      const { error } = await db.rpc('institute_confirm_registration_deposit_v1', { p_request_id: button.dataset.intakeConfirmPayment });
+      if (error) { console.error(error); alert('تعذر تأكيد المقدمة. تحقق من الدفع أولاً.'); button.disabled = false; return; }
       await loadApplications();
       await loadManagerMetrics();
     }));
