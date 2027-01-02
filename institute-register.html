@@ -49,7 +49,9 @@ const teachers={
 'التربية الإسلامية':['أ. عبد الله حسن (تجريبي)','أ. ياسر علي (تجريبي)']
 };
 const subjects=Object.keys(teachers);
-const form=document.getElementById('registrationForm'),status=document.getElementById('status'),button=document.getElementById('submitButton');\nlet depositAmount=100000;\nfetch(URL+'/rest/v1/rpc/institute_get_registration_deposit_v1',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},body:'{}'}).then(r=>r.ok?r.json():Promise.reject()).then(v=>{depositAmount=Number(v);document.getElementById('depositAmountLabel').textContent=depositAmount.toLocaleString('en-US');}).catch(()=>{});
+const form=document.getElementById('registrationForm'),status=document.getElementById('status'),button=document.getElementById('submitButton');
+let depositAmount=100000;
+fetch(URL+'/rest/v1/rpc/institute_get_registration_deposit_v1',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},body:'{}'}).then(r=>r.ok?r.json():Promise.reject()).then(v=>{depositAmount=Number(v);document.getElementById('depositAmountLabel').textContent=depositAmount.toLocaleString('en-US');}).catch(()=>{});
 document.getElementById('subjects').innerHTML=subjects.map(s=>'<div class="subject-row"><label><input type="checkbox" class="subject-check" value="'+s+'"> '+s+'</label><div class="teacher-picker" hidden><label>اختر المدرس لهذه المادة</label><select class="teacher-select" required><option value="">اختر المدرس</option>'+teachers[s].map(t=>'<option value="'+t+'">'+t+'</option>').join('')+'</select></div></div>').join('');
 document.querySelectorAll('.subject-row').forEach(row=>{
  const check=row.querySelector('.subject-check'),picker=row.querySelector('.teacher-picker'),select=row.querySelector('.teacher-select');
