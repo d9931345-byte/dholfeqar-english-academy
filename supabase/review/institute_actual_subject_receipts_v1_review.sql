@@ -369,6 +369,11 @@ begin
   values (p_membership_id,p_idempotency_key,v_fingerprint,v_total,(select auth.uid()))
   returning * into v_application;
 
+  perform 1 from public.institute_actual_receipts r
+   where r.membership_id=p_membership_id
+   order by r.received_at,r.id
+   for update;
+
   for v_item in
     select (x.value->>'fee_item_id')::uuid as fee_item_id,
            (x.value->>'amount_iqd')::integer as amount_iqd
@@ -389,7 +394,7 @@ begin
         + coalesce(sum(case when l.entry_type='credit_applied' then l.delta_iqd else 0 end),0)
         + coalesce(sum(case when l.entry_type='credit_reversal' then l.delta_iqd else 0 end),0) > 0
       order by min(r.received_at),r.id
-      for update of r
+
     loop
       exit when v_item_remaining=0;
       v_source_remaining := v_credit.available_iqd;
