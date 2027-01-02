@@ -296,3 +296,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Receipt posting remains serialized by the existing transaction advisory lock and membership row lock, while fee-item row locks protect remaining balances.
 - Corrected the malformed dollar-quote delimiters in `institute_list_manager_fee_items_v1`.
 - This contract is still review-only. The live manager UI has not been switched to it, and the caller-side key persistence/rotation policy must be reconciled with the new API before integration. No production SQL was applied and no runtime test was performed.
+
+## Teacher payout and signed voucher contract — 2027-01-02
+
+- Added `docs/institute-teacher-payout-signed-voucher-model-2027.md` defining the payout lifecycle: prepared, printed, signed/awaiting manager confirmation, confirmed, and voided.
+- The contract separates teacher earned share from actual payout. Only a manager-confirmed handover with actual date and signed paper receipt evidence reduces the teacher's unpaid balance. Prepared/printed vouchers do not count as paid.
+- Defined overpayment protection, idempotent confirmation, concurrent payout locking, teacher-only settlement visibility, private signed-voucher evidence, and append-only reversal requirements.
+- Reconciled the actual receipt RPC grant signature with its new idempotency-key parameter. Static source review confirms the required key, unique membership/key constraint, payload mismatch rejection, and corrected dollar-quote delimiters.
+- Payout schema, RPCs, storage policies, and UI integration remain unimplemented; this is a design contract, not a live workflow. No production SQL, financial data, test records, merge, or deployment occurred.
