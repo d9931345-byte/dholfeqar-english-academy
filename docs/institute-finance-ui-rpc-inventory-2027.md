@@ -49,3 +49,12 @@ No UI files were changed in this inventory pass. No RPC was called against produ
 - Payroll-period creation is treated as a proposed amount due; manager approval must recognize one expense/payable; actual payment settles that payable and must not debit the 40% share again.
 - Existing UI calls `institute_create_payroll_period_v2` and `institute_payroll_employee` have not yet been verified against this lifecycle. Exact SQL definitions, grants, table effects and result shapes remain a blocker.
 - Do not connect payroll totals to the canonical Institute-share ledger until the double-counting and idempotency checks are satisfied.
+
+
+## Treasury and card reconciliation gap — 2027-01-03
+
+- Added `docs/institute-cash-mastercard-settlement-reconciliation-review-2027.md`.
+- The current receipt review API's `mastercard_verified` boolean and external reference are insufficient to prove settlement; settlement batch/status/evidence/reconciliation are not present in that review SQL.
+- The legacy UI inventory has no verified treasury-account, cash-count, settlement-batch, statement-line matching or reconciliation RPC contract.
+- Do not show pending Mastercard as cash available, and do not connect treasury totals to existing dashboard RPCs until exact SQL definitions and source effects are inspected.
+- Cash/card payout, refund, expense and payroll payment writers must share source/account locks and create one append-only movement atomically. Existing UI calls remain unverified and unchanged.
