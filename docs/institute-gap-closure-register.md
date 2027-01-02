@@ -491,3 +491,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Keep registration submission stopped until the dedicated Institute intake Edge Function and authoritative teacher directory are implemented and tested. The UI wording change does not activate registration.
 - [ ] Validate the 2027 academic_year database value and approved teacher membership contract before changing the teacher dashboard authorization query.
 - No production database, account, student record, deployment, or merge was changed.
+
+
+## Teacher request Edge Function contract review — 2027-01-03
+
+- [x] Extracted the exact browser request and response contract for `institute-teacher-requests` from `institute.js`.
+- [x] Verified the tracked Edge Function tree contains only `student-auth` and `send-push-notification`; the requested teacher endpoint has no tracked implementation.
+- [x] Recorded action payloads, response shapes, authorization, atomicity, one-subject, credential and audit requirements in `docs/institute-teacher-request-edge-function-contract-review-2027-01-03.md`.
+- [ ] Do not enable teacher application approval/account provisioning until exact schema and Auth lifecycle contracts are verified and isolated tests pass.
+- No production database or Auth changes, migrations, deployments, or account creation were performed.
