@@ -100,19 +100,6 @@
   <button type="button" id="refreshTeacherApplications">تحديث طلبات المدرسين</button>
   <div id="teacherApplicationsList" class="manager-applications-list"><div class="manager-empty">جارٍ التحقق من خدمة طلبات المدرسين...</div></div>
 </section>
-<section class="teacher-editor" aria-labelledby="teacherAccountHeading">
-  <h3 id="teacherAccountHeading">ربط حساب المدرس بالمنصة</h3>
-  <p class="small-help">اربط سجل المدرس بحساب المنصة الصحيح. أدخل Auth User UUID كما يظهر في سجل المستخدم داخل Supabase Authentication بعد التأكد من هوية الحساب. لا تطلب من المدرس كلمة المرور أو رمز التحقق، ولا تعتمد على تشابه الاسم أو رقم الهاتف. يجب أن يكون الحساب موجوداً مسبقاً.</p>
-  <form id="teacherAccountEditor">
-    <div class="manager-filter-row">
-      <select id="teacherAccountTeacher" required><option value="">اختر المدرس</option></select>
-      <input id="teacherAccountUserId" required inputmode="text" autocomplete="off" maxlength="36" placeholder="Auth User UUID">
-      <button type="submit" id="saveTeacherAccount">ربط الحساب</button>
-    </div>
-    <p id="teacherAccountStatus" class="small-help" role="status" aria-live="polite"></p>
-  </form>
-  <div id="teacherAccountList" class="manager-applications-list"><div class="manager-empty">قائمة ربط الحسابات بانتظار التحميل.</div></div>
-</section>
 <section class="teacher-editor" aria-labelledby="manualTeacherHeading">
   <h3 id="manualTeacherHeading">إنشاء حساب مدرس بواسطة المدير</h3>
   <p class="small-help">أنت تحدد اسم المستخدم وكلمة المرور. ينشأ حساب مستقل مرتبط بسجل مدرس واحد ومادة واحدة.</p>
