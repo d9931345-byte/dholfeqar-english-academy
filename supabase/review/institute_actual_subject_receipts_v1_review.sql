@@ -45,7 +45,6 @@ create table if not exists public.institute_receipt_allocations (
   teacher_share_iqd integer not null check (teacher_share_iqd >= 0),
   institute_share_iqd integer not null check (institute_share_iqd >= 0),
   created_at timestamptz not null default now(),
-  unique (receipt_id, fee_item_id),
   check (teacher_share_iqd + institute_share_iqd = allocated_iqd)
 );
 
