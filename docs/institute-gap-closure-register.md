@@ -262,3 +262,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - The specification explicitly prohibits synthetic amounts, test fixtures, or opening balances in real finance tables and requires actual receipt allocation to a subject fee item before any teacher earning is created.
 - Next implementation dependency: reconcile the existing finance RPC/UI contracts and consolidate review SQL into one ordered migration before adding the live subject/teacher actual-receipt read model.
 - No production SQL was executed, no financial amounts were inserted, no tests were run, and no merge or deployment occurred.
+
+
+## Actual subject receipts — review migration foundation — 2027-01-02
+
+- Added `supabase/review/institute_actual_subject_receipts_v1_review.sql` on the feature branch only.
+- Defines review-only fee items with a subject and immutable teacher snapshot, actual receipt records, per-fee-item allocations, 60/40 allocation split, monthly fee issuance from active subject assignments, and manager fee-item read RPC.
+- Mastercard receipt posting requires an external reference and manager verification. Cash receipts reject card-only metadata. Any amount not allocated remains student credit; only allocated actual receipts generate teacher earnings.
+- This is a foundational review draft, not a production-ready consolidated migration. It still needs idempotency-key handling aligned with the existing receipt UI, finance dashboard/report RPCs, append-only reversal model, expenses/payroll integration, signed teacher payout integration, and a complete SQL dependency/ACL/concurrency review.
+- No production SQL was executed, no values were inserted, and no test records were created. The feature branch was not merged or deployed.
