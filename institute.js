@@ -38,11 +38,10 @@
       (statusFilter === 'all' || row.status === statusFilter) &&
       (!search || [row.student_name,row.student_phone,row.school_name].some(v => String(v || '').toLocaleLowerCase().includes(search)))
     );
-    if (!filtered.length) {
-      target.innerHTML = '<b>لا توجد طلبات مطابقة</b><p>جرّب تغيير البحث أو الحالة.</p>';
-      return;
-    }
     target.className = 'manager-applications-list';
+    if (!filtered.length) {
+      target.innerHTML = '<b>لا توجد طلبات تسجيل سابقة مطابقة.</b><p>سيتم عرض طلبات التسجيل الأولية أدناه إن وجدت.</p>';
+    } else {
     target.innerHTML = filtered.map(row => {
       const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
       const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
@@ -63,6 +62,7 @@
         <small>${new Date(row.created_at).toLocaleString('ar-IQ')}</small>${actions}
       </article>`;
     }).join('');
+    }
     target.querySelectorAll('[data-review]').forEach(button => button.addEventListener('click', async () => {
       const nextStatus = button.dataset.review;
       const id = button.dataset.id;
