@@ -28,9 +28,10 @@
       p_limit: 300
     });
     if (error) {
-      console.error('Institute applications load failed', error);
-      target.innerHTML = '<b>تعذر تحميل الطلبات</b><p>تحقق من الاتصال والصلاحيات.</p>';
-      return;
+      // Legacy applications are independent from public registration intake.
+      // Do not stop here: the new registration queue must still load.
+      console.error('Legacy institute applications load failed; continuing to public intake', error);
+      target.innerHTML = '<b>تعذر تحميل الطلبات السابقة.</b><p>جارٍ تحميل طلبات التسجيل الأولية بشكل مستقل.</p>';
     }
     const search = (document.getElementById('applicationSearch')?.value || '').trim().toLocaleLowerCase();
     const statusFilter = document.getElementById('applicationStatus')?.value || 'all';
