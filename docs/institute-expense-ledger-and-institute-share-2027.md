@@ -106,3 +106,13 @@ Formula:
 4. Add manager UI only after exact RPC signatures and result contracts are verified.
 5. Run these cases only in the isolated final test phase; remove test data after completion.
 6. Do not apply production SQL, merge, or deploy without the manager's explicit approval.
+
+
+## Canonical Institute share ledger refinement — 2027-01-02
+
+- Added the source-of-truth and balance model in `docs/institute-share-ledger-and-available-balance-review-2027.md`.
+- Institute share is not cash-on-hand. Reports must separate earned 40% share from actual cash/card movements.
+- Allocation reversals, expenses and expense reversals must be append-only signed ledger events. A draft expense has no balance impact.
+- Actual allocation/credit application, allocation reversal, expense posting and expense reversal must use one shared lock to prevent overspending during concurrency.
+- Added S01–S15 acceptance requirements. They are not passed tests.
+- Employee payroll funding remains unresolved and must be explicitly defined before it can debit the Institute share.
