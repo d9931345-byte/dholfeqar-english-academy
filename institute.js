@@ -777,26 +777,29 @@
       status.textContent = 'تعذر تحميل المحاكاة التجريبية. لم تُخلط أي بيانات مع الصندوق الحقيقي.';
       return;
     }
-    const run = data[0];
     const money = value => formatIQD(value);
-    cards.innerHTML = [
-      ['المدرس', run.teacher_name],
-      ['عدد الطلاب التجريبيين', run.student_count],
-      ['إجمالي المبالغ الافتراضية', money(run.receipts_iqd)],
-      ['حصة المدرس 60%', money(run.teacher_share_iqd)],
-      ['حصة المعهد 40%', money(run.institute_share_iqd)]
-    ].map(([label,value]) => '<article><b>' + escapeHtml(String(label)) + '</b><p>' + escapeHtml(String(value)) + '</p></article>').join('');
-    const rows = Array.isArray(run.students) ? run.students : [];
-    students.innerHTML = '<div class="finance-test-list">' +
-      rows.map((row, index) => '<article class="finance-test-row">' +
-        '<div class="finance-test-row-title"><span>الطالب التجريبي</span><b>' + escapeHtml(String(index + 1)) + '</b></div>' +
-        '<div class="finance-test-values">' +
-          '<div><span>المبلغ</span><b>' + escapeHtml(money(row.amount_iqd)) + '</b></div>' +
-          '<div><span>حصة المدرس 60%</span><b>' + escapeHtml(money(row.teacher_share_iqd)) + '</b></div>' +
-          '<div><span>حصة المعهد 40%</span><b>' + escapeHtml(money(row.institute_share_iqd)) + '</b></div>' +
-          '<div><span>طريقة الدفع</span><b>' + (row.payment_method === 'cash' ? 'نقداً' : 'Mastercard') + '<small>تجريبي</small></b></div>' +
-        '</div></article>').join('') + '</div>';
-    status.textContent = 'محاكاة مستقلة — ' + escapeHtml(run.run_label) + '. لا تمثل هذه القيود قبضاً فعلياً.';
+    cards.innerHTML = data.map(run => '<article class="finance-test-summary">' +
+      '<b>' + escapeHtml(run.teacher_name) + ' — ' + escapeHtml(run.run_label) + '</b>' +
+      '<p>عدد الطلاب: ' + escapeHtml(String(run.student_count)) + '</p>' +
+      '<p>إجمالي المبالغ: ' + escapeHtml(money(run.receipts_iqd)) + '</p>' +
+      '<p>حصة المدرس 60%: ' + escapeHtml(money(run.teacher_share_iqd)) + '</p>' +
+      '<p>حصة المعهد 40%: ' + escapeHtml(money(run.institute_share_iqd)) + '</p>' +
+      '</article>').join('');
+    students.innerHTML = data.map(run => {
+      const rows = Array.isArray(run.students) ? run.students : [];
+      return '<section class="finance-test-teacher-group"><h3>' + escapeHtml(run.teacher_name) +
+        ' · ' + escapeHtml(run.run_label) + '</h3><div class="finance-test-list">' +
+        rows.map((row, index) => '<article class="finance-test-row">' +
+          '<div class="finance-test-row-title"><span>' + escapeHtml(row.student_name || 'طالب تجريبي') + '</span><b>' + escapeHtml(String(index + 1)) + '</b></div>' +
+          '<div class="finance-test-values">' +
+            '<div><span>المادة</span><b>' + escapeHtml(run.teacher_name === 'بسام يحيى' ? 'الفيزياء' : 'اللغة الإنكليزية') + '</b></div>' +
+            '<div><span>المبلغ</span><b>' + escapeHtml(money(row.amount_iqd)) + '</b></div>' +
+            '<div><span>حصة المدرس 60%</span><b>' + escapeHtml(money(row.teacher_share_iqd)) + '</b></div>' +
+            '<div><span>حصة المعهد 40%</span><b>' + escapeHtml(money(row.institute_share_iqd)) + '</b></div>' +
+            '<div><span>طريقة الدفع</span><b>' + (row.payment_method === 'cash' ? 'نقداً' : 'Mastercard') + '<small>تجريبي</small></b></div>' +
+          '</div></article>').join('') + '</div></section>';
+    }).join('');
+    status.textContent = 'محاكاة مستقلة لمدرسين اثنين. القيود افتراضية ولا تمثل قبضاً فعلياً.';
   }
 
   async function loadMonthlyFinanceReport() {
