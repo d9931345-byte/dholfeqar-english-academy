@@ -337,3 +337,14 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Implement and compile typed reversal tables/RPCs only after reconciling current expense, payout, cash/card ledger and evidence-storage schemas.
 - [ ] Resolve teacher payout recovery versus receivable/offset policy before implementing payout reversals.
 - No production SQL, real financial entries, tests, merge or deployment were performed.
+
+
+## Institute share ledger and expenseable balance — 2027-01-02
+
+- [x] Added a canonical review contract for the Institute 40% share ledger, source-linked events, signed balance formula and cash/card separation.
+- [x] Defined one shared transaction-lock requirement across actual allocations, credit applications, allocation reversals, expense posting and expense reversals.
+- [x] Added isolated acceptance requirements S01–S15.
+- [ ] Reconcile exact current receipt/allocation, expense, cash/card and payroll schemas and every legacy writer before creating executable SQL.
+- [ ] Resolve whether employee payroll is funded from Institute share and define its one-time ledger debit path.
+- [ ] Confirm Mastercard refund/settlement semantics and verify effective RLS/ACL/storage policies.
+- No production SQL, financial entries, tests, merge or deployment were performed.
