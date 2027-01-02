@@ -217,4 +217,34 @@ revoke all on function public.institute_post_actual_receipt_v1(uuid,integer,text
 grant execute on function public.institute_issue_monthly_subject_fees_v1(uuid,date,integer) to authenticated;
 grant execute on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,text,boolean,text,text) to authenticated;
 
+
+create or replace function public.institute_list_manager_fee_items_v1(p_membership_id uuid, p_fee_month date default null)
+returns table (
+  fee_item_id uuid, membership_id uuid, subject_id uuid, subject_name text,
+  teacher_id uuid, teacher_name text, fee_month date, billed_iqd integer,
+  allocated_iqd bigint, remaining_iqd bigint
+)
+language plpgsql stable security definer set search_path = ''
+as $
+begin
+  if (select auth.uid()) is null or not (select public.is_institute_admin()) then
+    raise exception 'Manager permission required' using errcode='42501';
+  end if;
+  return query
+  select fi.id,fi.membership_id,fi.subject_id,s.subject_name,fi.teacher_id,t.full_name,
+    fi.fee_month,fi.billed_iqd,coalesce(sum(a.allocated_iqd),0)::bigint,
+    (fi.billed_iqd-coalesce(sum(a.allocated_iqd),0))::bigint
+  from public.institute_fee_items fi
+  join public.institute_subjects s on s.id=fi.subject_id
+  join public.institute_teachers t on t.id=fi.teacher_id
+  left join public.institute_receipt_allocations a on a.fee_item_id=fi.id
+  where fi.membership_id=p_membership_id
+    and (p_fee_month is null or fi.fee_month=p_fee_month)
+  group by fi.id,s.subject_name,t.full_name
+  order by fi.fee_month desc,s.subject_name,t.full_name;
+end;
+$;
+revoke all on function public.institute_list_manager_fee_items_v1(uuid,date) from public;
+grant execute on function public.institute_list_manager_fee_items_v1(uuid,date) to authenticated;
+
 commit;
