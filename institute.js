@@ -764,6 +764,35 @@
     status.textContent = 'تم تحميل ملخص الحركات المسجلة. عدد وصولات القبض: ' + formatIQD(data.receipt_count).replace(' د.ع','') + '.';
   }
 
+  async function loadFinanceTestDashboard() {
+    const status = document.getElementById('financeTestStatus');
+    const cards = document.getElementById('financeTestCards');
+    const students = document.getElementById('financeTestStudents');
+    if (!db || !status || !cards || !students) return;
+    status.textContent = 'جارٍ تحميل المحاكاة المالية التجريبية...';
+    cards.innerHTML = ''; students.innerHTML = '';
+    const { data, error } = await db.rpc('institute_get_finance_test_dashboard_v1');
+    if (error || !data?.length) {
+      console.error('Finance test dashboard unavailable', error);
+      status.textContent = 'تعذر تحميل المحاكاة التجريبية. لم تُخلط أي بيانات مع الصندوق الحقيقي.';
+      return;
+    }
+    const run = data[0];
+    const money = value => formatIQD(value);
+    cards.innerHTML = [
+      ['المدرس', run.teacher_name],
+      ['عدد الطلاب التجريبيين', run.student_count],
+      ['إجمالي المبالغ الافتراضية', money(run.receipts_iqd)],
+      ['حصة المدرس 60%', money(run.teacher_share_iqd)],
+      ['حصة المعهد 40%', money(run.institute_share_iqd)]
+    ].map(([label,value]) => '<article><b>' + escapeHtml(String(label)) + '</b><p>' + escapeHtml(String(value)) + '</p></article>').join('');
+    const rows = Array.isArray(run.students) ? run.students : [];
+    students.innerHTML = '<div class="table-wrap"><table><thead><tr><th>الطالب</th><th>المبلغ التجريبي</th><th>حصة المدرس</th><th>حصة المعهد</th><th>طريقة الدفع الافتراضية</th></tr></thead><tbody>' +
+      rows.map(row => '<tr><td>' + escapeHtml(row.student_name || 'طالب تجريبي') + '</td><td>' + escapeHtml(money(row.amount_iqd)) + '</td><td>' + escapeHtml(money(row.teacher_share_iqd)) + '</td><td>' + escapeHtml(money(row.institute_share_iqd)) + '</td><td>' + (row.payment_method === 'cash' ? 'نقداً (تجريبي)' : 'Mastercard (تجريبي)') + '</td></tr>').join('') +
+      '</tbody></table></div>';
+    status.textContent = 'محاكاة مستقلة — ' + escapeHtml(run.run_label) + '. لا تمثل هذه القيود قبضاً فعلياً.';
+  }
+
   async function loadMonthlyFinanceReport() {
     const status = document.getElementById('monthlyFinanceStatus');
     const target = document.getElementById('monthlyFinanceTable');
@@ -1055,7 +1084,7 @@
   });
   document.getElementById('refreshPayroll')?.addEventListener('click',loadPayrollData);
 
-  document.getElementById('refreshFinance')?.addEventListener('click', loadFinanceDashboard);
+  document.getElementById('refreshFinance')?.addEventListener('click', () => { loadFinanceDashboard(); loadFinanceTestDashboard(); });
   document.getElementById('refreshMonthlyFinance')?.addEventListener('click', loadMonthlyFinanceReport);
 
 
@@ -1337,7 +1366,7 @@
       if (panel === 'assessments') loadManagerAssessments();
       if (panel === 'overview') loadManagerMetrics();
       if (panel === 'alerts') loadGuardianLinks();
-      if (panel === 'finance') { loadFinanceDashboard(); loadFinanceActionOptions(); }
+      if (panel === 'finance') { loadFinanceDashboard(); loadFinanceTestDashboard(); loadFinanceActionOptions(); }
       if (panel === 'expenses') loadPayrollData();
       if (panel === 'reports') loadMonthlyFinanceReport();
       if (panel === 'receipts') { loadReceiptStudents(); loadReceipts(); }
