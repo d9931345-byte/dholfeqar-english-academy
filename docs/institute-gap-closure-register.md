@@ -319,3 +319,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Added `docs/institute-finance-ui-rpc-inventory-2027.md` based on static inspection of `institute.js`. It records the current legacy RPC names and arguments, distinguishes employee payroll from teacher 60% payouts, and documents that the current teacher payout UI posts before printing a signature area. This does not satisfy signed-voucher-before-confirmation requirements.
 - Confirmed the current expense form posts immediately and supplies no attachment path. A draft/post/reversal lifecycle and evidence handling remain required.
 - No UI files were changed in this pass. No production SQL, financial records, tests, merge, or deployment occurred.
+
+## Persistent student credit review implementation — 2027-01-02
+
+- Added review-only student credit application and ledger tables. Actual receipt posting now records unallocated amounts as student credit liabilities in the same transaction.
+- Added a manager-only credit application RPC with idempotency and payload mismatch protection. It consumes credit from original receipt sources in received-date order and creates subject allocations against those source receipt IDs.
+- Removed the one-allocation-per-receipt/fee-item uniqueness restriction in the review draft so a later credit application can add another allocation against the same original receipt and fee item without overwriting history.
+- Added five isolated acceptance cases (F19–F23) for persisted credit, source-receipt FIFO use, retry safety and insufficient-balance rejection.
+- Static SQL still requires formal PostgreSQL compilation and detailed review of transaction locking, reversals, accounting semantics, ACLs and integration. No production SQL was executed and no financial/test data was created.
