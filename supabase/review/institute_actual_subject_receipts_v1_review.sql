@@ -24,12 +24,15 @@ create table if not exists public.institute_actual_receipts (
   amount_iqd integer not null check (amount_iqd > 0),
   payment_method text not null check (payment_method in ('cash','mastercard')),
   external_reference text,
+  idempotency_key uuid not null,
+  request_fingerprint text not null,
   payer_name text,
   notes text,
   received_at timestamptz not null default now(),
   received_by uuid not null references auth.users(id),
   mastercard_verified boolean not null default false,
   created_at timestamptz not null default now(),
+  unique (membership_id, idempotency_key),
   check ((payment_method = 'cash' and external_reference is null and mastercard_verified = false)
       or (payment_method = 'mastercard' and length(trim(coalesce(external_reference,''))) > 0 and mastercard_verified = true))
 );
@@ -135,6 +138,7 @@ create or replace function public.institute_post_actual_receipt_v1(
   p_amount_iqd integer,
   p_payment_method text,
   p_allocations jsonb,
+  p_idempotency_key uuid,
   p_external_reference text default null,
   p_mastercard_verified boolean default false,
   p_payer_name text default null,
@@ -149,10 +153,12 @@ declare
   v_total bigint := 0;
   v_alloc integer;
   v_teacher_share integer;
+  v_fingerprint text;
 begin
   if (select auth.uid()) is null or not (select public.is_institute_admin()) then
     raise exception 'Manager permission required' using errcode='42501';
   end if;
+  if p_idempotency_key is null then raise exception 'An idempotency key is required'; end if;
   if p_amount_iqd is null or p_amount_iqd <= 0 then raise exception 'Receipt amount must be positive'; end if;
   if p_payment_method not in ('cash','mastercard') then raise exception 'Unsupported payment method'; end if;
   if p_payment_method='mastercard' and
@@ -166,17 +172,38 @@ begin
     raise exception 'Allocations must be an array';
   end if;
 
+  v_fingerprint := md5(concat_ws('|',
+    p_membership_id::text, p_amount_iqd::text, p_payment_method,
+    coalesce(p_allocations,'[]'::jsonb)::text,
+    coalesce(trim(p_external_reference),''), p_mastercard_verified::text,
+    coalesce(trim(p_payer_name),''), coalesce(trim(p_notes),'')));
+
   perform pg_advisory_xact_lock(hashtext('geel_future_institute_receipt_post'));
   perform 1 from public.institute_memberships
    where id=p_membership_id and membership_type='student' and status='approved'
    for update;
   if not found then raise exception 'Approved student membership not found'; end if;
 
+  select * into v_receipt
+    from public.institute_actual_receipts r
+   where r.membership_id=p_membership_id and r.idempotency_key=p_idempotency_key;
+  if found then
+    if v_receipt.request_fingerprint <> v_fingerprint then
+      raise exception 'Idempotency key was already used with a different receipt payload';
+    end if;
+    return query
+    select v_receipt.id,v_receipt.receipt_number,v_receipt.amount_iqd,
+      coalesce((select sum(a.allocated_iqd) from public.institute_receipt_allocations a where a.receipt_id=v_receipt.id),0)::bigint,
+      v_receipt.amount_iqd-coalesce((select sum(a.allocated_iqd) from public.institute_receipt_allocations a where a.receipt_id=v_receipt.id),0)::bigint;
+    return;
+  end if;
+
   insert into public.institute_actual_receipts
-    (membership_id,amount_iqd,payment_method,external_reference,payer_name,notes,
+    (membership_id,amount_iqd,payment_method,external_reference,idempotency_key,request_fingerprint,payer_name,notes,
      received_by,mastercard_verified)
   values (p_membership_id,p_amount_iqd,p_payment_method,
     case when p_payment_method='mastercard' then trim(p_external_reference) else null end,
+    p_idempotency_key,v_fingerprint,
     nullif(trim(coalesce(p_payer_name,'')),''),nullif(trim(coalesce(p_notes,'')),''),
     (select auth.uid()),p_mastercard_verified)
   returning * into v_receipt;
@@ -213,7 +240,7 @@ end;
 $$;
 
 revoke all on function public.institute_issue_monthly_subject_fees_v1(uuid,date,integer) from public;
-revoke all on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,text,boolean,text,text) from public;
+revoke all on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) from public;
 grant execute on function public.institute_issue_monthly_subject_fees_v1(uuid,date,integer) to authenticated;
 grant execute on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,text,boolean,text,text) to authenticated;
 
