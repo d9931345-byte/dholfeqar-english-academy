@@ -44,7 +44,7 @@
    if(error||!data?.teacher){await db.auth.signOut({scope:'local'});status.textContent='تعذر التحقق من حساب المدرس أو لا يوجد ربط نشط.';return false;}
    document.getElementById('teacherIdentity').textContent=data.teacher.full_name+' — '+data.teacher.subject;
    const rows=data.students||[];
-   document.getElementById('teacherStudents').innerHTML=rows.length?rows.map(s=>'<article class="teacher-student"><h3>'+esc(s.student_name)+'</h3><p>'+esc(s.stage==='sixth_preparatory'?'السادس الإعدادي':'الثالث المتوسط')+' · '+esc(s.gender==='boys'?'بنين':'بنات')+(s.branch?' · '+esc(s.branch==='scientific'?'علمي':'أدبي'):'')+'</p><p>الشعبة: '+esc(s.class_name||'غير محددة')+'</p><p>المدرسة: '+esc(s.school_name)+'</p><p>الهاتف: '+esc(s.student_phone)+'</p></article>').join(''):'<p>لا يوجد طلاب معيّنون لك حالياً.</p>';
+   document.getElementById('teacherStudents').innerHTML=rows.length?rows.map(s=>'<article class="teacher-student"><h3>'+esc(s.student_name)+'</h3><p>'+esc(s.stage==='sixth_preparatory'?'السادس الإعدادي':'الثالث المتوسط')+' · '+esc(s.gender==='boys'?'بنين':'بنات')+(s.branch?' · '+esc(s.branch==='scientific'?'علمي':'أدبي'):'')+'</p><p>القسم الدراسي: '+esc(s.stage==='sixth_preparatory'?(s.branch==='literary'?'السادس الأدبي':'السادس العلمي'):'الثالث المتوسط')+' — '+esc(s.gender==='boys'?'بنين':'بنات')+'</p><p>المدرسة: '+esc(s.school_name)+'</p><p>الهاتف: '+esc(s.student_phone)+'</p></article>').join(''):'<p>لا يوجد طلاب معيّنون لك حالياً.</p>';
    login.classList.add('hidden');dash.classList.remove('hidden');return true;
  }
  document.getElementById('teacherLoginForm').addEventListener('submit',async e=>{
