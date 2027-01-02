@@ -763,10 +763,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 
 /* Finance test report: readable amounts and stacked mobile rows */
-#financeTestCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
-#financeTestCards article{min-width:0;padding:14px;border:1px solid #e2e8f2;border-radius:14px;background:#f8faff}
-#financeTestCards article b{display:block;font-size:13px;line-height:1.5;color:#53647f}
-#financeTestCards article p{margin:7px 0 0;font-size:clamp(17px,3vw,22px);font-weight:800;line-height:1.35;color:#102b52;white-space:nowrap;direction:rtl;font-variant-numeric:tabular-nums}
+#financeTestCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#financeTestCards article{min-width:0;max-width:100%;box-sizing:border-box;padding:14px;border:1px solid #e2e8f2;border-radius:14px;background:#f8faff;overflow-wrap:anywhere}
+#financeTestCards article b{display:block;font-size:14px;line-height:1.5;color:#53647f;overflow-wrap:anywhere}
+#financeTestCards article span{display:block;margin-top:4px;font-size:11px;color:#8290a6}
+#financeTestCards article p{margin:7px 0 0;font-size:clamp(15px,2vw,19px);font-weight:800;line-height:1.4;color:#102b52;white-space:normal;overflow-wrap:anywhere;direction:rtl;font-variant-numeric:tabular-nums}
+.finance-test-teacher-group{min-width:0;max-width:100%;margin-top:18px}
+.finance-test-teacher-group h3{font-size:clamp(18px,3.8vw,24px);line-height:1.5;overflow-wrap:anywhere}
 .finance-test-list{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
 .finance-test-row{min-width:0;padding:14px;border:1px solid #e1e8f2;border-radius:15px;background:#fff;box-shadow:0 3px 12px rgba(15,35,70,.04)}
 .finance-test-row-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #edf0f5;color:#152f55}
@@ -777,10 +780,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .finance-test-values b{display:block;max-width:100%;font-size:clamp(14px,2.8vw,18px);font-weight:800;line-height:1.4;color:#142f55;white-space:nowrap;direction:rtl;font-variant-numeric:tabular-nums}
 .finance-test-values b small{display:inline-block;margin-inline-start:5px;font-size:10px;color:#7a879b;font-weight:700}
 @media(max-width:520px){
- #financeTestCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #financeTestCards article{padding:11px}
- #financeTestCards article b{font-size:11px}
- #financeTestCards article p{font-size:17px}
+ #financeTestCards{grid-template-columns:minmax(0,1fr);gap:8px}
+ #financeTestCards article{padding:12px}
+ #financeTestCards article b{font-size:13px}
+ #financeTestCards article p{font-size:16px}
  .finance-test-row{padding:12px}
  .finance-test-values{gap:8px}
  .finance-test-values>div{padding:9px}
