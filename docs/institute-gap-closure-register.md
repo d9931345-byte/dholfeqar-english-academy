@@ -271,3 +271,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Mastercard receipt posting requires an external reference and manager verification. Cash receipts reject card-only metadata. Any amount not allocated remains student credit; only allocated actual receipts generate teacher earnings.
 - This is a foundational review draft, not a production-ready consolidated migration. It still needs idempotency-key handling aligned with the existing receipt UI, finance dashboard/report RPCs, append-only reversal model, expenses/payroll integration, signed teacher payout integration, and a complete SQL dependency/ACL/concurrency review.
 - No production SQL was executed, no values were inserted, and no test records were created. The feature branch was not merged or deployed.
+
+## Work completed in this pass — 2027-01-02
+
+- Removed the hard-coded 100,000 IQD fallback from the manager's registration-intake deposit display. A missing amount is now shown as "غير محدد"; the UI must not imply that an amount was received when the request contains no recorded amount.
+- Removed the obsolete test-teacher badge from the intake subject display. Teacher names are displayed only from the request's actual teacher_name field.
+- Reconfirmed the live receipt form still records a student-level amount and uses the legacy `institute_post_student_receipt` RPC; it does not yet allocate the payment per subject/teacher. The per-subject finance review SQL remains unconnected and must not be represented as live.
+- Student and guardian portal pages remain non-authenticated shells. No login, student data, or guardian-linked child data is exposed by these pages yet.
+- No Supabase writes, migrations, production deployments, or test financial entries were performed in this pass.
