@@ -327,3 +327,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - Removed the one-allocation-per-receipt/fee-item uniqueness restriction in the review draft so a later credit application can add another allocation against the same original receipt and fee item without overwriting history.
 - Added five isolated acceptance cases (F19–F23) for persisted credit, source-receipt FIFO use, retry safety and insufficient-balance rejection.
 - Static SQL still requires formal PostgreSQL compilation and detailed review of transaction locking, reversals, accounting semantics, ACLs and integration. No production SQL was executed and no financial/test data was created.
+
+
+## Append-only finance corrections and reversals — 2027-01-02
+
+- [x] Added a review design for receipt refunds, allocation reversals, source-linked student credit corrections, Institute expense reversals, and teacher payout recovery.
+- [x] Defined cumulative source-amount limits, idempotency/fingerprint behavior, manager-only authority, source links, deterministic locking, and preservation of original rows.
+- [x] Added isolated acceptance cases F24–F38.
+- [ ] Implement and compile typed reversal tables/RPCs only after reconciling current expense, payout, cash/card ledger and evidence-storage schemas.
+- [ ] Resolve teacher payout recovery versus receivable/offset policy before implementing payout reversals.
+- No production SQL, real financial entries, tests, merge or deployment were performed.
