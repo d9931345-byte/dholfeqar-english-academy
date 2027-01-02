@@ -395,3 +395,16 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Add robust validation for malformed assignment UUIDs and verify no overlapping active assignments; confirm dashboard teacher membership/year checks.
 - [ ] Implement manager-only, idempotent new-2027-account provisioning and exact per-request deposit confirmation before creating active membership.
 - No production SQL, accounts, student data, merge or deployment occurred.
+
+
+## Manager workflow, teacher service and portal security review — 2027-01-03
+
+- [x] Confirmed the manager UI calls `/functions/v1/institute-teacher-requests` for list/approve/reject, but no matching Edge Function source exists in the complete feature-branch tree.
+- [x] Documented the security requirements for teacher account provisioning, one-subject-only enforcement, idempotency, temporary-password one-time disclosure, forced password change, manager authorization and audit history.
+- [x] Identified manager UI issues: permanent deletion offered for every intake status; deposit confirmation hardcoded to 100,000 IQD instead of the request's stored amount; existing-account link text hardcodes 2026-2027; direct table reads require verified manager-only RLS or bounded RPCs.
+- [x] Confirmed student and parent portal pages remain static placeholders with no personal data access. Parent verified-link schema and child-scoped read RPC are not evidenced in reviewed branch files.
+- [x] Confirmed teacher portal calls the dashboard RPC present in the tracked migration, but live deployment and effective permissions remain unverified.
+- [ ] Implement and verify the dedicated teacher-requests Edge Function against canonical application/account schemas.
+- [ ] Replace permanent deletion with audited cancellation/withdrawal and correct request-specific deposit/year display.
+- [ ] Verify manager-only RLS/ACL for every direct table read and use parent-scoped read models after verified guardian linking.
+- No production SQL, account, student data, merge or deployment occurred.
