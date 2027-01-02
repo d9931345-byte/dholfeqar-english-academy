@@ -253,3 +253,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - The existing per-student teacher assignment controls and assignment-history display remain available below the matrix.
 - This is a branch-only UI improvement. It reads the same manager-approved application, membership, active teacher, subject, and assignment-history sources already used by the manager page. No finance amounts were fabricated or added to the academic matrix.
 - No database SQL was executed, no tests were run, and no production deployment or merge occurred. Runtime verification remains deferred to the agreed isolated test phase.
+
+
+## Actual-receipt subject and teacher finance model — 2027-01-02
+
+- Added `docs/institute-actual-receipt-subject-teacher-finance-model-2027.md` defining the canonical subject fee item, immutable teacher snapshot, actual receipt, per-subject receipt allocation, unapplied student credit, 60/40 share, Institute-only expenses, and signed teacher payout invariants.
+- Read-only inspection of the connected production Supabase schema found the three isolated finance test tables, but no canonical real-finance fee, receipt, allocation, expense, payout, payroll or ledger tables. Existing UI RPC references therefore do not prove that a real-finance schema is deployed.
+- The specification explicitly prohibits synthetic amounts, test fixtures, or opening balances in real finance tables and requires actual receipt allocation to a subject fee item before any teacher earning is created.
+- Next implementation dependency: reconcile the existing finance RPC/UI contracts and consolidate review SQL into one ordered migration before adding the live subject/teacher actual-receipt read model.
+- No production SQL was executed, no financial amounts were inserted, no tests were run, and no merge or deployment occurred.
