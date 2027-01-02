@@ -49,6 +49,55 @@ create table if not exists public.institute_receipt_allocations (
   check (teacher_share_iqd + institute_share_iqd = allocated_iqd)
 );
 
+-- Persist unapplied student credit as a liability; never treat it as Institute income.
+create table if not exists public.institute_student_credit_applications (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null references public.institute_memberships(id),
+  idempotency_key uuid not null,
+  request_fingerprint text not null,
+  applied_iqd integer not null check (applied_iqd > 0),
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  unique (membership_id, idempotency_key)
+);
+
+create table if not exists public.institute_student_credit_ledger (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null references public.institute_memberships(id),
+  receipt_id uuid references public.institute_actual_receipts(id),
+  application_id uuid references public.institute_student_credit_applications(id),
+  entry_type text not null check (entry_type in ('receipt_credit','credit_applied','credit_reversal')),
+  delta_iqd integer not null check (delta_iqd <> 0),
+  reason text,
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  check (
+    (entry_type='receipt_credit' and receipt_id is not null and application_id is null and delta_iqd > 0)
+    or (entry_type='credit_applied' and application_id is not null and receipt_id is null and delta_iqd < 0)
+    or (entry_type='credit_reversal' and (receipt_id is not null or application_id is not null))
+  )
+);
+
+create unique index if not exists institute_credit_ledger_receipt_once_idx
+  on public.institute_student_credit_ledger(receipt_id) where entry_type='receipt_credit';
+create unique index if not exists institute_credit_ledger_application_once_idx
+  on public.institute_student_credit_ledger(application_id) where entry_type='credit_applied';
+create index if not exists institute_credit_ledger_membership_idx
+  on public.institute_student_credit_ledger(membership_id,created_at);
+
+alter table public.institute_student_credit_applications enable row level security;
+alter table public.institute_student_credit_ledger enable row level security;
+drop policy if exists institute_credit_applications_manager_read on public.institute_student_credit_applications;
+create policy institute_credit_applications_manager_read on public.institute_student_credit_applications
+  for select to authenticated using ((select public.is_institute_admin()));
+drop policy if exists institute_credit_ledger_manager_read on public.institute_student_credit_ledger;
+create policy institute_credit_ledger_manager_read on public.institute_student_credit_ledger
+  for select to authenticated using ((select public.is_institute_admin()));
+revoke all on public.institute_student_credit_applications from anon,authenticated;
+revoke all on public.institute_student_credit_ledger from anon,authenticated;
+grant select on public.institute_student_credit_applications to authenticated;
+grant select on public.institute_student_credit_ledger to authenticated;
+
 create index if not exists institute_fee_items_membership_month_idx
   on public.institute_fee_items (membership_id, fee_month);
 create index if not exists institute_fee_items_teacher_month_idx
@@ -234,15 +283,122 @@ begin
   end loop;
 
   if v_total > p_amount_iqd then raise exception 'Allocations exceed the received amount'; end if;
+  if p_amount_iqd-v_total > 0 then
+    insert into public.institute_student_credit_ledger
+      (membership_id,receipt_id,entry_type,delta_iqd,reason,created_by)
+    values (p_membership_id,v_receipt.id,'receipt_credit',p_amount_iqd-v_total,
+      'Unallocated amount from actual student receipt',(select auth.uid()));
+  end if;
   return query select v_receipt.id,v_receipt.receipt_number,v_receipt.amount_iqd,
     v_total,p_amount_iqd-v_total;
 end;
 $$;
 
+-- Apply previously received student credit to one or more issued subject fee items.
+create or replace function public.institute_apply_student_credit_v1(
+  p_membership_id uuid,
+  p_allocations jsonb,
+  p_idempotency_key uuid
+) returns table (application_id uuid, applied_iqd bigint, remaining_credit_iqd bigint)
+language plpgsql security definer set search_path = ''
+as $
+declare
+  v_application public.institute_student_credit_applications%rowtype;
+  v_item record;
+  v_total bigint := 0;
+  v_balance bigint := 0;
+  v_fingerprint text;
+  v_teacher_share integer;
+begin
+  if (select auth.uid()) is null or not (select public.is_institute_admin()) then
+    raise exception 'Manager permission required' using errcode='42501';
+  end if;
+  if p_idempotency_key is null then raise exception 'An idempotency key is required'; end if;
+  if jsonb_typeof(coalesce(p_allocations,'[]'::jsonb)) <> 'array'
+     or jsonb_array_length(coalesce(p_allocations,'[]'::jsonb)) = 0 then
+    raise exception 'At least one credit allocation is required';
+  end if;
+  v_fingerprint := md5(concat_ws('|',p_membership_id::text,coalesce(p_allocations,'[]'::jsonb)::text));
+
+  perform pg_advisory_xact_lock(hashtext('geel_future_institute_credit_apply'));
+  perform 1 from public.institute_memberships
+   where id=p_membership_id and membership_type='student' and status='approved'
+   for update;
+  if not found then raise exception 'Approved student membership not found'; end if;
+
+  select * into v_application from public.institute_student_credit_applications a
+   where a.membership_id=p_membership_id and a.idempotency_key=p_idempotency_key;
+  if found then
+    if v_application.request_fingerprint <> v_fingerprint then
+      raise exception 'Credit idempotency key was already used with a different payload';
+    end if;
+    select coalesce(sum(l.delta_iqd),0) into v_balance
+      from public.institute_student_credit_ledger l where l.membership_id=p_membership_id;
+    return query select v_application.id,v_application.applied_iqd::bigint,v_balance;
+    return;
+  end if;
+
+  select coalesce(sum(l.delta_iqd),0) into v_balance
+    from public.institute_student_credit_ledger l where l.membership_id=p_membership_id;
+  for v_item in
+    select (x.value->>'fee_item_id')::uuid as fee_item_id,
+           (x.value->>'amount_iqd')::integer as amount_iqd
+      from jsonb_array_elements(p_allocations) x(value)
+  loop
+    if v_item.amount_iqd is null or v_item.amount_iqd <= 0 then
+      raise exception 'Each credit allocation must be positive';
+    end if;
+    perform 1 from public.institute_fee_items fi
+     where fi.id=v_item.fee_item_id and fi.membership_id=p_membership_id
+     for update;
+    if not found then raise exception 'Fee item does not belong to this student'; end if;
+    if v_item.amount_iqd + coalesce((
+      select sum(a.allocated_iqd) from public.institute_receipt_allocations a
+       where a.fee_item_id=v_item.fee_item_id
+    ),0) > (select billed_iqd from public.institute_fee_items where id=v_item.fee_item_id) then
+      raise exception 'Credit allocation exceeds remaining fee balance';
+    end if;
+    v_total := v_total + v_item.amount_iqd;
+  end loop;
+  if v_total > v_balance then raise exception 'Credit allocation exceeds available student credit'; end if;
+
+  insert into public.institute_student_credit_applications
+    (membership_id,idempotency_key,request_fingerprint,applied_iqd,created_by)
+  values (p_membership_id,p_idempotency_key,v_fingerprint,v_total,(select auth.uid()))
+  returning * into v_application;
+
+  for v_item in
+    select (x.value->>'fee_item_id')::uuid as fee_item_id,
+           (x.value->>'amount_iqd')::integer as amount_iqd
+      from jsonb_array_elements(p_allocations) x(value)
+  loop
+    v_teacher_share := floor(v_item.amount_iqd::numeric * 0.60)::integer;
+    insert into public.institute_receipt_allocations
+      (receipt_id,fee_item_id,allocated_iqd,teacher_share_iqd,institute_share_iqd)
+    values (
+      (select l.receipt_id from public.institute_student_credit_ledger l
+        where l.membership_id=p_membership_id and l.entry_type='receipt_credit'
+        order by l.created_at,l.id limit 1),
+      v_item.fee_item_id,v_item.amount_iqd,v_teacher_share,v_item.amount_iqd-v_teacher_share
+    );
+    v_total := v_total;
+  end loop;
+
+  insert into public.institute_student_credit_ledger
+    (membership_id,application_id,entry_type,delta_iqd,reason,created_by)
+  values (p_membership_id,v_application.id,'credit_applied',-v_application.applied_iqd,
+    'Student credit allocated to subject fee items',(select auth.uid()));
+
+  select coalesce(sum(l.delta_iqd),0) into v_balance
+    from public.institute_student_credit_ledger l where l.membership_id=p_membership_id;
+  return query select v_application.id,v_application.applied_iqd::bigint,v_balance;
+end;
+$;
+
 revoke all on function public.institute_issue_monthly_subject_fees_v1(uuid,date,integer) from public;
-revoke all on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) from public;
+revoke all on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) from public;\nrevoke all on function public.institute_apply_student_credit_v1(uuid,jsonb,uuid) from public;
 grant execute on function public.institute_issue_monthly_subject_fees_v1(uuid,date,integer) to authenticated;
-grant execute on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) to authenticated;
+grant execute on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) to authenticated;\ngrant execute on function public.institute_apply_student_credit_v1(uuid,jsonb,uuid) to authenticated;
 
 
 create or replace function public.institute_list_manager_fee_items_v1(p_membership_id uuid, p_fee_month date default null)
