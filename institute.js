@@ -779,7 +779,7 @@
     }
     const money = value => formatIQD(value);
     cards.innerHTML = data.map(run => '<article class="finance-test-summary">' +
-      '<b>' + escapeHtml(run.teacher_name) + ' — ' + escapeHtml(run.run_label) + '</b>' +
+      '<b>' + escapeHtml(run.teacher_name) + '</b><span>ملخص المحاكاة المالية التجريبية</span>' +
       '<p>عدد الطلاب: ' + escapeHtml(String(run.student_count)) + '</p>' +
       '<p>إجمالي المبالغ: ' + escapeHtml(money(run.receipts_iqd)) + '</p>' +
       '<p>حصة المدرس 60%: ' + escapeHtml(money(run.teacher_share_iqd)) + '</p>' +
@@ -788,7 +788,7 @@
     students.innerHTML = data.map(run => {
       const rows = Array.isArray(run.students) ? run.students : [];
       return '<section class="finance-test-teacher-group"><h3>' + escapeHtml(run.teacher_name) +
-        ' · ' + escapeHtml(run.run_label) + '</h3><div class="finance-test-list">' +
+        '</h3><div class="finance-test-list">' +
         rows.map((row, index) => '<article class="finance-test-row">' +
           '<div class="finance-test-row-title"><span>' + escapeHtml(row.student_name || 'طالب تجريبي') + '</span><b>' + escapeHtml(String(index + 1)) + '</b></div>' +
           '<div class="finance-test-values">' +
