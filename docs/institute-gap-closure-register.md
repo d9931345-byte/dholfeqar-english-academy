@@ -518,3 +518,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [x] Recorded the unverified hardcoded Mastercard destination and the fallback deposit display as unresolved safety blockers.
 - [ ] Keep Institute registration stopped until pending-only intake, teacher directory, manager approval and payment verification are implemented and isolated tests pass.
 - No production database, Auth, migration, payment destination or deployment changes were made.
+
+
+## Live Edge Function reconciliation — 2027-01-03
+
+- [x] Corrected the earlier source-only inventory: live Supabase has ACTIVE `institute-student-registration` v5 and `institute-teacher-requests` v4, although their source is not tracked on the Git development branch.
+- [x] Identified the student endpoint's hardcoded test-teacher directory, `test_teacher=true` requirement, four-name minimum, fixed 100,000 IQD check, and mismatch with current branch form.
+- [x] Confirmed live registration table still defaults academic_year to `2026-2027` and enforces four name parts.
+- [x] Documented teacher endpoint's manager-auth/provisioning flow and remaining targeted checks.
+- [ ] Keep public student submission blocked until live endpoint and table contract are corrected via reviewed migration/deployment and isolated tests.
+- No live SQL, Auth, function deployment, form submission or production data change was made.
