@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102746"><meta name="robots" content="noindex,nofollow">
+<title>دخول المدرسين | معهد جيل المستقبل</title>
+<link rel="stylesheet" href="institute.css?v=17">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+.teacher-login-wrap{max-width:760px;margin:32px auto;padding:20px}.teacher-login-card{background:#fff;border:1px solid #dce5ef;border-radius:18px;padding:24px;box-shadow:0 8px 28px #10274612}.teacher-login-card h1,.teacher-login-card h2{color:#102746}.teacher-login-card label{display:block;margin:12px 0 6px}.teacher-login-card input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px}.teacher-login-card button{margin-top:16px;padding:12px 20px;border:0;border-radius:10px;background:#123b65;color:white;font-weight:700}.teacher-student{padding:14px;border:1px solid #e1e8f0;border-radius:12px;margin:10px 0}.teacher-student p{margin:5px 0}.teacher-muted{color:#64748b}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="teacher-login-wrap">
+<section id="loginCard" class="teacher-login-card">
+<h1>معهد جيل المستقبل</h1><h2>دخول المدرسين</h2>
+<p class="teacher-muted">استخدم اسم المستخدم وكلمة المرور اللذين سلّمهما لك مدير المعهد.</p>
+<form id="teacherLoginForm">
+<label for="teacherUsername">اسم المستخدم</label><input id="teacherUsername" required minlength="4" maxlength="24" autocomplete="username" dir="ltr" pattern="[A-Za-z0-9_]+">
+<label for="teacherPassword">كلمة المرور</label><input id="teacherPassword" type="password" required autocomplete="current-password">
+<button type="submit" id="teacherLoginButton">دخول</button>
+<p id="teacherLoginStatus" role="status" aria-live="polite"></p>
+</form>
+<a href="institute.html">دخول المدير</a> · <a href="index.html">العودة إلى المنصة</a>
+</section>
+<section id="teacherDashboard" class="teacher-login-card hidden">
+<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+<div><h1>لوحة المدرس</h1><p id="teacherIdentity"></p></div><button type="button" id="teacherLogout">تسجيل الخروج</button>
+</div>
+<h2>طلابي المسجلون عندي</h2><p class="teacher-muted">تظهر هنا عضويات الطلاب النشطة المعيّنة لك من المدير فقط.</p>
+<div id="teacherStudents"></div>
+</section>
+</main>
+<script>
+(() => {
+ const URL='https://zgaedqrrbneesvlsuylp.supabase.co';
+ const KEY='sb_publishable_vR4pbY04Kn-g6FFtZJOL2g_Qi4BXFAV';
+ const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+ const login=document.getElementById('loginCard'),dash=document.getElementById('teacherDashboard');
+ const status=document.getElementById('teacherLoginStatus');
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ async function showDashboard(){
+   const {data,error}=await db.rpc('institute_get_teacher_dashboard_v1');
+   if(error||!data?.teacher){await db.auth.signOut({scope:'local'});status.textContent='تعذر التحقق من حساب المدرس أو لا يوجد ربط نشط.';return false;}
+   document.getElementById('teacherIdentity').textContent=data.teacher.full_name+' — '+data.teacher.subject;
+   const rows=data.students||[];
+   document.getElementById('teacherStudents').innerHTML=rows.length?rows.map(s=>'<article class="teacher-student"><h3>'+esc(s.student_name)+'</h3><p>'+esc(s.stage==='sixth_preparatory'?'السادس الإعدادي':'الثالث المتوسط')+' · '+esc(s.gender==='boys'?'بنين':'بنات')+(s.branch?' · '+esc(s.branch==='scientific'?'علمي':'أدبي'):'')+'</p><p>الشعبة: '+esc(s.class_name||'غير محددة')+'</p><p>المدرسة: '+esc(s.school_name)+'</p><p>الهاتف: '+esc(s.student_phone)+'</p></article>').join(''):'<p>لا يوجد طلاب معيّنون لك حالياً.</p>';
+   login.classList.add('hidden');dash.classList.remove('hidden');return true;
+ }
+ document.getElementById('teacherLoginForm').addEventListener('submit',async e=>{
+   e.preventDefault();const button=document.getElementById('teacherLoginButton');button.disabled=true;status.textContent='جارٍ التحقق...';
+   const username=document.getElementById('teacherUsername').value.trim().toLowerCase();
+   const password=document.getElementById('teacherPassword').value;
+   if(!/^[a-z0-9_]{4,24}$/.test(username)){status.textContent='اسم المستخدم غير صحيح.';button.disabled=false;return;}
+   const {error}=await db.auth.signInWithPassword({email:username+'@teachers.dholfeqar.invalid',password});
+   if(error){status.textContent='اسم المستخدم أو كلمة المرور غير صحيحين.';button.disabled=false;return;}
+   await showDashboard();button.disabled=false;
+ });
+ document.getElementById('teacherLogout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
+ db.auth.getSession().then(({data})=>{if(data.session?.user?.app_metadata?.account_type==='institute_teacher')showDashboard();});
+})();
+</script>
+</body></html>
