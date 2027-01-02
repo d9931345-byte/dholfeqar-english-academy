@@ -247,6 +247,26 @@
       return [row.id,{rows:data||[],error:!!error}];
     }));
     const historyMap=new Map(histories);
+    const registerRows = document.getElementById('studentRegisterRows');
+    const subjectNames = ['الفيزياء','الكيمياء','اللغة الإنكليزية','الأحياء','التربية الإسلامية','الرياضيات','اللغة العربية'];
+    if (registerRows) {
+      registerRows.innerHTML = ready.map(row => {
+        const history = historyMap.get(row.id);
+        const choices = Array.isArray(row.subject_choices) ? row.subject_choices : [];
+        const membership = membershipMap.get(row.id);
+        const cells = subjectNames.map(name => {
+          const choice = choices.find(x => x.subject === name);
+          if (!choice) return '<td class="subject-not-selected">—</td>';
+          if (history.error) return '<td>تعذر التحميل</td>';
+          const subject = (su.data || []).find(s => s.stage === row.stage && s.subject_name === name);
+          const current = subject ? history.rows.find(x => x.subject_id === subject.id && !x.valid_to && x.status === 'active') : null;
+          const teacher = current ? (tr.data || []).find(t => t.id === current.teacher_id) : null;
+          return '<td>' + (teacher ? escapeHtml(teacher.full_name) : '<span class="subject-pending">بانتظار التعيين</span>') + '</td>';
+        }).join('');
+        return '<tr><td class="student-register-name">' + escapeHtml(row.student_name) + '</td><td>' +
+          escapeHtml(sectionName(row)) + '<small>' + escapeHtml(membership.academic_year || '') + '</small></td>' + cells + '</tr>';
+      }).join('') || '<tr><td colspan="9">لا توجد عضويات طلاب معتمدة مطابقة.</td></tr>';
+    }
     allocationTarget.innerHTML=ready.map(row=>{
       const m=membershipMap.get(row.id), history=historyMap.get(row.id);
       const choices=Array.isArray(row.subject_choices)?row.subject_choices:[];
