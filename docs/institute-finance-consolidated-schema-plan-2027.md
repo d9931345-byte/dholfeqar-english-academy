@@ -115,3 +115,14 @@ No production SQL, finance data, test records, merge or deployment is performed 
 - Credit application consumes source receipt credit in received-date order and creates subject allocations linked back to the original receipt, so the original cash receipt is not duplicated.
 - Added isolated acceptance cases F19–F23 for persisted credit, FIFO application, retries, changed-payload rejection and insufficient-credit rejection.
 - This remains a static review draft. It has not been executed; SQL compilation, constraint semantics, concurrency and transaction behavior remain unverified. It is not production-ready.
+
+
+## Append-only corrections and reversals — 2027-01-02
+
+- Added `docs/institute-finance-corrections-reversals-review-2027.md` as the correction/reversal design contract.
+- The model separates receipt refunds, allocation reversals, source-linked student credit corrections, Institute expense reversals, and teacher payout recovery. It rejects a generic untyped credit reversal.
+- Every correction must preserve the source record, use a reason and manager identity, be idempotent, and reverse no more than the source's unreversed amount under the same transaction lock as the original writer.
+- Receipt refunds against allocated amounts must reverse the exact historical teacher/Institute share values; refunds against unused credit reduce only the student-credit liability.
+- Allocation reversals may return funds to source-linked student credit or accompany an actual receipt refund. They must never rewrite historical allocations.
+- Teacher payout reversal remains design-only until the actual recovery versus receivable/offset policy is resolved. A record correction alone must not imply cash recovery.
+- Added isolated acceptance cases F24–F38. No executable reversal SQL was added in this pass because current expense/payout source schemas and cash/card recovery contracts must be reconciled first.
