@@ -21,6 +21,19 @@
 <div><label for="guardian_name">اسم ولي الأمر</label><input id="guardian_name" name="guardian_name" required maxlength="150"></div>
 <div><label for="guardian_phone">هاتف ولي الأمر</label><input id="guardian_phone" name="guardian_phone" inputmode="numeric" maxlength="11" required></div></div>
 <fieldset><legend><b>المواد المطلوبة</b></legend><div id="subjects"></div></fieldset>
+<fieldset><legend><b>دفع مقدمة التسجيل</b></legend>
+<p><b>المبلغ المطلوب: 100,000 دينار عراقي</b> — تُخصم المقدمة من أجور الدراسة.</p>
+<label for="payment_method">طريقة الدفع</label>
+<select id="payment_method" name="payment_method" required><option value="">اختر طريقة الدفع</option><option value="cash">نقداً في المعهد</option><option value="mastercard">ماستر كارد</option></select>
+<div id="mastercardDetails" hidden>
+<p>حوّل المقدمة إلى رقم الماستر كارد التالي:</p>
+<p dir="ltr" style="font-size:22px;font-weight:700;letter-spacing:1px">5931426612</p>
+<label for="transfer_reference">رقم مرجع التحويل أو العملية</label>
+<input id="transfer_reference" name="transfer_reference" maxlength="100" placeholder="أدخل رقم العملية بعد التحويل">
+<p class="notice">إرسال رقم العملية لا يعني تأكيد استلام المبلغ. يتحقق المدير من التحويل قبل تثبيت التسجيل.</p>
+</div>
+<p id="paymentHelp">في حالة الدفع نقداً، راجع المعهد لإتمام دفع المقدمة وتأكيدها.</p>
+</fieldset>
 <button id="submitButton" type="submit">إرسال طلب التسجيل</button><p id="status" role="status" aria-live="polite"></p>
 </form></main>
 <script>
@@ -46,6 +59,8 @@ document.querySelectorAll('.subject-row').forEach(row=>{
  });
  select.disabled=true;select.required=false;
 });
+const paymentMethod=document.getElementById('payment_method'),cardDetails=document.getElementById('mastercardDetails'),transferReference=document.getElementById('transfer_reference');
+paymentMethod.addEventListener('change',()=>{const card=paymentMethod.value==='mastercard';cardDetails.hidden=!card;transferReference.required=card;if(!card)transferReference.value='';document.getElementById('paymentHelp').hidden=card;});
 const stage=document.getElementById('stage'),branch=document.getElementById('branch'),branchWrap=document.getElementById('branchWrap');
 stage.addEventListener('change',()=>{const sixth=stage.value==='sixth_preparatory';branchWrap.hidden=!sixth;branch.required=sixth;if(!sixth)branch.value='';});
 branchWrap.hidden=true;
@@ -59,12 +74,18 @@ form.addEventListener('submit',async e=>{
  if(!chosen.length){status.textContent='اختر مادة واحدة على الأقل.';return;}
  if(chosen.some(x=>!x.teacher_name)){status.textContent='يرجى اختيار مدرس لكل مادة اخترتها.';return;}
  d.subject_choices=chosen;
+ d.deposit_amount_iqd=100000;
+ d.payment_method=paymentMethod.value;
+ d.transfer_reference=paymentMethod.value==='mastercard'?transferReference.value.trim():null;
+ if(!['cash','mastercard'].includes(d.payment_method)){status.textContent='يرجى اختيار طريقة دفع المقدمة.';return;}
+ if(d.payment_method==='mastercard'&&!d.transfer_reference){status.textContent='أدخل رقم مرجع عملية التحويل.';return;}
+
  button.disabled=true;button.textContent='جارٍ إرسال الطلب...';
  try{
   const res=await fetch(URL+'/functions/v1/institute-student-registration',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(d)});
   const result=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(result.error||'تعذر إرسال الطلب.');
-  form.reset();branchWrap.hidden=true;status.textContent='تم استلام طلبك بنجاح. طلبك الآن بانتظار مراجعة مدير المعهد.';
+  form.reset();branchWrap.hidden=true;status.textContent='تم استلام طلبك. مقدمة التسجيل 100,000 دينار — بانتظار تأكيد الدفع ومراجعة مدير المعهد.';
  }catch(err){status.textContent=err.message||'حدث خطأ. حاول لاحقاً.';}
  finally{button.disabled=false;button.textContent='إرسال طلب التسجيل';}
 });
