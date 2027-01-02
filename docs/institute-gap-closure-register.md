@@ -461,9 +461,11 @@ These are UI integrations against review-only RPC definitions. They are not live
 
 - [x] Re-read the complete tracked Supabase tree and confirmed the Institute backend is still split between a two-function fixed-section migration and a separate review-only finance SQL file; no consolidated Institute foundation migration exists.
 - [x] Confirmed the current manager UI calls legacy receipt/payout/expense/payroll RPC names that are not defined by the reviewed finance SQL; the new actual-receipt API is a different contract and is not integrated with the current UI.
-- [x] Confirmed literal backslash-n characters remain embedded in the finance SQL grant/revoke statements; the SQL must be corrected and parser/compile-tested in an isolated database.
+- [x] Found and corrected the two literal backslash-n separators in the finance review SQL grant/revoke statements; re-fetched the file and verified no literal backslash-n remains. PostgreSQL parser/compile testing is still pending in an isolated database.
 - [x] Recorded the underconstrained credit_reversal ledger entry and the absence of PostgreSQL compile, disposable migration, role simulation, and end-to-end integration evidence.
 - [ ] Consolidate canonical Institute foundation, registration, assignment, academic, finance, evidence-storage, and session schemas into one ordered migration sequence.
 - [ ] Reconcile UI RPC contracts with the consolidated schema and compile/test the full sequence in a disposable environment before production review.
 - Added docs/institute-migration-consolidation-readiness-gate-2027-01-03.md.
 - No live SQL, source behavior, accounts, records, merge, or deployment were changed.
+- Added `docs/institute-canonical-migration-dependency-plan-2027-01-03.md` with the ordered foundation, intake, access/session, academic, finance, signed-voucher, UI integration, and isolated acceptance gates.
+- Corrected finance SQL formatting only on the development branch; no database execution or production change was performed.
