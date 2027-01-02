@@ -344,3 +344,88 @@ body{font-size:16px}
  .intake-subject-cell small,.intake-teacher-cell small{font-size:11px}
  .intake-subject-cell b,.intake-teacher-cell b{font-size:13px}
 }
+
+
+/* Larger manager dashboard typography and icons — readability update */
+body{font-size:18px}
+.app-shell{max-width:1240px}
+.topbar{gap:20px}
+.topbar .back-link,.manager-logout{font-size:17px;padding:14px 18px}
+.brand-copy span{font-size:14px}
+.brand-copy h1{font-size:27px}
+.private-label{font-size:16px;padding:13px 17px}
+.private-label svg{width:25px;height:25px}
+.welcome{padding:34px 38px}
+.welcome h2{font-size:36px}
+.welcome p{font-size:18px;line-height:2}
+.welcome-icon{width:112px;height:112px}
+.welcome-icon svg{width:58px;height:58px}
+.manager-notice{padding:19px 22px}
+.manager-notice strong{font-size:19px}
+.manager-notice p{font-size:17px}
+.manager-metrics{gap:15px}
+.manager-metrics article{padding:21px;gap:9px}
+.manager-metrics span{font-size:16px}
+.manager-metrics b{font-size:36px}
+.manager-metrics small{font-size:15px}
+.manager-layout{grid-template-columns:250px minmax(0,1fr);gap:20px}
+.manager-nav{padding:12px;gap:7px}
+.manager-nav-item{font-size:17px;min-height:60px;padding:16px 14px;gap:14px}
+.manager-nav-item svg{width:29px;height:29px;flex-basis:29px;stroke-width:2.2}
+.manager-nav-item span{font-size:13px;padding:3px 8px}
+.manager-panel{padding:26px;font-size:17px}
+.manager-panel-heading h2{font-size:27px}
+.manager-panel-heading p{font-size:17px}
+.manager-tag,.status-pill{font-size:15px}
+.manager-shortcuts{gap:15px}
+.manager-shortcuts button{padding:23px;gap:14px}
+.manager-shortcuts button>svg{width:34px;height:34px;stroke-width:2.2}
+.manager-shortcuts button b,.manager-info-grid b{font-size:19px}
+.manager-shortcuts button small,.manager-info-grid p{font-size:16px}
+.manager-filter-row input,.manager-filter-row select,.manager-filter-row button{font-size:17px;min-height:54px;padding:14px 16px}
+.manager-application-card{font-size:17px;line-height:2;padding:23px}
+.manager-application-card h3{font-size:24px}
+.manager-application-card p{font-size:17px}
+.manager-application-card small{font-size:15px}
+.application-review-actions button{font-size:17px;min-height:54px;padding:14px 20px}
+.registration-intake h3{font-size:25px}
+.intake-card-header h3{font-size:27px}
+.intake-card-header p{font-size:17px}
+.intake-info-item small{font-size:15px}
+.intake-info-item b{font-size:18px;line-height:1.75}
+.intake-section-title h4{font-size:19px}
+.intake-section-title span{font-size:15px}
+.intake-subject-row{font-size:17px;gap:12px}
+.intake-subject-number{width:32px;height:32px;font-size:15px}
+.intake-subject-cell small,.intake-teacher-cell small{font-size:14px}
+.intake-subject-cell b,.intake-teacher-cell b{font-size:17px;line-height:1.7}
+.intake-card>.application-review-actions button{font-size:17px;min-height:54px}
+.registration-deposit-settings input,.registration-deposit-settings button{font-size:18px;min-height:56px}
+.manager-application-card svg,.intake-card svg{width:25px;height:25px}
+@media(max-width:760px){
+ .app-shell{padding-left:16px;padding-right:16px}
+ .manager-layout{grid-template-columns:1fr;gap:14px}
+ .manager-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .manager-nav-item{font-size:16px;min-height:58px;padding:13px 10px;gap:10px}
+ .manager-nav-item svg{width:27px;height:27px;flex-basis:27px}
+ .manager-panel{padding:20px}
+ .manager-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .manager-metrics span{font-size:15px}
+ .manager-metrics b{font-size:33px}
+ .welcome h2{font-size:30px}
+ .welcome p{font-size:16px}
+ .intake-info-item b{font-size:17px}
+ .intake-subject-cell b,.intake-teacher-cell b{font-size:16px}
+}
+@media(max-width:420px){
+ .manager-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .manager-nav-item{font-size:14px;min-height:56px;padding:11px 8px;gap:7px}
+ .manager-nav-item svg{width:24px;height:24px;flex-basis:24px}
+ .manager-panel{padding:16px}
+ .manager-application-card{padding:17px}
+ .intake-card-header h3{font-size:23px}
+ .intake-info-item small{font-size:13px}
+ .intake-info-item b{font-size:15px}
+ .intake-subject-cell small,.intake-teacher-cell small{font-size:12px}
+ .intake-subject-cell b,.intake-teacher-cell b{font-size:14px}
+}
