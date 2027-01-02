@@ -73,15 +73,13 @@ create table if not exists public.institute_student_credit_ledger (
   created_at timestamptz not null default now(),
   check (
     (entry_type='receipt_credit' and receipt_id is not null and application_id is null and delta_iqd > 0)
-    or (entry_type='credit_applied' and application_id is not null and receipt_id is null and delta_iqd < 0)
+    or (entry_type='credit_applied' and application_id is not null and receipt_id is not null and delta_iqd < 0)
     or (entry_type='credit_reversal' and (receipt_id is not null or application_id is not null))
   )
 );
 
 create unique index if not exists institute_credit_ledger_receipt_once_idx
   on public.institute_student_credit_ledger(receipt_id) where entry_type='receipt_credit';
-create unique index if not exists institute_credit_ledger_application_once_idx
-  on public.institute_student_credit_ledger(application_id) where entry_type='credit_applied';
 create index if not exists institute_credit_ledger_membership_idx
   on public.institute_student_credit_ledger(membership_id,created_at);
 
@@ -301,14 +299,18 @@ create or replace function public.institute_apply_student_credit_v1(
   p_idempotency_key uuid
 ) returns table (application_id uuid, applied_iqd bigint, remaining_credit_iqd bigint)
 language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   v_application public.institute_student_credit_applications%rowtype;
   v_item record;
+  v_credit record;
   v_total bigint := 0;
   v_balance bigint := 0;
   v_fingerprint text;
   v_teacher_share integer;
+  v_item_remaining integer;
+  v_source_remaining integer;
+  v_take integer;
 begin
   if (select auth.uid()) is null or not (select public.is_institute_admin()) then
     raise exception 'Manager permission required' using errcode='42501';
@@ -372,28 +374,44 @@ begin
            (x.value->>'amount_iqd')::integer as amount_iqd
       from jsonb_array_elements(p_allocations) x(value)
   loop
+    v_item_remaining := v_item.amount_iqd;
     v_teacher_share := floor(v_item.amount_iqd::numeric * 0.60)::integer;
-    insert into public.institute_receipt_allocations
-      (receipt_id,fee_item_id,allocated_iqd,teacher_share_iqd,institute_share_iqd)
-    values (
-      (select l.receipt_id from public.institute_student_credit_ledger l
-        where l.membership_id=p_membership_id and l.entry_type='receipt_credit'
-        order by l.created_at,l.id limit 1),
-      v_item.fee_item_id,v_item.amount_iqd,v_teacher_share,v_item.amount_iqd-v_teacher_share
-    );
-    v_total := v_total;
+    for v_credit in
+      select r.id as receipt_id,
+        (coalesce(sum(case when l.entry_type='receipt_credit' then l.delta_iqd else 0 end),0)
+        + coalesce(sum(case when l.entry_type='credit_applied' then l.delta_iqd else 0 end),0)
+        + coalesce(sum(case when l.entry_type='credit_reversal' then l.delta_iqd else 0 end),0))::integer as available_iqd
+      from public.institute_actual_receipts r
+      join public.institute_student_credit_ledger l on l.receipt_id=r.id
+      where r.membership_id=p_membership_id
+      group by r.id
+      having coalesce(sum(case when l.entry_type='receipt_credit' then l.delta_iqd else 0 end),0)
+        + coalesce(sum(case when l.entry_type='credit_applied' then l.delta_iqd else 0 end),0)
+        + coalesce(sum(case when l.entry_type='credit_reversal' then l.delta_iqd else 0 end),0) > 0
+      order by min(r.received_at),r.id
+      for update of r
+    loop
+      exit when v_item_remaining=0;
+      v_source_remaining := v_credit.available_iqd;
+      v_take := least(v_item_remaining,v_source_remaining);
+      insert into public.institute_receipt_allocations
+        (receipt_id,fee_item_id,allocated_iqd,teacher_share_iqd,institute_share_iqd)
+      values (v_credit.receipt_id,v_item.fee_item_id,v_take,
+        floor(v_take::numeric*0.60)::integer,v_take-floor(v_take::numeric*0.60)::integer);
+      insert into public.institute_student_credit_ledger
+        (membership_id,receipt_id,application_id,entry_type,delta_iqd,reason,created_by)
+      values (p_membership_id,v_credit.receipt_id,v_application.id,'credit_applied',-v_take,
+        'Student credit allocated to subject fee item',(select auth.uid()));
+      v_item_remaining := v_item_remaining-v_take;
+    end loop;
+    if v_item_remaining<>0 then raise exception 'Insufficient source credit while applying credit'; end if;
   end loop;
-
-  insert into public.institute_student_credit_ledger
-    (membership_id,application_id,entry_type,delta_iqd,reason,created_by)
-  values (p_membership_id,v_application.id,'credit_applied',-v_application.applied_iqd,
-    'Student credit allocated to subject fee items',(select auth.uid()));
 
   select coalesce(sum(l.delta_iqd),0) into v_balance
     from public.institute_student_credit_ledger l where l.membership_id=p_membership_id;
   return query select v_application.id,v_application.applied_iqd::bigint,v_balance;
 end;
-$;
+$$;
 
 revoke all on function public.institute_issue_monthly_subject_fees_v1(uuid,date,integer) from public;
 revoke all on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) from public;\nrevoke all on function public.institute_apply_student_credit_v1(uuid,jsonb,uuid) from public;
