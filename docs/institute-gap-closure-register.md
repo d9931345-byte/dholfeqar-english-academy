@@ -232,3 +232,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Verify no other supported client depends on the legacy RPC and confirm effective ACLs in the deferred isolated test phase.
 - [ ] Include the revocation after both legacy and signed-voucher function definitions in the final dependency-ordered migration.
 - No production SQL, merge, deployment or tests were performed.
+
+## Branch progress — 2027-01-02
+
+- [x] Added `institute-student.html` as a student-portal structure shell. It deliberately exposes no student data and has no active login or write actions.
+- [x] Added `institute-parent.html` as a guardian-portal structure shell. It explicitly reserves visibility for manager-verified child links and exposes no child data.
+- [ ] These two files are UI structure only, not operational portals. Authentication, role checks, verified guardian links, RLS, and scoped read APIs remain release blockers.
+- [ ] Teacher page remains a minimal authenticated roster view; timetable, attendance, assessment, notes, and teacher finance are not yet operational.
+- [ ] Registration currently contains hard-coded sample teacher names marked as test data. This is a known blocker: do not treat those names as real staff or approve production registration against them. The registration endpoint source and authoritative teacher-list API were not found in the current branch tree, so the form must not be silently rewritten against an assumed contract.
+- [ ] Manager UI references multiple review-only RPCs and future tables. Do not claim those panels are live until their definitions, grants, RLS, and transaction behavior are consolidated and verified.
+- [ ] No database migration was applied, no production data was changed, no tests were run, and no deployment or merge was performed in this work batch.
