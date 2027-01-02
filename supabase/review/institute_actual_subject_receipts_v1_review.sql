@@ -418,9 +418,11 @@ end;
 $$;
 
 revoke all on function public.institute_issue_monthly_subject_fees_v1(uuid,date,integer) from public;
-revoke all on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) from public;\nrevoke all on function public.institute_apply_student_credit_v1(uuid,jsonb,uuid) from public;
+revoke all on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) from public;
+revoke all on function public.institute_apply_student_credit_v1(uuid,jsonb,uuid) from public;
 grant execute on function public.institute_issue_monthly_subject_fees_v1(uuid,date,integer) to authenticated;
-grant execute on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) to authenticated;\ngrant execute on function public.institute_apply_student_credit_v1(uuid,jsonb,uuid) to authenticated;
+grant execute on function public.institute_post_actual_receipt_v1(uuid,integer,text,jsonb,uuid,text,boolean,text,text) to authenticated;
+grant execute on function public.institute_apply_student_credit_v1(uuid,jsonb,uuid) to authenticated;
 
 
 create or replace function public.institute_list_manager_fee_items_v1(p_membership_id uuid, p_fee_month date default null)
