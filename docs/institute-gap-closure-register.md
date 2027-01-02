@@ -358,3 +358,12 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Inspect exact payroll RPC SQL, grants, tables and ledger effects; replace/refactor direct payment flow if it cannot represent approval and settlement separately.
 - [ ] Verify payroll approval and other expense writers share the canonical Institute-share lock.
 - No production SQL, real payroll entries, tests, merge or deployment were performed.
+
+
+## Finance role security and RPC hardening review — 2027-01-03
+
+- Added `docs/institute-finance-role-security-and-rpc-hardening-review-2027.md` with a manager/teacher/student/verified-guardian/anonymous access matrix and SEC01–SEC18 isolated security cases.
+- Static review of `supabase/review/institute_actual_subject_receipts_v1_review.sql` confirms manager-only RLS policies for its five finance tables and explicit manager checks in the listed SECURITY DEFINER functions. This is review-file evidence only, not proof of live Supabase deployment or complete security.
+- Identified blockers: role-specific finance read projections are not included in that SQL; caller-supplied Mastercard verification is not settlement proof; treasury/reconciliation is absent; receipt and credit application use different advisory lock keys; generic credit reversal is underconstrained; receipt/fee ownership and duplicate allocation-line protections need stronger database-level enforcement; final SQL text contains literal backslash-n sequences requiring raw-file/parser validation.
+- Legacy UI RPC names are not proof of live function existence or safe implementation. Exact catalog definitions, overloads, grants, owners, search_path, RLS, storage and browser direct access still require read-only preflight.
+- No production SQL was executed, no real finance data was created, and no merge/deployment occurred.
