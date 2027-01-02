@@ -112,7 +112,7 @@
       const stage = row.stage === 'sixth_preparatory' ? 'السادس الإعدادي' : 'الثالث المتوسط';
       const gender = row.gender === 'boys' ? 'بنين' : 'بنات';
       const status = row.status === 'pending' ? 'بانتظار المراجعة' : row.status === 'accepted_pending_account' ? 'مقبول مبدئياً — بانتظار إنشاء الحساب' : 'مرفوض';
-      const actions = row.status === 'pending' ? '<div class="application-review-actions"><button type="button" data-intake-review="accepted_pending_account" data-id="' + escapeHtml(row.id) + '">قبول مبدئي</button><button type="button" data-intake-review="rejected" data-id="' + escapeHtml(row.id) + '">رفض الطلب</button></div>' : '';
+      const actions = '<div class="application-review-actions">' + (row.status === 'pending' ? '<button type="button" data-intake-review="accepted_pending_account" data-id="' + escapeHtml(row.id) + '">قبول مبدئي</button><button type="button" data-intake-review="rejected" data-id="' + escapeHtml(row.id) + '">رفض الطلب</button>' : '') + '<button type="button" class="danger-button" data-intake-delete="' + escapeHtml(row.id) + '">حذف الطلب</button></div>';
       const subjects = Array.isArray(row.subject_choices) ? row.subject_choices.map(x => escapeHtml(x.subject) + (x.teacher_name ? ' — المدرس: ' + escapeHtml(x.teacher_name) : '')).join('، ') : '';
       const subjectRows = Array.isArray(row.subject_choices) ? row.subject_choices.map((x, i) => '<div class="intake-subject-row"><span class="intake-subject-number">' + (i + 1) + '</span><div class="intake-subject-cell"><small>المادة الدراسية</small><b>' + escapeHtml(x.subject) + '</b></div><div class="intake-teacher-cell"><small>المدرس المختار</small><b>' + escapeHtml(x.teacher_name || 'لم يحدد مدرس') + (x.test_teacher ? ' <em>تجريبي</em>' : '') + '</b></div></div>').join('') : '';
       return '<article class="manager-application-card intake-card">' +
@@ -123,6 +123,14 @@
         '<footer class="intake-card-footer"><small>تاريخ الطلب: ' + new Date(row.created_at).toLocaleString('ar-IQ') + '</small></footer>' + actions + '</article>';
     }).join('') : '<div class="manager-empty">لا توجد طلبات تسجيل أولية مطابقة.</div>';
     target.insertAdjacentHTML('beforeend', '<section class="registration-intake"><h3>طلبات التسجيل الأولية — دون حساب دخول</h3><p class="small-help">القبول هنا مبدئي فقط؛ لا ينشئ حساباً ولا يمنح الطالب صلاحية الدخول.</p>' + intakeHtml + '</section>');
+    target.querySelectorAll('[data-intake-delete]').forEach(button => button.addEventListener('click', async () => {
+      if (!confirm('تحذير: هل تريد حذف طلب التسجيل نهائياً؟ لا يمكن التراجع عن الحذف.')) return;
+      button.disabled = true;
+      const { error } = await db.rpc('institute_delete_registration_request_v1', { p_request_id: button.dataset.intakeDelete });
+      if (error) { console.error(error); alert('تعذر حذف الطلب.'); button.disabled = false; return; }
+      await loadApplications();
+      await loadManagerMetrics();
+    }));
     target.querySelectorAll('[data-intake-review]').forEach(button => button.addEventListener('click', async () => {
       const decision = button.dataset.intakeReview;
       const note = decision === 'rejected' ? (prompt('سبب الرفض (اختياري):') || '').trim() : '';
