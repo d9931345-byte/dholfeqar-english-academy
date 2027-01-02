@@ -787,9 +787,15 @@
       ['حصة المعهد 40%', money(run.institute_share_iqd)]
     ].map(([label,value]) => '<article><b>' + escapeHtml(String(label)) + '</b><p>' + escapeHtml(String(value)) + '</p></article>').join('');
     const rows = Array.isArray(run.students) ? run.students : [];
-    students.innerHTML = '<div class="table-wrap"><table><thead><tr><th>الطالب</th><th>المبلغ التجريبي</th><th>حصة المدرس</th><th>حصة المعهد</th><th>طريقة الدفع الافتراضية</th></tr></thead><tbody>' +
-      rows.map(row => '<tr><td>' + escapeHtml(row.student_name || 'طالب تجريبي') + '</td><td>' + escapeHtml(money(row.amount_iqd)) + '</td><td>' + escapeHtml(money(row.teacher_share_iqd)) + '</td><td>' + escapeHtml(money(row.institute_share_iqd)) + '</td><td>' + (row.payment_method === 'cash' ? 'نقداً (تجريبي)' : 'Mastercard (تجريبي)') + '</td></tr>').join('') +
-      '</tbody></table></div>';
+    students.innerHTML = '<div class="finance-test-list">' +
+      rows.map((row, index) => '<article class="finance-test-row">' +
+        '<div class="finance-test-row-title"><span>الطالب التجريبي</span><b>' + escapeHtml(String(index + 1)) + '</b></div>' +
+        '<div class="finance-test-values">' +
+          '<div><span>المبلغ</span><b>' + escapeHtml(money(row.amount_iqd)) + '</b></div>' +
+          '<div><span>حصة المدرس 60%</span><b>' + escapeHtml(money(row.teacher_share_iqd)) + '</b></div>' +
+          '<div><span>حصة المعهد 40%</span><b>' + escapeHtml(money(row.institute_share_iqd)) + '</b></div>' +
+          '<div><span>طريقة الدفع</span><b>' + (row.payment_method === 'cash' ? 'نقداً' : 'Mastercard') + '<small>تجريبي</small></b></div>' +
+        '</div></article>').join('') + '</div>';
     status.textContent = 'محاكاة مستقلة — ' + escapeHtml(run.run_label) + '. لا تمثل هذه القيود قبضاً فعلياً.';
   }
 
