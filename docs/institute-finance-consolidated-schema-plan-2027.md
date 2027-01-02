@@ -107,3 +107,11 @@ The current manager UI still calls legacy receipt, fee, expense, payout and dash
 ## Safety boundary
 
 No production SQL, finance data, test records, merge or deployment is performed by this plan. All future test fixtures must run in an isolated disposable environment and be removed after the agreed test phase. Manager identity and base Institute settings must be preserved.
+## Student credit review SQL progress — 2027-01-02
+
+- Added review-only `institute_student_credit_applications` and `institute_student_credit_ledger` structures.
+- Actual receipt posting now writes a positive credit-ledger entry for the unallocated remainder within the same transaction.
+- Added manager-only `institute_apply_student_credit_v1` to apply persisted credit to issued subject fee items, with an idempotency key and payload fingerprint.
+- Credit application consumes source receipt credit in received-date order and creates subject allocations linked back to the original receipt, so the original cash receipt is not duplicated.
+- Added isolated acceptance cases F19–F23 for persisted credit, FIFO application, retries, changed-payload rejection and insufficient-credit rejection.
+- This remains a static review draft. It has not been executed; SQL compilation, constraint semantics, concurrency and transaction behavior remain unverified. It is not production-ready.
