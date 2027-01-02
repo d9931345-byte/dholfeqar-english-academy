@@ -136,3 +136,12 @@ No production SQL, finance data, test records, merge or deployment is performed 
 - The share balance is an accounting entitlement, not cash-on-hand; cash and Mastercard reconciliation remain separate.
 - Added a required decision gate for whether employee payroll is funded from Institute share and how it debits the canonical ledger without double counting.
 - No executable ledger SQL was added: current source schemas, legacy writer locks, payroll funding and Mastercard refund semantics still need reconciliation.
+
+
+## Employee payroll funding decision — 2027-01-02
+
+- Added `docs/institute-employee-payroll-funding-ledger-review-2027.md`.
+- Employee/administrative salaries are classified as Institute operating expenses funded from the Institute 40% share; teacher 60% earnings remain separate.
+- Adopted a no-double-counting lifecycle: payroll period creation is a due proposal; manager approval recognizes one Institute expense and payroll payable; actual payment settles that payable and records cash/card outflow without a second 40% debit.
+- Added W01–W14 isolated acceptance requirements for approval, partial/full payment, over-limit prevention, idempotency, recovery and concurrency.
+- The existing payroll UI/RPC contracts still require exact schema and function-definition reconciliation before integration. No production SQL or data was changed.
