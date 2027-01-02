@@ -58,7 +58,7 @@
         <button class="manager-nav-item" data-panel="applications"><i data-lucide="clipboard-list" aria-hidden="true"></i><span class="nav-label">طلبات التسجيل <span>مراجعة</span></span></button>
         <button class="manager-nav-item" data-panel="students"><i data-lucide="users" aria-hidden="true"></i><span class="nav-label">الطلاب</span></button>
         <button class="manager-nav-item" data-panel="teachers"><i data-lucide="graduation-cap" aria-hidden="true"></i><span class="nav-label">المدرسون</span></button>
-        <button class="manager-nav-item" data-panel="academic"><i data-lucide="book-open" aria-hidden="true"></i><span class="nav-label">المواد والشُعب</span></button>
+        <button class="manager-nav-item" data-panel="academic"><i data-lucide="book-open" aria-hidden="true"></i><span class="nav-label">الأقسام والمواد</span></button>
         <button class="manager-nav-item" data-panel="assessments"><i data-lucide="clipboard-check" aria-hidden="true"></i><span class="nav-label">الامتحانات والنتائج</span></button>
         <button class="manager-nav-item" data-panel="finance"><i data-lucide="wallet" aria-hidden="true"></i><span class="nav-label">الاشتراكات والحسابات</span></button>
         <button class="manager-nav-item" data-panel="receipts"><i data-lucide="receipt-text" aria-hidden="true"></i><span class="nav-label">وصولات القبض</span></button>
@@ -88,7 +88,7 @@
         <section class="manager-panel hidden" id="panel-students">
           <div class="manager-panel-heading"><div><h2>إدارة الطلاب</h2><p>ملفات طلاب المعهد المقبولين فقط، دون استيراد طلاب الأكاديمية.</p></div><span class="manager-tag">قيد الربط</span></div>
           <div class="manager-filter-row"><input id="studentSearch" type="search" placeholder="ابحث بالاسم أو الهاتف"><select id="studentStage"><option value="all">كل المراحل</option><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select><button type="button" id="refreshStudents">تحديث</button></div>
-          <p class="small-help">يمكن توزيع الطالب المقبول على شعبة، ثم تحديد مدرس مستقل لكل مادة اختارها.</p><div id="studentAllocationList" class="manager-applications-list"><div class="manager-empty"><b>جارٍ تحميل بيانات التوزيع...</b></div></div>
+          <p class="small-help">يُصنّف كل طالب ضمن قسمه الدراسي، ويُحدد المدير المدرس لكل مادة بصورة مستقلة.</p><div id="studentAllocationList" class="manager-applications-list"><div class="manager-empty"><b>جارٍ تحميل بيانات التوزيع...</b></div></div>
           <div id="instituteStudentsList" class="manager-applications-list"><b>جارٍ تحميل الطلاب المقبولين...</b></div>
         </section>
 
@@ -118,21 +118,19 @@
         </section>
 
         <section class="manager-panel hidden" id="panel-academic">
-          <div class="manager-panel-heading"><div><h2>المواد والشُعب</h2><p>تنظيم المراحل والمواد والمدرسين والشُعب.</p></div><span class="manager-tag">قيد الربط</span></div>
-          <div class="manager-info-grid"><article><b>السادس الإعدادي</b><p>بنين وبنات · وزاري</p></article><article><b>الثالث المتوسط</b><p>بنين وبنات · وزاري</p></article><article><b>سعة الشعبة الافتراضية</b><p>25 طالباً</p></article><article><b>اختيار المدرس</b><p>لكل مادة بصورة مستقلة</p></article></div>
-          <form id="classEditor" class="teacher-editor">
-            <div class="manager-filter-row">
-              <input id="classYear" required maxlength="20" placeholder="السنة الدراسية، مثال: 2026-2027">
-              <select id="classStage" required><option value="sixth_preparatory">السادس الإعدادي</option><option value="third_intermediate">الثالث المتوسط</option></select>
-              <select id="classGender" required><option value="boys">بنين</option><option value="girls">بنات</option></select>
-              <select id="classBranch" aria-label="فرع السادس الإعدادي"><option value="">اختر الفرع (للسادس فقط)</option><option value="scientific">علمي</option><option value="literary">أدبي</option></select>
-              <input id="className" required maxlength="40" placeholder="اسم الشعبة، مثال: A">
-              <input id="classCapacity" type="number" min="1" max="60" value="25" required aria-label="سعة الشعبة">
-              <button type="submit" id="saveClass">إنشاء الشعبة</button>
-            </div>
-            <p class="small-help">السعة الافتراضية 25 طالباً. لا يمكن تقليل السعة عن عدد الطلاب المسجلين حالياً.</p>
-          </form>
-          <div id="instituteClassesList" class="manager-applications-list"><div class="manager-empty"><b>جارٍ تحميل الشعب...</b></div></div>
+          <div class="manager-panel-heading"><div><h2>الأقسام والمواد</h2><p>ستة أقسام دراسية ثابتة، من دون شعب أو سعات.</p></div><span class="manager-tag">تنظيم المعهد</span></div>
+          <div class="manager-info-grid">
+            <article><b>السادس العلمي — بنين</b><p>قسم مستقل</p></article>
+            <article><b>السادس العلمي — بنات</b><p>قسم مستقل</p></article>
+            <article><b>السادس الأدبي — بنين</b><p>قسم مستقل</p></article>
+            <article><b>السادس الأدبي — بنات</b><p>قسم مستقل</p></article>
+            <article><b>الثالث المتوسط — بنين</b><p>قسم مستقل</p></article>
+            <article><b>الثالث المتوسط — بنات</b><p>قسم مستقل</p></article>
+          </div>
+          <div class="manager-info-grid">
+            <article><b>المواد الدراسية</b><p>سبع مواد، وسعر المادة 200,000 دينار.</p></article>
+            <article><b>تعيين المدرسين</b><p>لكل مادة مدرسها، ويمكن وجود أكثر من مدرس للمادة نفسها.</p></article>
+          </div>
         </section>
 
         <section class="manager-panel hidden" id="panel-assessments">
