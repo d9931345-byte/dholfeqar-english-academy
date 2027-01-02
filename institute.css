@@ -545,3 +545,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .portal-choice{padding:16px;min-height:132px}
  .manager-nav-item.active{box-shadow:inset -3px 0 0 var(--institute-purple)}
 }
+
+
+/* Compact mobile manager dashboard cards */
+@media(max-width:600px){
+  .manager-panel{padding:15px;border-radius:15px}
+  .manager-panel-heading{margin-bottom:13px}
+  .manager-panel-heading h2{font-size:19px}
+  .manager-panel-heading p{font-size:12px;line-height:1.6}
+  .manager-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .manager-shortcuts button{
+    min-height:132px;padding:13px;gap:9px;border-radius:14px;
+    align-items:flex-start;
+  }
+  .manager-shortcuts button>svg{
+    width:40px;height:40px;padding:9px;border-radius:12px;
+  }
+  .manager-shortcuts button b{font-size:14px;line-height:1.45}
+  .manager-shortcuts button small{font-size:11px;line-height:1.5}
+  .manager-metrics{gap:9px;margin:13px 0}
+  .manager-metrics article{padding:12px;border-radius:13px}
+  .manager-metrics span{font-size:11px}
+  .manager-metrics b{font-size:23px}
+  .manager-nav{gap:6px;padding:7px}
+  .manager-nav-item{font-size:12px;min-height:46px;padding:9px 8px}
+}
+@media(max-width:380px){
+  .manager-shortcuts{gap:7px}
+  .manager-shortcuts button{min-height:124px;padding:11px}
+  .manager-shortcuts button b{font-size:13px}
+  .manager-shortcuts button small{font-size:10px}
+}
