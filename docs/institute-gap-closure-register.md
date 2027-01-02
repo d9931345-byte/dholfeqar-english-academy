@@ -348,3 +348,13 @@ These are UI integrations against review-only RPC definitions. They are not live
 - [ ] Resolve whether employee payroll is funded from Institute share and define its one-time ledger debit path.
 - [ ] Confirm Mastercard refund/settlement semantics and verify effective RLS/ACL/storage policies.
 - No production SQL, financial entries, tests, merge or deployment were performed.
+
+
+## Employee payroll funding and no-double-counting rule — 2027-01-02
+
+- [x] Added a payroll funding contract: employee/admin salaries are Institute operating expenses funded from the Institute 40% share; teacher 60% remains separate.
+- [x] Defined payroll period creation, expense recognition on manager approval, and payment as settlement of the payable without a second Institute-share debit.
+- [x] Added isolated acceptance requirements W01–W14.
+- [ ] Inspect exact payroll RPC SQL, grants, tables and ledger effects; replace/refactor direct payment flow if it cannot represent approval and settlement separately.
+- [ ] Verify payroll approval and other expense writers share the canonical Institute-share lock.
+- No production SQL, real payroll entries, tests, merge or deployment were performed.
